@@ -1,0 +1,7 @@
+{% macro selo(p) %}
+<span class="selo selo-{{ p.status.value | lower }}">{{ ap.STATUS_PEDIDO[p.status] }}</span>
+{% endmacro %}
+
+{% macro icone() %}
+<svg class="icone-produto" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M12 2 3 6.5v11L12 22l9-4.5v-11L12 2Zm0 2.2 6.4 3.2L12 10.6 5.6 7.4 12 4.2ZM5 9.1l6 3v7.5l-6-3V9.1Zm8 10.5v-7.5l6-3v7.5l-6 3Z" fill="currentColor"/></svg>
+{% endmacro %}

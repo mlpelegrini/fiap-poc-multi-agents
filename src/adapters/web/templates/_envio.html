@@ -1,0 +1,18 @@
+<form id="form-envio" class="envio" data-limpar-ao-enviar hx-disabled-elt="#botao-enviar"
+      {% if atendimento %}hx-post="/help/atendimentos/{{ atendimento.id }}/mensagens" hx-target="#conversa" hx-swap="innerHTML"
+      {% else %}hx-post="/help/atendimentos" hx-target="#chat" hx-swap="outerHTML"{% endif %}>
+  <input type="hidden" name="atalho" value="{{ atalho_chave or '' }}">
+  <label for="texto" class="so-leitor">Sua mensagem</label>
+  <textarea id="texto" name="texto" rows="3" maxlength="{{ ap.MAX_TEXTO }}" required data-enviar-com-enter
+            placeholder="Conte o que aconteceu…">{{ texto_inicial or '' }}</textarea>
+  <details class="detalhes">
+    <summary>Adicionar descrição detalhada</summary>
+    <label for="detalhes">Descrição detalhada (opcional)</label>
+    <textarea id="detalhes" name="detalhes" rows="5" maxlength="{{ ap.MAX_DETALHES }}"></textarea>
+  </details>
+  <div class="envio-acoes">
+    <span class="suave pequeno">Enter envia · Shift+Enter quebra a linha</span>
+    <button id="botao-enviar" class="botao" type="submit">Enviar</button>
+  </div>
+  <div id="erro-envio" role="alert"></div>
+</form>

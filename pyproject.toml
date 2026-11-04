@@ -1,0 +1,27 @@
+[project]
+name = "tickets-multiagente-rag"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+  "integration: exige chave de API e rede (LLM real); pulado sem chave",
+]
+
+[tool.importlinter]
+root_package = "src"
+
+[[tool.importlinter.contracts]]
+name = "Dominio nao depende de aplicacao, portas ou adaptadores"
+type = "forbidden"
+source_modules = ["src.domain"]
+forbidden_modules = ["src.application", "src.ports", "src.adapters", "src.bootstrap"]
+
+[[tool.importlinter.contracts]]
+name = "Aplicacao nao depende de adaptadores"
+type = "forbidden"
+source_modules = ["src.application", "src.ports"]
+forbidden_modules = ["src.adapters", "src.bootstrap"]

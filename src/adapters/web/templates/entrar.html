@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<section class="cartao entrar">
+  <h1>Entrar na central de ajuda</h1>
+  <p class="suave">Ambiente de demonstração: escolha um cliente fictício para continuar. Não há senha.</p>
+  {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+  <form method="post" action="/help/entrar" class="form-entrar">
+    <label for="cliente_id">Cliente</label>
+    <select id="cliente_id" name="cliente_id" required>
+      <option value="" disabled selected>Selecione…</option>
+      {% for c in clientes %}<option value="{{ c.id }}">{{ c.nome }} · {{ 'Premium' if c.tipo == 'premium' else 'Padrão' }}</option>{% endfor %}
+    </select>
+    <button class="botao" type="submit">Entrar</button>
+  </form>
+</section>
+{% endblock %}

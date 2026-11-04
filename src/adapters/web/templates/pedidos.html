@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import selo, icone %}
+{% block titulo %}Meus pedidos{% endblock %}
+{% block conteudo %}
+<h1>Meus pedidos</h1>
+<nav class="filtros" aria-label="Filtrar por status">
+  <a href="/help/pedidos" {% if not filtro %}aria-current="page"{% endif %}>Todos</a>
+  <a href="/help/pedidos?status=ENTREGUE" {% if filtro and filtro.value == 'ENTREGUE' %}aria-current="page"{% endif %}>Entregue</a>
+  <a href="/help/pedidos?status=AGUARDANDO_ENTREGA" {% if filtro and filtro.value == 'AGUARDANDO_ENTREGA' %}aria-current="page"{% endif %}>Aguardando entrega</a>
+</nav>
+{% if not pedidos %}<p class="suave">Nenhum pedido com este status.</p>{% endif %}
+<ul class="lista-pedidos" role="list">
+  {% for p in pedidos %}
+  <li class="cartao pedido-linha">
+    <div class="pedido-resumo">
+      {{ icone() }}
+      <div>
+        <strong>{{ p.produto }}</strong>
+        <div class="suave pequeno">Pedido {{ p.id }} · Comprado em {{ p.data_compra | data_curta }} · {{ p.valor }}{% if p.vendedor %} · {{ p.vendedor }}{% endif %}</div>
+      </div>
+      {{ selo(p) }}
+    </div>
+    <div class="pedido-acoes">
+      <a class="botao botao-secundario" href="/help/pedidos/{{ p.id }}/rastreio" hx-get="/help/pedidos/{{ p.id }}/rastreio" hx-target="#rastreio-{{ p.id }}" hx-swap="innerHTML">Ver rastreio</a>
+      <form method="post" action="/help/atendimentos">
+        <input type="hidden" name="pedido_id" value="{{ p.id }}">
+        <button class="botao" type="submit">Pedir ajuda com este pedido</button>
+      </form>
+    </div>
+    <div id="rastreio-{{ p.id }}" aria-live="polite"></div>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

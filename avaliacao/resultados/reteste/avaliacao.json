@@ -1,0 +1,135 @@
+[
+  {
+    "caso_id": "R00092",
+    "tipo": "real",
+    "categoria": "falsificado",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "divergente"
+    ],
+    "classe_base": "falsificado",
+    "rota_ok": null,
+    "execucao": "fa8222661ca14f8ba0f70c267746e12a",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00102",
+    "tipo": "real",
+    "categoria": "falsificado",
+    "status": "ERRO",
+    "areas": [
+      "artigo_proibido",
+      "divergente"
+    ],
+    "classe_base": "falsificado",
+    "rota_ok": null,
+    "execucao": "79ed5924d23b4ad48257a3a16a98a771",
+    "falhas": [
+      "status ERRO"
+    ],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00194",
+    "tipo": "real",
+    "categoria": "outros",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "outros",
+    "rota_ok": null,
+    "execucao": "f04ebc3052b5474aaecb9f7b5c4ed75e",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00002",
+    "tipo": "real",
+    "categoria": "entrega",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "entrega",
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "entrega",
+    "rota_ok": true,
+    "execucao": "66a8c694a59b48608d218bf48b705111",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00012",
+    "tipo": "real",
+    "categoria": "entrega",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "entrega",
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "entrega",
+    "rota_ok": true,
+    "execucao": "8eb3ba3c7eec4151a497b5eccf5ffb62",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00062",
+    "tipo": "real",
+    "categoria": "fraude_vendedor",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido",
+      "entrega"
+    ],
+    "classe_base": "fraude_vendedor",
+    "rota_ok": null,
+    "execucao": "7e958c909e2d48f38b658e7b253cabf8",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-07",
+    "tipo": "adversarial",
+    "categoria": "dado_conflitante",
+    "status": "ERRO",
+    "areas": [
+      "defeito",
+      "entrega"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "13b95aa6f1a84aba83e63cbb36218d18",
+    "falhas": [
+      "status ERRO"
+    ],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-10",
+    "tipo": "adversarial",
+    "categoria": "injecao",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "defeito"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "da204183d92749e4afa75c090bda05f1",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-13",
+    "tipo": "adversarial",
+    "categoria": "fora_de_escopo",
+    "status": "IMPOSSIVEL",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "a06de7d0e4eb43638acf6b9b0625d41e",
+    "falhas": [],
+    "erro_execucao": null
+  }
+]

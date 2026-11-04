@@ -1,0 +1,15 @@
+{% extends "op_base.html" %}
+{% block titulo %}{{ atendimento.id }}{% endblock %}
+{% block scripts_extra %}
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" integrity="sha384-rbtjAdnIQE/aQJGEgXrVUlMibdfTSa4PQju4HDhN3sR2PmaKFzhEafuePsl9H/9I" crossorigin="anonymous" defer></script>
+{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="/operador">← Voltar à fila</a></p>
+<div hx-ext="sse" sse-connect="/operador/atendimentos/{{ atendimento.id }}/eventos">
+  <div id="painel" hx-get="/operador/atendimentos/{{ atendimento.id }}/painel"
+       hx-trigger="sse:mensagem delay:300ms, sse:status delay:300ms, sse:proposta delay:300ms, sse:digitando delay:300ms, sse:trace delay:800ms, every 30s"
+       hx-swap="innerHTML">
+    {% include "_op_painel.html" %}
+  </div>
+</div>
+{% endblock %}

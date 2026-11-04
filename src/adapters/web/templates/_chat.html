@@ -1,0 +1,26 @@
+{% from "_macros.html" import selo %}
+<section id="chat" class="chat" aria-labelledby="t-chat">
+  <header class="chat-cab">
+    <div>
+      <h2 id="t-chat">Atendimento <span class="protocolo">{{ atendimento.id }}</span></h2>
+      <p class="suave pequeno">
+        {% if pedido %}Pedido: <strong>{{ pedido.produto }}</strong> · {{ pedido.valor }} · {{ pedido.data_compra | data_curta }} {{ selo(pedido) }}
+        {% else %}Assunto geral (sem pedido específico){% endif %}
+      </p>
+    </div>
+  </header>
+  <div hx-ext="sse" sse-connect="/help/atendimentos/{{ atendimento.id }}/eventos">
+    <div id="conversa" class="conversa" role="log" aria-live="polite" aria-label="Mensagens do atendimento"
+         hx-get="/help/atendimentos/{{ atendimento.id }}/conversa" hx-trigger="sse:mensagem, sse:status, sse:digitando" hx-swap="innerHTML">
+      {% include "_conversa.html" %}
+    </div>
+  </div>
+  {% include "_envio.html" %}
+  {% if primeira %}
+  <form class="so-leitor" hx-post="/help/atendimentos/{{ atendimento.id }}/mensagens" hx-trigger="load" hx-target="#conversa" hx-swap="innerHTML" aria-hidden="true">
+    <input type="hidden" name="texto" value="{{ primeira.texto }}">
+    <input type="hidden" name="detalhes" value="{{ primeira.detalhes }}">
+    <input type="hidden" name="atalho" value="{{ primeira.atalho }}">
+  </form>
+  {% endif %}
+</section>

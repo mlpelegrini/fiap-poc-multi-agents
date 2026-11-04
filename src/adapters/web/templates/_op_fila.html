@@ -1,0 +1,26 @@
+{% if not linhas %}
+<p class="cartao vazio-fila">Nenhum atendimento encontrado{% if query %} com estes filtros{% endif %}.</p>
+{% else %}
+<div class="tabela-rolavel">
+<table class="tabela-fila">
+  <caption class="so-leitor">Atendimentos, os que aguardam decisão do operador primeiro</caption>
+  <thead>
+    <tr><th scope="col">Protocolo</th><th scope="col">Cliente</th><th scope="col">Pedido</th><th scope="col">Status</th><th scope="col">Modo</th><th scope="col">Áreas</th><th scope="col">Msgs</th><th scope="col">Atualizado</th></tr>
+  </thead>
+  <tbody>
+    {% for l in linhas %}
+    <tr class="{{ 'linha-pendente' if l.pendente else '' }}">
+      <th scope="row"><a href="/operador/atendimentos/{{ l.id }}"><span class="protocolo">{{ l.id }}</span></a></th>
+      <td>{{ l.cliente_nome }}</td>
+      <td>{{ l.pedido_produto or '—' }}</td>
+      <td><span class="selo selo-atend">{{ apo.STATUS[l.status] }}</span>{% if l.pendente %} <span class="selo selo-pendente">Pendente</span>{% endif %}</td>
+      <td>{{ apo.MODO[l.modo] }}{% if l.operador_id %} <span class="suave">({{ l.operador_id }})</span>{% endif %}</td>
+      <td>{% if l.areas %}{{ l.areas | join(', ') }}{% else %}<span class="suave">—</span>{% endif %}</td>
+      <td>{{ l.total_mensagens }}</td>
+      <td>{{ l.atualizado_em | data_br }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}

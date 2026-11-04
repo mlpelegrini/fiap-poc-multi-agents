@@ -1,0 +1,187 @@
+<section class="op-cabecalho cartao" aria-labelledby="titulo-caso">
+  <h1 id="titulo-caso"><span class="protocolo">{{ atendimento.id }}</span></h1>
+  <dl class="op-dados">
+    <div><dt>Cliente</dt><dd>{{ cliente.nome }} <span class="suave">({{ cliente.id }}, {{ cliente.tipo }})</span></dd></div>
+    <div><dt>Pedido</dt><dd>{% if pedido %}{{ pedido.produto }} <span class="suave">({{ pedido.id }} · {{ pedido.status.value }} · {{ pedido.data_compra | data_curta }})</span>{% else %}<span class="suave">Outro assunto (sem pedido)</span>{% endif %}</dd></div>
+    {% if pedido and pedido.origem_chamado_id %}<div><dt>Chamado de origem (interno)</dt><dd>{{ pedido.origem_chamado_id }} <span class="suave">excluído da base do RAG neste atendimento</span></dd></div>{% endif %}
+    <div><dt>Status</dt><dd><span class="selo selo-atend">{{ status_rotulo }}</span> <code>{{ atendimento.status.value }}</code></dd></div>
+    <div><dt>Modo</dt><dd>{{ modo_rotulo }}{% if atendimento.operador_id %} <span class="suave">({{ atendimento.operador_id }})</span>{% endif %} <code>{{ atendimento.modo.value }}</code></dd></div>
+    <div><dt>Versão</dt><dd>{{ atendimento.versao }} <span class="suave">· atualizado em {{ atendimento.atualizado_em | data_br }}</span></dd></div>
+  </dl>
+</section>
+
+<div class="op-grade">
+  <div class="op-coluna">
+    <section class="cartao" aria-labelledby="t-decisao">
+      <h2 id="t-decisao">Decisão do operador</h2>
+      <div id="erro-acao" role="alert"></div>
+      {% set aguardando = atendimento.status.value == 'AGUARDANDO_OPERADOR' %}
+      {% set encerrado = atendimento.status.value == 'ENCERRADO' %}
+      {% set meu = atendimento.modo.value == 'OPERADOR' and atendimento.operador_id == eu %}
+      {% set base = '/operador/atendimentos/' ~ atendimento.id ~ '/acoes/' %}
+      {% if aguardando and proposta %}
+      <h3>Proposta retida</h3>
+      {% if proposta.aprovavel %}
+      <form class="op-form" hx-post="{{ base }}aprovar" hx-target="#painel" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <label for="j-aprovar">Justificativa da aprovação</label>
+        <input id="j-aprovar" name="justificativa" class="campo" required maxlength="500" autocomplete="off" data-rascunho>
+        <button class="botao" type="submit">Aprovar e enviar ao cliente</button>
+      </form>
+      <form class="op-form" hx-post="{{ base }}editar" hx-target="#painel" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <label for="t-editar">Texto a enviar (edite a proposta; o original fica preservado)</label>
+        <textarea id="t-editar" name="texto" rows="5" class="campo" required maxlength="4000" data-rascunho>{{ proposta.texto_base }}</textarea>
+        <label for="j-editar">Justificativa da edição</label>
+        <input id="j-editar" name="justificativa" class="campo" required maxlength="500" autocomplete="off" data-rascunho>
+        <button class="botao botao-secundario" type="submit">Editar e enviar ao cliente</button>
+      </form>
+      {% else %}
+      <p class="suave">Esta proposta não pode ser aprovada nem editada (a mensagem de falha já foi entregue ao cliente, ou não há resposta). Assuma o atendimento, responda manualmente ou rejeite com orientação.</p>
+      {% endif %}
+      <form class="op-form" hx-post="{{ base }}rejeitar" hx-target="#painel" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <label for="o-rejeitar">Orientação para a nova análise (a análise é refeita e volta para você)</label>
+        <textarea id="o-rejeitar" name="orientacao" rows="3" class="campo" required maxlength="2000" data-rascunho></textarea>
+        <label for="j-rejeitar">Justificativa da rejeição</label>
+        <input id="j-rejeitar" name="justificativa" class="campo" required maxlength="500" autocomplete="off" data-rascunho>
+        <button class="botao botao-secundario" type="submit">Rejeitar e reanalisar</button>
+      </form>
+      {% elif aguardando %}
+      <p class="suave">Aguardando operador, mas sem proposta pendente (por exemplo, mensagem nova do cliente com o atendimento assumido).</p>
+      {% endif %}
+
+      {% if not encerrado %}
+      <h3>Atendimento manual</h3>
+      {% if atendimento.modo.value == 'AUTOMATICO' %}
+      <form class="op-form" hx-post="{{ base }}assumir" hx-target="#painel" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <label for="j-assumir">Justificativa para assumir</label>
+        <input id="j-assumir" name="justificativa" class="campo" required maxlength="500" autocomplete="off" data-rascunho>
+        <button class="botao botao-secundario" type="submit">Assumir o atendimento</button>
+      </form>
+      {% elif meu %}
+      <form class="op-form" hx-post="{{ base }}responder" hx-target="#painel" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <label for="t-responder">Mensagem ao cliente (aparece como "Atendente humano")</label>
+        <textarea id="t-responder" name="texto" rows="4" class="campo" required maxlength="4000" data-rascunho></textarea>
+        <label for="j-responder">Justificativa (opcional)</label>
+        <input id="j-responder" name="justificativa" class="campo" maxlength="500" autocomplete="off" data-rascunho>
+        <button class="botao" type="submit">Enviar ao cliente</button>
+      </form>
+      <form class="op-form" hx-post="{{ base }}devolver" hx-target="#painel" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <label for="j-devolver">Justificativa para devolver ao sistema</label>
+        <input id="j-devolver" name="justificativa" class="campo" required maxlength="500" autocomplete="off" data-rascunho>
+        <button class="botao botao-secundario" type="submit">Devolver ao sistema</button>
+      </form>
+      {% else %}
+      <p class="suave">Atendimento assumido por {{ atendimento.operador_id }}.</p>
+      {% endif %}
+      <form class="op-form" hx-post="{{ base }}encerrar" hx-target="#painel" hx-swap="innerHTML" hx-disabled-elt="find button"
+            hx-confirm="Encerrar este atendimento? O cliente poderá reabri-lo.">
+        <label for="j-encerrar">Justificativa para encerrar</label>
+        <input id="j-encerrar" name="justificativa" class="campo" required maxlength="500" autocomplete="off" data-rascunho>
+        <button class="botao botao-perigo" type="submit">Encerrar atendimento</button>
+      </form>
+      {% else %}
+      <p class="suave">Atendimento encerrado. Se o cliente voltar a escrever, ele o reabre.</p>
+      {% endif %}
+    </section>
+
+    <section class="cartao" aria-labelledby="t-proposta">
+      <h2 id="t-proposta">Proposta retida</h2>
+      {% if not proposta %}
+      <p class="suave">Nenhuma proposta pendente.</p>
+      {% else %}
+      <p class="aviso-humano" role="status">O cliente <strong>não</strong> recebeu esta resposta. Ela aguarda a decisão do operador.</p>
+      {% if proposta.motivos %}<p><strong>Motivos da pausa:</strong> {% for m in proposta.motivos %}<code>{{ m }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% if proposta.erro %}<p class="erro"><strong>Erro registrado:</strong> {{ proposta.erro }}</p>{% endif %}
+      {% if proposta.status %}<p><strong>Status do fluxo:</strong> <code>{{ proposta.status }}</code>{% if proposta.areas %} · áreas: {{ proposta.areas | join(', ') }}{% endif %}</p>{% endif %}
+      {% if proposta.resposta %}
+      <blockquote class="proposta-texto">
+        <p>{{ proposta.resposta.mensagem }}</p>
+        {% if proposta.resposta.desfecho %}<p class="suave pequeno">Desfecho: <code>{{ proposta.resposta.desfecho }}</code></p>{% endif %}
+        {% if proposta.resposta.proximos_passos %}<ul>{% for p in proposta.resposta.proximos_passos %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+        {% if proposta.resposta.avisos %}<ul class="avisos">{% for a in proposta.resposta.avisos %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+      </blockquote>
+      {% endif %}
+      {% if proposta.resposta_retida %}<blockquote class="proposta-texto"><p>{{ proposta.resposta_retida.texto }}</p><p class="suave pequeno">Resposta do Agente de Atendimento retida por concorrência.</p></blockquote>{% endif %}
+      <details data-id="proposta-bruto"><summary>Conteúdo completo da proposta (JSON)</summary><pre class="json">{{ proposta.bruto }}</pre></details>
+      {% endif %}
+    </section>
+
+    <section class="cartao" aria-labelledby="t-conversa">
+      <h2 id="t-conversa">Conversa</h2>
+      {% if not mensagens %}<p class="suave">Ainda não há mensagens.</p>{% endif %}
+      <ol class="mensagens" role="list">
+        {% for m in mensagens %}
+        <li class="msg msg-op-{{ m.classe }}">
+          <div class="msg-cab"><strong>{{ m.autor }}</strong> <span class="suave">{{ m.quando }}</span>{% if m.desfecho %} <code>{{ m.desfecho }}</code>{% endif %}</div>
+          <p class="msg-texto">{{ m.texto }}</p>
+          {% if m.meta %}<details data-id="msg-meta-{{ loop.index }}"><summary>Metadados da resposta</summary><pre class="json">{{ m.meta }}</pre></details>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% if atendimento.status.value == 'EM_PROCESSAMENTO' %}<p class="digitando" role="status">O atendimento virtual está processando uma mensagem…</p>{% endif %}
+    </section>
+
+    <section class="cartao" aria-labelledby="t-acoes">
+      <h2 id="t-acoes">Ações do operador</h2>
+      {% if not acoes %}<p class="suave">Nenhuma ação registrada neste atendimento.</p>{% endif %}
+      <ol class="op-acoes" role="list">
+        {% for a in acoes %}
+        <li>
+          <strong>{{ a.tipo }}</strong> por {{ a.operador }} <span class="suave">em {{ a.quando }}</span>
+          <p class="msg-texto">Justificativa: {{ a.justificativa }}</p>
+          {% if a.orientacao %}<p class="msg-texto">Orientação ao fluxo: {{ a.orientacao }}</p>{% endif %}
+          {% if a.original or a.editado %}<details data-id="acao-{{ loop.index }}"><summary>Original e versão editada</summary>
+            {% if a.original %}<h3>Original</h3><pre class="json">{{ a.original }}</pre>{% endif %}
+            {% if a.editado %}<h3>Editado</h3><pre class="json">{{ a.editado }}</pre>{% endif %}</details>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <div class="op-coluna">
+    <section class="cartao" aria-labelledby="t-diagrama">
+      <h2 id="t-diagrama">Diagrama de sequência</h2>
+      <p class="suave pequeno">Gerado a partir dos eventos reais do trace deste atendimento.</p>
+      <p id="aviso-diagrama" class="erro" hidden>Não foi possível carregar o Mermaid (CDN). O código do diagrama está logo abaixo.</p>
+      <div class="diagrama-rolavel"><pre class="mermaid">{{ diagrama }}</pre></div>
+      <details data-id="diagrama-fonte" id="diagrama-fonte"><summary>Código do diagrama (Mermaid)</summary><pre class="json">{{ diagrama }}</pre></details>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-trace">
+      <h2 id="t-trace">Linha do tempo (trace)</h2>
+      {% if not grupos %}<p class="suave">Sem eventos no trace.</p>{% endif %}
+      {% for g in grupos %}
+      {% set gi = loop.index %}
+      <h3 class="grupo-trace">{{ g.titulo }}</h3>
+      <ol class="linha-do-tempo-op" role="list">
+        {% for e in g.eventos %}
+        <li class="evento-trace{% if e.erros %} evento-erro{% endif %}">
+          <div class="evento-cab"><span class="suave">{{ e.quando }}</span> · <strong>{{ e.rotulo }}</strong> · <code>{{ e.agente }}</code>{% if e.status %} · <code>{{ e.status }}</code>{% endif %}</div>
+          {% if e.resumo %}<p class="msg-texto">{{ e.resumo }}</p>{% endif %}
+          {% for x in e.erros %}<p class="erro">Erro: {{ x }}</p>{% endfor %}
+          {% for x in e.gaps %}<p class="lacuna">Lacuna: {{ x }}</p>{% endfor %}
+          {% if e.chunks %}
+          <details data-id="ev-{{ gi }}-{{ loop.index }}-chunks"><summary>{{ e.chunks | length }} trecho(s) recuperado(s) pelo RAG</summary>
+            <ul class="chunks">
+              {% for c in e.chunks %}<li><code>{{ c.id }}</code> · linha {{ c.linha }} · {{ c.classe }} · score {{ c.score }}{% if c.usado %} · <strong>citado no parecer</strong>{% endif %}<p class="msg-texto">{{ c.texto }}</p></li>{% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+          {% if e.tool_calls %}
+          <details data-id="ev-{{ gi }}-{{ loop.index }}-tools"><summary>tool_use original do modelo</summary>
+            {% for t in e.tool_calls %}<p><code>{{ t.nome }}</code></p><pre class="json">{{ t.json }}</pre>{% endfor %}
+          </details>
+          {% endif %}
+          {% if e.entrada or e.decisao %}
+          <details data-id="ev-{{ gi }}-{{ loop.index }}-dados"><summary>Entrada projetada e decisão</summary>
+            {% if e.entrada %}<h4>Entrada</h4><pre class="json">{{ e.entrada }}</pre>{% endif %}
+            {% if e.decisao %}<h4>Decisão</h4><pre class="json">{{ e.decisao }}</pre>{% endif %}
+          </details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% endfor %}
+    </section>
+  </div>
+</div>

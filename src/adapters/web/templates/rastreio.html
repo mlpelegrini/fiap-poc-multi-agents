@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Rastreio do pedido{% endblock %}
+{% block conteudo %}
+<p><a href="/help/pedidos">← Voltar aos pedidos</a></p>
+<section class="cartao">
+  <h1>Rastreio do pedido</h1>
+  {% include "_rastreio.html" %}
+  <form method="post" action="/help/atendimentos">
+    <input type="hidden" name="pedido_id" value="{{ rastreio.pedido.id }}">
+    <button class="botao" type="submit">Pedir ajuda com este pedido</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,134 @@
+/* Quantum Commerce: identidade propria (indigo + turquesa), tipografia do sistema. Contrastes >= 4.5:1. */
+:root {
+  --tinta: #15133a;
+  --suave: #55536f;
+  --marca: #3d31c9;
+  --marca-escura: #2b21a0;
+  --acento: #00b8a0;
+  --fundo: #f5f5fb;
+  --cartao: #ffffff;
+  --linha: #d9d8ea;
+  --erro: #a31b3b;
+  --foco: #0b5fff;
+  --raio: 14px;
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--tinta);
+       background: var(--fundo); line-height: 1.5; }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .5rem; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1rem; }
+a { color: var(--marca); }
+a:hover { color: var(--marca-escura); }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pular { position: absolute; left: -999px; top: 0; background: var(--cartao); padding: .5rem 1rem; z-index: 10; }
+.pular:focus { left: 8px; top: 8px; }
+.suave { color: var(--suave); } .pequeno { font-size: .875rem; }
+
+.topo { background: var(--tinta); color: #fff; }
+.topo-interno { max-width: 1100px; margin: 0 auto; padding: .75rem 1rem; display: flex; align-items: center;
+                justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.logo { display: inline-flex; align-items: center; gap: .15rem; color: #fff; text-decoration: none; font-size: 1.25rem; letter-spacing: .01em; }
+.logo:hover { color: #fff; }
+.logo-q { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--acento);
+          color: var(--tinta); font-weight: 800; margin-right: .1rem; }
+.topo-nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.topo-nav a, .link-botao { color: #fff; }
+.topo-cliente { color: #cfcdf5; font-size: .95rem; }
+.link-botao { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+
+.pagina { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+.rodape { max-width: 1100px; margin: 0 auto; padding: 1rem; color: var(--suave); font-size: .85rem; }
+.saudacao { margin-bottom: 1rem; }
+.bloco { margin: 1.25rem 0; }
+.bloco-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 1rem; }
+
+/* pedidos: grade horizontal (rola no celular) */
+.grade-pedidos { list-style: none; margin: .5rem 0 0; padding: 0 0 .5rem; display: grid; grid-auto-flow: column;
+                 grid-auto-columns: minmax(210px, 240px); gap: .75rem; overflow-x: auto; scroll-snap-type: x proximity; }
+.grade-pedidos li { scroll-snap-align: start; }
+.grade-pedidos form { height: 100%; }
+.cartao-pedido { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: .3rem; align-items: flex-start;
+                 background: var(--cartao); border: 2px solid var(--linha); border-radius: var(--raio); padding: .85rem; cursor: pointer;
+                 font: inherit; color: var(--tinta); }
+.cartao-pedido:hover { border-color: var(--marca); }
+.cartao-pedido.selecionado { border-color: var(--marca); background: #efedff; box-shadow: 0 0 0 2px var(--marca) inset; }
+.cartao-outro { justify-content: center; }
+.pedido-nome { font-weight: 600; }
+.pedido-meta { font-size: .85rem; color: var(--suave); }
+.icone-produto { color: var(--marca); flex: none; }
+.selo { display: inline-block; font-size: .78rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; }
+.selo-entregue { background: #dcf5ea; color: #0b5238; }
+.selo-aguardando_entrega { background: #fff0c9; color: #6d4300; }
+.selo-atend { background: #e8e6ff; color: #2b21a0; }
+
+.grade-atalhos { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.cartao-atalho { display: block; width: 100%; text-align: center; background: var(--cartao); border: 1px solid var(--linha); border-radius: 999px;
+                 padding: .6rem 1rem; font: inherit; color: var(--marca); font-weight: 600; text-decoration: none; cursor: pointer; }
+.cartao-atalho:hover { border-color: var(--marca); background: #efedff; }
+
+.botao { display: inline-block; background: var(--marca); color: #fff; border: 0; border-radius: 10px; padding: .6rem 1.2rem; font: inherit;
+         font-weight: 600; text-decoration: none; cursor: pointer; }
+.botao:hover { background: var(--marca-escura); color: #fff; }
+.botao[disabled] { opacity: .6; cursor: progress; }
+.botao-secundario { background: #fff; color: var(--marca); border: 1px solid var(--marca); }
+.botao-secundario:hover { background: #efedff; color: var(--marca-escura); }
+
+/* chat: o centro da pagina */
+.chat { background: var(--cartao); border: 2px solid var(--marca); border-radius: var(--raio); padding: 1rem; margin: 1.25rem 0;
+        box-shadow: 0 6px 24px rgba(61, 49, 201, .12); }
+.chat-cab { border-bottom: 1px solid var(--linha); margin-bottom: .75rem; padding-bottom: .5rem; }
+.protocolo { font-family: ui-monospace, Consolas, monospace; font-size: .95rem; background: #efedff; border-radius: 6px; padding: .05rem .4rem; }
+.chat-vazio { padding: 1.5rem .5rem; text-align: center; color: var(--suave); font-size: 1.05rem; }
+.conversa { max-height: 60vh; min-height: 140px; overflow-y: auto; padding: .25rem; }
+.mensagens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7rem; }
+.msg { max-width: 85%; padding: .6rem .8rem; border-radius: 12px; border: 1px solid var(--linha); background: #fafaff; }
+.msg-cliente { align-self: flex-end; background: #e8e6ff; border-color: #c9c4ff; }
+.msg-humano { background: #e3f7f3; border-color: #9ddfd3; }
+.msg-cab { font-size: .8rem; margin-bottom: .15rem; }
+.msg-texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.desfecho { margin-top: .6rem; border-left: 4px solid var(--acento); background: #f0fbf9; padding: .5rem .75rem; border-radius: 6px; }
+.desfecho ul { margin: .25rem 0 0; padding-left: 1.2rem; }
+.desfecho .avisos { color: var(--suave); font-size: .9rem; }
+.estado-atendimento { margin: 0 0 .5rem; }
+.digitando { color: var(--suave); font-style: italic; margin: .5rem 0 0; }
+.aviso-humano { background: #fff6dc; border: 1px solid #e8c766; border-radius: 10px; padding: .6rem .8rem; margin: .75rem 0 0; color: #5d3d00; }
+.aviso-encerrado { margin-top: .75rem; padding: .6rem .8rem; background: #f2f2f8; border-radius: 10px; }
+.envio { margin-top: .75rem; display: grid; gap: .5rem; }
+.envio textarea, .form-entrar select { width: 100%; font: inherit; color: var(--tinta); border: 1px solid #8f8ead; border-radius: 10px; padding: .6rem .7rem; resize: vertical; background: #fff; }
+.envio-acoes { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.detalhes summary { cursor: pointer; color: var(--marca); font-weight: 600; }
+.detalhes label { display: block; margin: .5rem 0 .25rem; font-size: .9rem; }
+.erro { color: var(--erro); font-weight: 600; margin: .25rem 0; }
+
+.lista-atendimentos, .lista-pedidos { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .6rem; }
+.linha-atendimento { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.filtros { display: flex; gap: .5rem; flex-wrap: wrap; margin: .5rem 0 1rem; }
+.filtros a { padding: .35rem .9rem; border: 1px solid var(--linha); border-radius: 999px; background: #fff; text-decoration: none; }
+.filtros a[aria-current="page"] { background: var(--marca); color: #fff; border-color: var(--marca); }
+.pedido-resumo { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.pedido-acoes { display: flex; gap: .5rem; margin-top: .6rem; flex-wrap: wrap; }
+.linha-do-tempo { margin: .5rem 0; padding-left: 1.2rem; }
+.rastreio { margin-top: .6rem; padding-top: .6rem; border-top: 1px dashed var(--linha); }
+.entrar { max-width: 520px; margin: 2rem auto; }
+.form-entrar { display: grid; gap: .6rem; margin-top: 1rem; }
+
+@media (max-width: 640px) {
+  /* celular: o chat vem logo depois da selecao do pedido; os atalhos ficam abaixo dele */
+  .pagina { display: flex; flex-direction: column; }
+  .pagina > .saudacao { order: 0; }
+  .pagina > [aria-labelledby="t-pedidos"] { order: 1; }
+  .pagina > .chat { order: 2; }
+  .pagina > [aria-labelledby="t-assunto"] { order: 3; }
+  .pagina > [aria-labelledby="t-atend"] { order: 4; }
+  h1 { font-size: 1.35rem; }
+  .pagina { padding: .75rem .6rem 2rem; }
+  .chat { padding: .75rem; margin-left: -.1rem; margin-right: -.1rem; }
+  .msg { max-width: 94%; }
+  .envio-acoes { flex-direction: column; align-items: stretch; }
+  .envio-acoes .botao { width: 100%; }
+  .linha-atendimento { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

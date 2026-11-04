@@ -1,0 +1,49 @@
+/* Painel do operador: reaproveita a identidade Quantum (quantum.css) e acrescenta so o que e da operacao. */
+.topo-operador { background: #0f0d2e; border-bottom: 3px solid var(--acento); }
+.topo-interno-largo, .pagina-larga { max-width: 1500px; }
+.etiqueta-operador { margin-left: .75rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; background: var(--acento);
+                     color: var(--tinta); padding: .1rem .55rem; border-radius: 999px; font-weight: 700; }
+.campo { width: 100%; font: inherit; color: var(--tinta); border: 1px solid #8f8ead; border-radius: 10px; padding: .5rem .65rem; background: #fff; }
+.op-filtros { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; margin-bottom: 1rem; }
+.op-filtro label { display: block; font-size: .85rem; margin-bottom: .2rem; color: var(--suave); }
+.op-filtro-check { display: flex; align-items: center; gap: .5rem; }
+.op-filtro-check label { margin: 0; color: var(--tinta); }
+.op-filtro-acoes { display: flex; gap: .5rem; flex-wrap: wrap; }
+.tabela-rolavel, .diagrama-rolavel { overflow-x: auto; }
+.tabela-fila { width: 100%; border-collapse: collapse; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); }
+.tabela-fila th, .tabela-fila td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--linha); vertical-align: top; }
+.tabela-fila thead th { background: #efedff; font-size: .85rem; }
+.tabela-fila tbody th { font-weight: 600; }
+.linha-pendente { background: #fff9e8; }
+.protocolo { font-family: ui-monospace, Consolas, monospace; }
+.selo-pendente { background: #ffe3a3; color: #5d3d00; }
+.vazio-fila { text-align: center; color: var(--suave); }
+.op-cabecalho h1 { margin-bottom: .75rem; }
+.op-dados { display: grid; gap: .6rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0; }
+.op-dados dt { font-size: .8rem; color: var(--suave); }
+.op-dados dd { margin: 0; overflow-wrap: anywhere; }
+.op-grade { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); margin-top: 1rem; align-items: start; }
+.op-coluna { display: grid; gap: 1rem; min-width: 0; }
+.msg-op-cliente { align-self: flex-end; background: #e8e6ff; border-color: #c9c4ff; }
+.msg-op-operador { background: #e3f7f3; border-color: #9ddfd3; }
+.proposta-texto { margin: .5rem 0; padding: .5rem .9rem; border-left: 4px solid #e8c766; background: #fffaf0; }
+pre.json { margin: .4rem 0; padding: .6rem; background: #f4f4fa; border: 1px solid var(--linha); border-radius: 8px; overflow-x: auto;
+           font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.mermaid { margin: 0; background: transparent; border: 0; text-align: center; font-size: .85rem; white-space: pre; }
+.grupo-trace { margin: 1rem 0 .4rem; color: var(--marca-escura); }
+.linha-do-tempo-op { list-style: none; margin: 0; padding: 0 0 0 .5rem; border-left: 3px solid var(--linha); display: grid; gap: .7rem; }
+.evento-trace { padding-left: .75rem; }
+.evento-erro { border-left: 3px solid var(--erro); margin-left: -.9rem; padding-left: .6rem; }
+.evento-cab { font-size: .9rem; }
+.lacuna { color: #6d4300; margin: .2rem 0; }
+.chunks { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .5rem; }
+.chunks li { padding: .5rem; background: #fafaff; border: 1px solid var(--linha); border-radius: 8px; font-size: .9rem; }
+.op-acoes { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+details > summary { cursor: pointer; color: var(--marca); font-weight: 600; }
+@media (max-width: 980px) { .op-grade { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .etiqueta-operador { display: none; } }
+
+.op-form { display: grid; gap: .35rem; margin: .5rem 0 1rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--linha); }
+.op-form label { font-size: .9rem; color: var(--suave); }
+.botao-perigo { background: var(--erro); }
+.botao-perigo:hover { background: #7e1530; }

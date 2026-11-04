@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atendimento de chamados</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --fg: #1c2330; --muted: #5d6676; --line: #d9dde5;
+    --accent: #2457d6; --accent-fg: #ffffff; --ok: #1a7f4b; --warn: #a5610a; --bad: #b3261e; --info: #3b5bb5;
+    --code: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b2029; --fg: #e6e9ef; --muted: #98a1b2; --line: #2d3442;
+      --accent: #6f95ff; --accent-fg: #0d1220; --ok: #4cc38a; --warn: #e0a24a; --bad: #ff8a80; --info: #8fa8ee;
+      --code: #232a36;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 20px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .grid { grid-template-columns: 380px 1fr; align-items: start; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  textarea, input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); color: var(--fg); font: inherit; }
+  textarea { min-height: 130px; resize: vertical; }
+  .modo { display: flex; gap: 8px; margin-bottom: 4px; }
+  .modo button { flex: 1; padding: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+    border-radius: 6px; cursor: pointer; font: inherit; }
+  .modo button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  button.enviar { margin-top: 16px; width: 100%; padding: 10px; border: 0; border-radius: 6px; background: var(--accent);
+    color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: wait; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700;
+    border: 1px solid currentColor; }
+  .RESOLVIDO { color: var(--ok); } .AGUARDANDO_CLIENTE { color: var(--info); }
+  .IMPOSSIVEL, .ESCALADO_HUMANO { color: var(--warn); } .ERRO { color: var(--bad); }
+  .msg { white-space: pre-wrap; margin: 12px 0; }
+  ul { margin: 4px 0 12px; padding-left: 22px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .erro { color: var(--bad); font-weight: 600; white-space: pre-wrap; }
+  details { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; background: var(--bg); }
+  summary { cursor: pointer; padding: 8px 12px; font-weight: 600; }
+  .corpo { padding: 4px 12px 12px; }
+  pre { background: var(--code); padding: 8px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap;
+    word-break: break-word; margin: 4px 0; font-size: .85rem; }
+  .chunk { border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
+  .chunk.usado { border-left-color: var(--ok); }
+  .vazio { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Atendimento de chamados</h1>
+  <p class="sub">Um modelo escolhe a rota por function calling, subagentes consultam chamados anteriores e o
+    compositor responde ao cliente. O trace mostra cada passo.</p>
+
+  <div class="grid">
+    <form class="card" id="form" autocomplete="off">
+      <h2>Novo chamado</h2>
+      <div class="modo" role="group" aria-label="Origem do chamado">
+        <button type="button" id="modo-texto" aria-pressed="true">Texto livre</button>
+        <button type="button" id="modo-base" aria-pressed="false">Chamado da base</button>
+      </div>
+
+      <div id="bloco-texto">
+        <label for="texto">Texto do chamado</label>
+        <textarea id="texto" maxlength="5000" placeholder="Ex.: Comprei um mouse há 20 dias e o rastreio parou."></textarea>
+        <label for="produto">Produto (opcional)</label>
+        <input id="produto" maxlength="200">
+      </div>
+
+      <div id="bloco-base" hidden>
+        <label for="filtro">Filtrar por id, produto ou texto</label>
+        <input id="filtro" type="search">
+        <label for="chamado">Chamado da base</label>
+        <select id="chamado" size="8"></select>
+        <p class="muted">O próprio registro é excluído da busca, para não servir de evidência de si mesmo.</p>
+      </div>
+
+      <div id="bloco-provedor" hidden>
+        <label for="provedor">Provedor de IA</label>
+        <select id="provedor"></select>
+      </div>
+
+      <p class="muted" id="indisponiveis"></p>
+      <button class="enviar" id="enviar" type="submit">Atender</button>
+    </form>
+
+    <section aria-live="polite">
+      <div class="card" id="resultado"><p class="vazio">A resposta aparece aqui.</p></div>
+      <div class="card" id="trace" style="margin-top:16px" hidden></div>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+// Todo texto vindo do servidor (chamado, resposta, trace) entra na pagina por textContent, nunca como HTML.
+const $ = (id) => document.getElementById(id);
+function el(tag, props, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") e.className = v; else e.setAttribute(k, v);
+  }
+  for (const f of filhos) e.append(f instanceof Node ? f : document.createTextNode(String(f)));
+  return e;
+}
+const json = (v) => JSON.stringify(v, null, 2);
+
+let modo = "texto";
+let chamados = [];
+
+function definirModo(novo) {
+  modo = novo;
+  $("modo-texto").setAttribute("aria-pressed", String(novo === "texto"));
+  $("modo-base").setAttribute("aria-pressed", String(novo === "base"));
+  $("bloco-texto").hidden = novo !== "texto";
+  $("bloco-base").hidden = novo !== "base";
+}
+
+function preencherLista() {
+  const f = $("filtro").value.trim().toLowerCase();
+  const sel = $("chamado");
+  sel.replaceChildren();
+  chamados.filter((c) => !f || `${c.id} ${c.produto} ${c.resumo}`.toLowerCase().includes(f)).slice(0, 200)
+    .forEach((c) => sel.append(el("option", { value: c.id }, `${c.id} · ${c.produto} · ${c.resumo}…`)));
+  if (sel.options.length) sel.selectedIndex = 0;
+}
+
+async function iniciar() {
+  try {
+    const r = await fetch("/api/config");
+    const cfg = await r.json();
+    chamados = cfg.chamados;
+    preencherLista();
+    const prov = $("provedor");
+    cfg.provedores.forEach((p) => prov.append(el("option", { value: p }, p)));
+    $("bloco-provedor").hidden = cfg.provedores.length < 2;
+    const ind = Object.entries(cfg.indisponiveis);
+    if (ind.length) $("indisponiveis").textContent =
+      "Provedores indisponíveis: " + ind.map(([p, m]) => `${p} (${m.split("\n").slice(1).join("; ").trim()})`).join(" | ");
+  } catch (e) {
+    $("resultado").replaceChildren(el("p", { class: "erro" }, "Não foi possível carregar a configuração: " + e));
+  }
+}
+
+function mostrarResultado(d) {
+  const r = d.resposta;
+  const caixa = $("resultado");
+  caixa.replaceChildren(
+    el("h2", {}, "Resposta ao cliente ", el("span", { class: "badge " + d.status }, d.status)),
+    el("p", { class: "msg" }, r.mensagem));
+  if (r.proximos_passos.length) {
+    caixa.append(el("strong", {}, "Próximos passos"), el("ul", {}, ...r.proximos_passos.map((p) => el("li", {}, p))));
+  }
+  if (r.avisos.length) {
+    caixa.append(el("strong", {}, "O que você precisa saber"), el("ul", {}, ...r.avisos.map((a) => el("li", {}, a))));
+  }
+  caixa.append(el("p", { class: "muted" },
+    `Chamado ${d.ticket_id} · execução ${d.execucao} · áreas acionadas: ${d.areas.length ? d.areas.join(", ") : "nenhuma"}`));
+}
+
+function blocoEvento(e) {
+  const rotulo = `${e.etapa} · ${e.agente}` + (e.status ? ` · ${e.status}` : "");
+  const corpo = el("div", { class: "corpo" });
+  e.tool_calls.forEach((t) => corpo.append(el("strong", {}, "tool_use do modelo: " + t.name), el("pre", {}, json(t.arguments))));
+  if (Object.keys(e.decisao).length) corpo.append(el("strong", {}, "Decisão"), el("pre", {}, json(e.decisao)));
+  if (e.chunks.length) {
+    corpo.append(el("strong", {}, `Trechos recuperados (${e.chunks.length})`));
+    e.chunks.forEach((c) => corpo.append(el("div", { class: "chunk" + (c.usado ? " usado" : "") },
+      el("div", { class: "muted" }, `${c.id} · linha ${c.linha_csv} · classe ${c.classe} · similaridade ${c.score.toFixed(2)} · ` +
+        (c.usado ? "citado no parecer" : "recuperado")),
+      el("div", {}, c.texto))));
+  }
+  e.gaps.forEach((g) => corpo.append(el("p", {}, el("strong", {}, `Lacuna ${g.tipo}: `), g.descricao)));
+  e.erros.forEach((m) => corpo.append(el("p", { class: "erro" }, "ERRO: " + m)));
+  if (Object.keys(e.entrada_projetada).length)
+    corpo.append(el("details", {}, el("summary", {}, "Entrada projetada ao agente"), el("pre", {}, json(e.entrada_projetada))));
+  const det = el("details", e.erros.length || e.etapa === "classificacao" ? { open: "" } : {}, el("summary", {}, rotulo), corpo);
+  return det;
+}
+
+function mostrarTrace(eventos) {
+  const caixa = $("trace");
+  caixa.hidden = false;
+  caixa.replaceChildren(el("h2", {}, "Trace da execução"), ...eventos.map(blocoEvento));
+}
+
+async function atender(ev) {
+  ev.preventDefault();
+  const corpo = {};
+  if (modo === "texto") {
+    corpo.texto = $("texto").value;
+    if ($("produto").value.trim()) corpo.produto = $("produto").value;
+  } else {
+    corpo.chamado = $("chamado").value;
+  }
+  if (!$("bloco-provedor").hidden) corpo.provedor = $("provedor").value;
+  const botao = $("enviar");
+  botao.disabled = true;
+  botao.textContent = "Analisando… (pode levar até um minuto)";
+  $("trace").hidden = true;
+  try {
+    const ctl = new AbortController();
+    const limite = setTimeout(() => ctl.abort(), 240000);
+    const r = await fetch("/api/atender", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo), signal: ctl.signal });
+    clearTimeout(limite);
+    const d = await r.json();
+    if (!r.ok) {
+      const detalhe = typeof d.detail === "string" ? d.detail : json(d.detail);
+      $("resultado").replaceChildren(el("h2", {}, "Não foi possível atender"), el("p", { class: "erro" }, detalhe));
+      return;
+    }
+    mostrarResultado(d);
+    mostrarTrace(d.trace);
+  } catch (e) {
+    $("resultado").replaceChildren(el("h2", {}, "Falha na requisição"), el("p", { class: "erro" }, String(e)));
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Atender";
+  }
+}
+
+$("modo-texto").addEventListener("click", () => definirModo("texto"));
+$("modo-base").addEventListener("click", () => definirModo("base"));
+$("filtro").addEventListener("input", preencherLista);
+$("form").addEventListener("submit", atender);
+iniciar();
+</script>
+</body>
+</html>

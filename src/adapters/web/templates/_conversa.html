@@ -1,0 +1,28 @@
+{% if limpar_erro %}<div id="erro-envio" role="alert" hx-swap-oob="true"></div>{% endif %}
+<p class="estado-atendimento"><span class="selo selo-atend">{{ status_rotulo }}</span></p>
+{% if not mensagens %}<p class="suave">Escreva sua primeira mensagem abaixo.</p>{% endif %}
+<ol class="mensagens" role="list">
+  {% for m in mensagens %}
+  <li class="msg {{ 'msg-cliente' if m.e_cliente else ('msg-humano' if m.e_humano else 'msg-virtual') }}">
+    <div class="msg-cab"><strong>{{ m.autor }}</strong> <span class="suave">{{ m.quando }}</span></div>
+    <p class="msg-texto">{{ m.texto }}</p>
+    {% if m.desfecho %}
+    <aside class="desfecho" aria-label="Resultado do atendimento">
+      <h3>{{ m.desfecho }}</h3>
+      {% if m.proximos_passos %}<ul>{% for p in m.proximos_passos %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+      {% if m.avisos %}<ul class="avisos">{% for a in m.avisos %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+    </aside>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% if digitando %}<p class="digitando" role="status">Atendimento virtual Quantum está digitando<span class="pontos" aria-hidden="true">…</span></p>{% endif %}
+{% if em_analise_humana %}
+<p class="aviso-humano" role="status">Seu atendimento está em análise por um atendente humano. Você pode continuar enviando mensagens: ele as verá. Ninguém promete prazo ou resultado antes dessa análise.</p>
+{% endif %}
+{% if encerrado %}
+<div class="aviso-encerrado">
+  <p>Esta conversa foi encerrada.</p>
+  <button class="botao botao-secundario" type="button" hx-post="/help/atendimentos/{{ atendimento.id }}/reabrir" hx-target="#conversa" hx-swap="innerHTML">Reabrir conversa</button>
+</div>
+{% endif %}

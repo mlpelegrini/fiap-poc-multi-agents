@@ -1,0 +1,12 @@
+{% from "_macros.html" import selo %}
+<div class="rastreio">
+  <p><strong>{{ rastreio.pedido.produto }}</strong> · {{ rastreio.pedido.valor }} · Comprado em {{ rastreio.pedido.data_compra | data_curta }}
+     {% if rastreio.pedido.vendedor %}· Vendido por {{ rastreio.pedido.vendedor }}{% endif %} {{ selo(rastreio.pedido) }}</p>
+  {% if rastreio.eventos %}
+  <ol class="linha-do-tempo">
+    {% for e in rastreio.eventos %}<li><time>{{ e.data | data_curta }}</time> {{ e.descricao }}</li>{% endfor %}
+  </ol>
+  {% else %}
+  <p class="suave">Ainda não há movimentações registradas para este pedido.</p>
+  {% endif %}
+</div>

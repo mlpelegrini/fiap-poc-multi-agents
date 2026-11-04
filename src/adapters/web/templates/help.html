@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import selo, icone %}
+{% block conteudo %}
+<section class="saudacao">
+  <h1>Olá, {{ cliente.nome }}. Como podemos ajudar?</h1>
+  <p class="suave">Dá para resolver a maior parte das coisas por aqui: escolha um pedido, conte o que aconteceu e acompanhe a conversa em tempo real.</p>
+</section>
+
+<section aria-labelledby="t-pedidos" class="bloco">
+  <div class="bloco-cab">
+    <h2 id="t-pedidos">Sobre qual pedido você quer falar?</h2>
+    <a href="/help/pedidos">Ver todos os pedidos ({{ total_pedidos }})</a>
+  </div>
+  <ul class="grade-pedidos" role="list">
+    {% for p in pedidos %}
+    <li>
+      <form method="post" action="/help/atendimentos">
+        <input type="hidden" name="pedido_id" value="{{ p.id }}">
+        <button type="submit" class="cartao-pedido {{ 'selecionado' if pedido_selecionado == p.id }}" aria-pressed="{{ 'true' if pedido_selecionado == p.id else 'false' }}">
+          {{ icone() }}
+          <span class="pedido-nome">{{ p.produto }}</span>
+          <span class="pedido-meta">Comprado em {{ p.data_compra | data_curta }} · {{ p.valor }}</span>
+          {{ selo(p) }}
+        </button>
+      </form>
+    </li>
+    {% endfor %}
+    <li>
+      <form method="post" action="/help/atendimentos">
+        <input type="hidden" name="pedido_id" value="">
+        <button type="submit" class="cartao-pedido cartao-outro {{ 'selecionado' if chat and not pedido_selecionado }}" aria-pressed="{{ 'true' if chat and not pedido_selecionado else 'false' }}">
+          <span class="pedido-nome">Outro assunto</span>
+          <span class="pedido-meta">Não é sobre um pedido específico</span>
+        </button>
+      </form>
+    </li>
+  </ul>
+</section>
+
+<section aria-labelledby="t-assunto" class="bloco">
+  <h2 id="t-assunto">Qual é o assunto? <span class="suave">(opcional)</span></h2>
+  <ul class="grade-atalhos" role="list">
+    {% for chave, par in atalhos.items() %}
+    <li>
+      {% if chat %}
+      <a class="cartao-atalho" href="/help?atendimento={{ chat.atendimento.id }}&amp;atalho={{ chave }}">{{ par[0] }}</a>
+      {% else %}
+      <form method="post" action="/help/atendimentos">
+        <input type="hidden" name="pedido_id" value="">
+        <input type="hidden" name="atalho" value="{{ chave }}">
+        <button type="submit" class="cartao-atalho">{{ par[0] }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="suave pequeno">O assunto só preenche a mensagem para você editar. Quem decide como tratar o seu caso é a nossa análise, a partir do que você escreve.</p>
+</section>
+
+{% if chat %}
+  {% include "_chat.html" %}
+{% else %}
+  {% include "_chat_vazio.html" %}
+{% endif %}
+
+<section aria-labelledby="t-atend" class="bloco">
+  <h2 id="t-atend">Meus atendimentos</h2>
+  {% if atendimentos %}
+  <ul class="lista-atendimentos" role="list">
+    {% for r in atendimentos %}
+    <li class="cartao linha-atendimento">
+      <div>
+        <strong>{{ r.id }}</strong>
+        <span class="suave">· {{ r.pedido_produto or 'Outro assunto' }} · {{ r.criado_em | data_br }}</span>
+      </div>
+      <span class="selo selo-atend">{{ ap.STATUS_ATENDIMENTO[r.status] }}</span>
+      <a class="botao botao-secundario" href="/help?atendimento={{ r.id }}">{{ 'Reabrir conversa' if r.status.value == 'ENCERRADO' else 'Abrir conversa' }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="suave">Você ainda não tem atendimentos anteriores.</p>
+  {% endif %}
+</section>
+{% endblock %}

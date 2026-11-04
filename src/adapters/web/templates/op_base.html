@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block titulo %}Painel do operador{% endblock %} · Quantum Commerce</title>
+  <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true}]}'>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2300b8a0'/%3E%3Ctext x='16' y='22' font-size='18' font-weight='700' text-anchor='middle' fill='%2315133a'%3EQ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/quantum.css">
+  <link rel="stylesheet" href="/static/operador.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous" defer></script>
+  <script src="https://unpkg.com/htmx-ext-sse@2.2.2/sse.js" integrity="sha384-fw+eTlCc7suMV/1w/7fr2/PmwElUIt5i82bi+qTiLXvjRXZ2/FkiTNA/w0MhXnGI" crossorigin="anonymous" defer></script>
+  {% block scripts_extra %}{% endblock %}
+  <script src="/static/operador.js" defer></script>
+</head>
+<body class="painel-operador">
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo topo-operador">
+    <div class="topo-interno topo-interno-largo">
+      <a class="logo" href="/operador" aria-label="Quantum Commerce, painel do operador"><span class="logo-q" aria-hidden="true">Q</span><span>uantum <strong>Commerce</strong></span><span class="etiqueta-operador">Painel do operador</span></a>
+      {% if operador %}
+      <nav class="topo-nav" aria-label="Principal">
+        <a href="/operador">Fila</a>
+        <span class="topo-cliente">{{ operador }}</span>
+        <form method="post" action="/operador/sair"><button class="link-botao" type="submit">Sair</button></form>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+  <main id="conteudo" class="pagina pagina-larga">
+    {% block conteudo %}{% endblock %}
+  </main>
+  <footer class="rodape"><p>Área restrita da operação. Quantum Commerce é uma empresa fictícia criada para fins acadêmicos; todos os dados são simulados.</p></footer>
+</body>
+</html>

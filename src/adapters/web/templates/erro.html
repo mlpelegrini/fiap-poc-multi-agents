@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<section class="cartao entrar">
+  <h1>{{ titulo }}</h1>
+  <p>{{ texto }}</p>
+  <p><a class="botao" href="/help">Voltar à central de ajuda</a></p>
+</section>
+{% endblock %}

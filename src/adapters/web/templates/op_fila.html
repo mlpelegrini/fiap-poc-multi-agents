@@ -1,0 +1,49 @@
+{% extends "op_base.html" %}
+{% block titulo %}Fila de atendimentos{% endblock %}
+{% block conteudo %}
+<h1>Fila de atendimentos</h1>
+<form class="op-filtros cartao" method="get" action="/operador" role="search" aria-label="Filtros da fila">
+  <div class="op-filtro">
+    <label for="f-busca">Buscar</label>
+    <input id="f-busca" name="busca" type="search" class="campo" maxlength="80" placeholder="Protocolo, cliente ou produto" value="{{ filtros.busca or '' }}">
+  </div>
+  <div class="op-filtro">
+    <label for="f-status">Status</label>
+    <select id="f-status" name="status" class="campo">
+      <option value="">Todos</option>
+      {% for chave, rotulo in status_opcoes.items() %}<option value="{{ chave.value }}"{% if filtros.status == chave %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="op-filtro">
+    <label for="f-modo">Modo</label>
+    <select id="f-modo" name="modo" class="campo">
+      <option value="">Todos</option>
+      {% for chave, rotulo in modo_opcoes.items() %}<option value="{{ chave.value }}"{% if filtros.modo == chave %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="op-filtro">
+    <label for="f-area">Área acionada</label>
+    <select id="f-area" name="area" class="campo">
+      <option value="">Todas</option>
+      {% for a in area_opcoes %}<option value="{{ a }}"{% if filtros.area == a %} selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="op-filtro op-filtro-check">
+    <input id="f-pend" name="pendentes" type="checkbox" value="1"{% if filtros.so_pendentes %} checked{% endif %}>
+    <label for="f-pend">Só pendentes de decisão</label>
+  </div>
+  <div class="op-filtro op-filtro-acoes">
+    <button class="botao" type="submit">Filtrar</button>
+    <a class="botao botao-secundario" href="/operador">Limpar</a>
+  </div>
+</form>
+
+<div hx-ext="sse" sse-connect="/operador/eventos">
+  <div id="fila" hx-get="/operador/fila{% if query %}?{{ query }}{% endif %}"
+       hx-trigger="sse:mensagem delay:300ms, sse:status delay:300ms, sse:proposta delay:300ms, sse:trace delay:800ms, every 30s"
+       hx-swap="innerHTML">
+    {% include "_op_fila.html" %}
+  </div>
+</div>
+<p class="suave pequeno">A lista se atualiza sozinha quando algo acontece em qualquer atendimento.</p>
+{% endblock %}

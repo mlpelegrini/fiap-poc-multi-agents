@@ -1,0 +1,348 @@
+"""Raiz de composicao: unico lugar que le a configuracao, instancia adaptadores e injeta dependencias."""
+import os
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from dotenv import dotenv_values
+from pydantic import BaseModel, SecretStr
+
+from src.adapters.csv_source import CsvKnowledgeSource
+from src.adapters.embedding_openai import OpenAIEmbedding
+from src.adapters.embedding_voyage import VoyageEmbedding
+from src.adapters.hybrid_retriever import ChromaHybridRetriever
+from src.adapters.jsonl_trace import JsonlTrace
+from src.adapters.seed_csv import ler_linhas_seed
+from src.adapters.sqlite_eventos import SqliteEventos
+from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
+from src.adapters.sqlite_trace import SqliteTrace
+from src.adapters.trace_composto import TraceComEventos, TraceComposto
+from src.adapters.llm_anthropic import AnthropicLLM
+from src.adapters.llm_openai import OpenAILLM
+from src.application.agente_atendimento import AgenteAtendimento
+from src.application.area_agent import build_area_agents
+from src.application.atendimento_casos import (AbrirAtendimento, ConsultarRastreio, IniciarAtendimento,
+                                               ListarAtendimentos, ListarPedidos, ObterAtendimento, ReabrirAtendimento)
+from src.application.acoes_operador import AcoesDoOperador
+from src.application.operador import DetalharAtendimento, ListarFila
+from src.application.identificacao import IdentificarCliente, ListarClientes
+from src.application.enviar_mensagem import EnviarMensagem
+from src.application.classifier import Classifier
+from src.application.composer import Composer
+from src.application.process_ticket import ProcessTicket
+from src.application.seed import construir_seed, gravar_seed
+from src.domain.errors import ConfigurationError
+from src.domain.models import Chamado
+from src.ports.embedding import EmbeddingPort
+from src.ports.eventos import EventosPort
+from src.ports.llm import LLMPort
+from src.ports.ticket_handler import TicketHandlerPort
+from src.ports.trace import TracePort
+
+RAIZ = Path(__file__).resolve().parents[1]
+_PROVIDERS = ("openai", "anthropic")
+
+
+def carregar_ambiente(arquivo_env: Path | str = RAIZ / ".env",
+                      ambiente: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Le o .env (se existir); variaveis ja definidas no ambiente prevalecem sobre o arquivo."""
+    base = {k: v for k, v in dotenv_values(arquivo_env).items() if v is not None} if Path(arquivo_env).is_file() else {}
+    return {**base, **dict(os.environ if ambiente is None else ambiente)}
+
+
+def provedores_com_chave(env: Mapping[str, str]) -> list[str]:
+    """Provedores de LLM cuja chave esta presente (ordem fixa: openai, anthropic)."""
+    return [p for p, var in (("openai", "OPENAI_API_KEY"), ("anthropic", "ANTHROPIC_API_KEY"))
+            if (env.get(var) or "").strip()]
+
+
+def resolver_provedor(env: Mapping[str, str], perguntar: Callable[[list[str]], str]) -> dict[str, str]:
+    """Com as DUAS chaves e sem LLM_PROVIDER explicito, o usuario escolhe; nos demais casos nada muda."""
+    env = dict(env)
+    if (env.get("LLM_PROVIDER") or "").strip():
+        return env
+    opcoes = provedores_com_chave(env)
+    if len(opcoes) < 2:
+        return env
+    escolha = perguntar(opcoes)
+    if escolha not in opcoes:
+        raise ConfigurationError(f"provedor inválido ({escolha!r}); use um de: {', '.join(opcoes)}")
+    return {**env, "LLM_PROVIDER": escolha}
+
+
+# provedor do LLM -> (var do modelo do LLM, var do modelo de embeddings). A Anthropic nao tem API de
+# embeddings: com ela, os embeddings vem da Voyage AI.
+_MODELOS = {"openai": ("OPENAI_LLM_MODEL", "OPENAI_EMBEDDING_MODEL"),
+            "anthropic": ("ANTHROPIC_LLM_MODEL", "VOYAGE_EMBEDDING_MODEL")}
+_EMBEDDING_DO = {"openai": "openai", "anthropic": "voyage"}
+
+
+class Config(BaseModel):
+    llm_provider: Literal["openai", "anthropic"]
+    llm_model: str
+    embedding_model: str
+    openai_api_key: SecretStr | None = None      # SecretStr: nunca aparece em repr/log/dump
+    anthropic_api_key: SecretStr | None = None
+    voyage_api_key: SecretStr | None = None
+    openai_reasoning_effort: str | None = None
+    data_path: Path = RAIZ / "data" / "chamados-200.csv"
+    trace_dir: Path = RAIZ / "traces"
+    k: int = 5
+
+    @property
+    def embedding_provider(self) -> str:
+        return _EMBEDDING_DO[self.llm_provider]
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "Config":
+        """Valida tudo de uma vez e lista o que falta. Nunca inclui valores de chaves nas mensagens."""
+        def get(nome: str) -> str:
+            return (env.get(nome) or "").strip()
+
+        problemas: list[str] = []
+        provider: str | None = get("LLM_PROVIDER")
+        if not provider:
+            com_chave = provedores_com_chave(env)
+            if len(com_chave) == 2:
+                provider = None
+                problemas.append("há chaves da OpenAI e da Anthropic: escolha o provedor "
+                                 "(LLM_PROVIDER=openai ou LLM_PROVIDER=anthropic)")
+            else:
+                provider = com_chave[0] if com_chave else "openai"
+        elif provider not in _PROVIDERS:
+            problemas.append(f"LLM_PROVIDER inválido ({provider!r}); use um de: {', '.join(_PROVIDERS)}")
+            provider = None
+        llm_model = emb_model = ""
+        if provider:
+            var_llm, var_emb = _MODELOS[provider]
+            llm_model, emb_model = get(var_llm) or get("LLM_MODEL"), get(var_emb) or get("EMBEDDING_MODEL")
+            if not llm_model:
+                problemas.append(f"{var_llm} (ou LLM_MODEL): modelo do LLM não definido")
+            if not emb_model:
+                problemas.append(f"{var_emb} (ou EMBEDDING_MODEL): modelo de embeddings não definido")
+            if provider == "anthropic":
+                if not get("ANTHROPIC_API_KEY"):
+                    problemas.append("ANTHROPIC_API_KEY não definida (necessária com LLM_PROVIDER=anthropic)")
+                if not get("VOYAGE_API_KEY"):
+                    problemas.append("VOYAGE_API_KEY não definida (a Anthropic não tem API de embeddings; "
+                                     "os embeddings do RAG usam a Voyage AI)")
+            elif not get("OPENAI_API_KEY"):
+                problemas.append("OPENAI_API_KEY não definida (necessária para o LLM e os embeddings "
+                                 "com LLM_PROVIDER=openai)")
+        k = 5
+        if get("RETRIEVAL_K"):
+            try:
+                k = int(get("RETRIEVAL_K"))
+                if k < 1:
+                    raise ValueError
+            except ValueError:
+                problemas.append(f"RETRIEVAL_K inválido ({get('RETRIEVAL_K')!r}); use um inteiro >= 1")
+        if problemas:
+            raise ConfigurationError(
+                "Configuração incompleta ou inválida:\n  - " + "\n  - ".join(problemas)
+                + "\nCopie .env.example para .env e preencha, ou exporte as variáveis no ambiente.")
+        extras = {}
+        if get("DATA_PATH"):
+            extras["data_path"] = Path(get("DATA_PATH"))
+        if get("TRACE_DIR"):
+            extras["trace_dir"] = Path(get("TRACE_DIR"))
+        return cls(llm_provider=provider, llm_model=llm_model, embedding_model=emb_model, k=k,
+                   openai_api_key=get("OPENAI_API_KEY") or None,
+                   anthropic_api_key=get("ANTHROPIC_API_KEY") or None,
+                   voyage_api_key=get("VOYAGE_API_KEY") or None,
+                   openai_reasoning_effort=get("OPENAI_REASONING_EFFORT") or None, **extras)
+
+
+@dataclass
+class Sistema:
+    handler: TicketHandlerPort
+    trace: TracePort
+    chamados: list[Chamado]
+
+
+def montar(config: Config, llm: LLMPort, embedding: EmbeddingPort, trace: TracePort | None = None) -> Sistema:
+    """Ligacao pura das pecas (sem rede): base CSV -> retriever hibrido -> agentes -> caso de uso."""
+    chamados = CsvKnowledgeSource(config.data_path).load()
+    retriever = ChromaHybridRetriever(embedding)
+    retriever.index(chamados)
+    trace = trace or JsonlTrace(config.trace_dir)
+    handler = ProcessTicket(Classifier(llm), build_area_agents(llm, retriever, k=config.k), Composer(llm), trace)
+    return Sistema(handler=handler, trace=trace, chamados=chamados)
+
+
+@dataclass
+class Servico:
+    """Casos de uso da fase 2 ja ligados aos adaptadores (o que a web usa)."""
+    abrir: AbrirAtendimento
+    enviar: EnviarMensagem
+    listar_pedidos: ListarPedidos
+    rastreio: ConsultarRastreio
+    listar_atendimentos: ListarAtendimentos
+    obter: ObterAtendimento
+    reabrir: ReabrirAtendimento
+    iniciar: IniciarAtendimento
+    identificar: IdentificarCliente
+    listar_clientes: ListarClientes
+    fila: ListarFila
+    acoes: AcoesDoOperador
+    detalhar: DetalharAtendimento
+    repos: object
+    trace: TracePort
+    eventos: EventosPort
+    sistema: Sistema
+
+
+def montar_servico(config: Config, llm: LLMPort, embedding: EmbeddingPort, db: Path) -> Servico:
+    """Fase 2: repositorios SQLite + Agente de Atendimento sobre o fluxo da fase 1 (injetado por porta)."""
+    repos = criar_repositorios_sqlite(db)                      # tambem aplica as migracoes (schema versionado)
+    eventos = SqliteEventos(db)
+    # trace: SQLite (fonte do operador) + JSONL (auditoria em arquivo, como na fase 1) + aviso em tempo real
+    trace = TraceComEventos(TraceComposto(SqliteTrace(db), JsonlTrace(config.trace_dir)), eventos)
+    sistema = montar(config, llm, embedding, trace)
+    agente = AgenteAtendimento(llm, sistema.handler, repos.pedidos, trace)
+    return Servico(
+        abrir=AbrirAtendimento(repos.clientes, repos.pedidos, repos.atendimentos, trace),
+        enviar=EnviarMensagem(repos.clientes, repos.pedidos, repos.atendimentos, agente, trace, eventos),
+        listar_pedidos=ListarPedidos(repos.pedidos), rastreio=ConsultarRastreio(repos.pedidos),
+        listar_atendimentos=ListarAtendimentos(repos.atendimentos, repos.pedidos),
+        obter=ObterAtendimento(repos.atendimentos), reabrir=ReabrirAtendimento(repos.atendimentos, trace),
+        iniciar=IniciarAtendimento(repos.clientes, repos.pedidos, repos.atendimentos, trace),
+        identificar=IdentificarCliente(repos.clientes), listar_clientes=ListarClientes(repos.clientes),
+        fila=ListarFila(repos.atendimentos, repos.clientes, repos.pedidos, trace),
+        acoes=AcoesDoOperador(repos.clientes, repos.pedidos, repos.atendimentos, agente, trace, eventos),
+        detalhar=DetalharAtendimento(repos.atendimentos, repos.clientes, repos.pedidos, trace),
+        repos=repos, trace=trace, eventos=eventos, sistema=sistema)
+
+
+def criar_llm(config: Config) -> LLMPort:
+    if config.llm_provider == "anthropic":
+        return AnthropicLLM(model=config.llm_model, api_key=_segredo(config.anthropic_api_key))
+    return OpenAILLM(model=config.llm_model, api_key=_segredo(config.openai_api_key),
+                     reasoning_effort=config.openai_reasoning_effort)
+
+
+def criar_embedding(config: Config) -> EmbeddingPort:
+    if config.embedding_provider == "voyage":
+        return VoyageEmbedding(model=config.embedding_model, api_key=_segredo(config.voyage_api_key))
+    return OpenAIEmbedding(model=config.embedding_model, api_key=_segredo(config.openai_api_key))
+
+
+def criar_sistema(config: Config) -> Sistema:
+    """Instancia os adaptadores reais (LLM e embeddings do provedor configurado) e monta o sistema."""
+    return montar(config, criar_llm(config), criar_embedding(config))
+
+
+def _segredo(valor: SecretStr | None) -> str | None:
+    return valor.get_secret_value() if valor else None
+
+
+def montar_web(env: Mapping[str, str]):
+    """Monta a aplicacao web (sem rede): so os provedores com configuracao valida ficam disponiveis; os demais
+    aparecem na pagina com o motivo. O sistema de cada provedor so e criado no primeiro atendimento."""
+    explicito = (env.get("LLM_PROVIDER") or "").strip()
+    candidatos = [explicito] if explicito else (provedores_com_chave(env) or ["openai"])
+    configs: dict[str, Config] = {}
+    motivos: dict[str, str] = {}
+    for p in candidatos:
+        try:
+            configs[p] = Config.from_env({**env, "LLM_PROVIDER": p})
+        except ConfigurationError as e:
+            motivos[p] = str(e)
+    if not configs:
+        raise ConfigurationError("\n".join(motivos.values()))
+    base = next(iter(configs.values()))
+    from src.adapters.web import criar_web
+    return criar_web(CsvKnowledgeSource(base.data_path).load(), list(configs),
+                     lambda p: criar_sistema(configs[p]), JsonlTrace(base.trace_dir), motivos)
+
+
+def servir_web(porta: int) -> None:
+    import uvicorn
+    app = montar_web(carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env"))
+    print(f"Interface em http://localhost:{porta}  (Ctrl+C para encerrar)")
+    uvicorn.run(app, host="127.0.0.1", port=porta, log_level="warning")
+
+
+def credenciais_do_operador(env: Mapping[str, str]):
+    """Credencial do painel do operador, SO do ambiente. Nenhuma definida -> None (painel indisponivel, nunca ha
+    credencial padrao). Uma so, ou senha fraca -> erro claro (sem ecoar valores)."""
+    from src.adapters.web.credencial_operador import CredenciaisOperador
+    usuario, senha = (env.get("OPERADOR_USUARIO") or "").strip(), env.get("OPERADOR_SENHA") or ""
+    if not usuario and not senha:
+        return None
+    if not usuario or not senha:
+        raise ConfigurationError("Defina OPERADOR_USUARIO e OPERADOR_SENHA juntas (uma delas está ausente). Veja .env.example.")
+    try:
+        return CredenciaisOperador(usuario, senha)
+    except ValueError as e:
+        raise ConfigurationError(f"Credencial do operador inválida: {e}.") from e
+
+
+def montar_quantum(env: Mapping[str, str], llm: LLMPort, embedding: EmbeddingPort, config: Config):
+    """Monta o servico web Quantum Commerce (sem rede: LLM e embeddings chegam injetados)."""
+    import secrets
+
+    from src.adapters.web.quantum import criar_app_quantum
+    from src.adapters.web.seguranca import HOSTS_LOCAIS
+    db = Path(env.get("DB_PATH") or RAIZ / "data" / "quantum.db")
+    if not db.is_file():
+        raise ConfigurationError(f"banco {db} não encontrado; gere a base fictícia com: python -m src seed")
+    segredo = (env.get("SESSAO_SEGREDO") or "").strip()
+    if not segredo:
+        segredo = secrets.token_urlsafe(32)          # aleatorio por processo: as sessoes caem ao reiniciar
+        print("Aviso: SESSAO_SEGREDO não definido; usando segredo temporário (as sessões expiram ao reiniciar).")
+    operador = credenciais_do_operador(env)
+    if operador is None:
+        print("Aviso: OPERADOR_USUARIO/OPERADOR_SENHA não definidos; o painel /operador ficará indisponível.")
+    extra = frozenset(h.strip().lower() for h in (env.get("HOSTS_PERMITIDOS") or "").split(",") if h.strip())
+    return criar_app_quantum(montar_servico(config, llm, embedding, db), segredo, hosts_permitidos=HOSTS_LOCAIS | extra,
+                             cookie_seguro=(env.get("COOKIE_SEGURO") or "").strip().lower() in {"1", "true", "sim"},
+                             operador=operador)
+
+
+def servir_quantum(porta: int) -> None:
+    import sys
+
+    import uvicorn
+
+    from src.adapters.cli import escolher_provedor_interativo
+    env = resolver_provedor(carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env"), escolher_provedor_interativo)
+    config = Config.from_env(env)
+    print("Preparando a base de conhecimento (indexação)...", file=sys.stderr)
+    app = montar_quantum(env, criar_llm(config), criar_embedding(config), config)
+    print(f"Quantum Commerce em http://localhost:{porta}/help  (Ctrl+C para encerrar)")
+    uvicorn.run(app, host="127.0.0.1", port=porta, log_level="warning")
+
+
+def semear(db: Path | None = None, recriar: bool = False, csv: Path | None = None) -> str:
+    """Gera a seed ficticia no SQLite. Nunca sobrescreve um banco existente sem `recriar` (perderia atendimentos)."""
+    env = carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env")
+    db = Path(db or env.get("DB_PATH") or RAIZ / "data" / "quantum.db")
+    origem = Path(csv or env.get("DATA_PATH") or RAIZ / "data" / "chamados-200.csv")
+    if db.exists():
+        if not recriar:
+            raise ConfigurationError(f"o banco {db} já existe; use --recriar para apagá-lo e gerar de novo "
+                                     "(os atendimentos existentes serão perdidos)")
+        for sufixo in ("", "-wal", "-shm"):
+            Path(str(db) + sufixo).unlink(missing_ok=True)
+    dados = construir_seed(ler_linhas_seed(origem))
+    r = criar_repositorios_sqlite(db)
+    gravar_seed(dados, r.clientes, r.pedidos)
+    return f"Seed gravada em {db}: {len(dados.clientes)} clientes, {len(dados.pedidos)} pedidos."
+
+
+def main() -> None:
+    """Ponto de entrada de `python -m src`: monta a CLI; o sistema so e criado quando um comando precisa."""
+    import sys
+
+    from src.adapters.cli import configurar_saida, criar_app, escolher_provedor_interativo
+
+    configurar_saida(sys.stdout)
+    configurar_saida(sys.stderr)
+
+    def carregar() -> Sistema:
+        env = carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env")
+        return criar_sistema(Config.from_env(resolver_provedor(env, escolher_provedor_interativo)))
+
+    criar_app(carregar, servir=servir_web, semear=semear, quantum=servir_quantum)(prog_name="python -m src")
