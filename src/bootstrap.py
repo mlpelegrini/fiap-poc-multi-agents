@@ -257,11 +257,29 @@ def montar_web(env: Mapping[str, str]):
                      lambda p: criar_sistema(configs[p]), JsonlTrace(base.trace_dir), motivos)
 
 
-def servir_web(porta: int) -> None:
+def rodar_uvicorn(app, porta: int) -> None:
+    """Como uvicorn.run, mas o Ctrl+C tambem encerra os fluxos SSE abertos (senao o servidor espera por eles
+    e o encerramento termina em CancelledError/KeyboardInterrupt)."""
     import uvicorn
+
+    from src.adapters.sse import ENCERRANDO
+
+    class Servidor(uvicorn.Server):
+        def handle_exit(self, sig, frame):
+            ENCERRANDO.set()
+            super().handle_exit(sig, frame)
+
+    try:
+        Servidor(uvicorn.Config(app, host="127.0.0.1", port=porta, log_level="warning",
+                                timeout_graceful_shutdown=5)).run()
+    except KeyboardInterrupt:        # o uvicorn re-emite o Ctrl+C ao terminar; uvicorn.run tambem o ignora
+        pass
+
+
+def servir_web(porta: int) -> None:
     app = montar_web(carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env"))
     print(f"Interface em http://localhost:{porta}  (Ctrl+C para encerrar)")
-    uvicorn.run(app, host="127.0.0.1", port=porta, log_level="warning")
+    rodar_uvicorn(app, porta)
 
 
 def credenciais_do_operador(env: Mapping[str, str]):
@@ -304,15 +322,13 @@ def montar_quantum(env: Mapping[str, str], llm: LLMPort, embedding: EmbeddingPor
 def servir_quantum(porta: int) -> None:
     import sys
 
-    import uvicorn
-
     from src.adapters.cli import escolher_provedor_interativo
     env = resolver_provedor(carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env"), escolher_provedor_interativo)
     config = Config.from_env(env)
     print("Preparando a base de conhecimento (indexação)...", file=sys.stderr)
     app = montar_quantum(env, criar_llm(config), criar_embedding(config), config)
     print(f"Quantum Commerce em http://localhost:{porta}/help  (Ctrl+C para encerrar)")
-    uvicorn.run(app, host="127.0.0.1", port=porta, log_level="warning")
+    rodar_uvicorn(app, porta)
 
 
 def semear(db: Path | None = None, recriar: bool = False, csv: Path | None = None) -> str:

@@ -6,7 +6,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
@@ -141,6 +141,15 @@ def registrar_rotas_operador(app: FastAPI, servico: Any, assinador: Assinador, c
     def fila_fragmento(request: Request) -> Response:
         operador_atual(request)
         return render(request, "_op_fila.html", **contexto_fila(filtros_da_fila(request.query_params)))
+
+    @app.get(f"{CAMINHO}/pendentes")
+    async def pendentes(request: Request) -> Response:
+        """Atendimentos que precisam de um humano agora (aguardando operador ou com proposta retida). Alimenta o
+        aviso do painel (operador.js); so dados minimos, sem HTML."""
+        operador_atual(request)
+        linhas = await run_in_threadpool(lambda: servico.fila.executar(so_pendentes=True))
+        itens = [{"id": l.id, "cliente": l.cliente_nome, "pedido": l.pedido_produto} for l in linhas]
+        return JSONResponse({"total": len(itens), "itens": itens}, headers={"Cache-Control": "no-store"})
 
     @app.get(f"{CAMINHO}/eventos")
     async def eventos_gerais(request: Request) -> Response:

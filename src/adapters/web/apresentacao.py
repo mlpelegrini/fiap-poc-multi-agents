@@ -29,7 +29,6 @@ DESFECHO = {"SOLUCAO": "Solução", "INSTRUCOES": "O que precisamos de você",
             "IMPOSSIBILIDADE": "Não foi possível seguir por aqui"}
 
 MAX_TEXTO = 2000
-MAX_DETALHES = 4000
 
 
 def data_br(iso: str | None) -> str:

@@ -28,6 +28,17 @@
       {% endif %}
     </div>
   </header>
+  {% if operador %}
+  {# Aviso de "precisa de um humano": preenchido por operador.js a partir de /operador/pendentes (tempo real via SSE). #}
+  <div id="alerta-operador" class="alerta-operador" role="alert" aria-live="assertive" hidden>
+    <p class="alerta-texto"><strong id="alerta-titulo"></strong> <span id="alerta-detalhe"></span></p>
+    <div class="alerta-acoes">
+      <a id="alerta-link" class="botao" href="/operador">Atender agora</a>
+      <button id="alerta-som" class="botao botao-secundario" type="button" aria-pressed="true">Som: ligado</button>
+      <button id="alerta-fechar" class="botao botao-secundario" type="button">Dispensar</button>
+    </div>
+  </div>
+  {% endif %}
   <main id="conteudo" class="pagina pagina-larga">
     {% block conteudo %}{% endblock %}
   </main>

@@ -143,13 +143,13 @@ def registrar_rotas_cliente(app: FastAPI, servico: Any, assinador: Assinador, te
         form = await ler_formulario(request)
         pedido_id = form.get("pedido_id") or None
         atalho = form.get("atalho") if form.get("atalho") in ap.ATALHOS else None
-        texto, detalhes = (form.get("texto") or "").strip(), (form.get("detalhes") or "").strip()
-        if len(texto) > ap.MAX_TEXTO or len(detalhes) > ap.MAX_DETALHES:
+        texto = (form.get("texto") or "").strip()
+        if len(texto) > ap.MAX_TEXTO:
             return erro_fragmento(request, "A mensagem é longa demais. Resuma ou divida em partes.", 422)
         a = await run_in_threadpool(servico.iniciar.executar, cliente.id, pedido_id)   # PedidoNaoEncontrado -> 404
         destino = f"/help?atendimento={a.id}" + (f"&atalho={atalho}" if atalho and not texto else "")
         if "hx-request" in request.headers:
-            primeira = {"texto": texto, "detalhes": detalhes, "atalho": atalho or ""} if texto else None
+            primeira = {"texto": texto, "atalho": atalho or ""} if texto else None
             ctx = await run_in_threadpool(contexto_chat, cliente, a.id, atalho if not texto else None, primeira)
             r = render(request, "_chat.html", **ctx)
             r.headers["HX-Push-Url"] = f"/help?atendimento={a.id}"
@@ -167,15 +167,14 @@ def registrar_rotas_cliente(app: FastAPI, servico: Any, assinador: Assinador, te
     async def enviar_mensagem(request: Request, atendimento_id: str) -> Response:
         cliente = cliente_atual(request)
         form = await ler_formulario(request)
-        texto, detalhes = (form.get("texto") or "").strip(), (form.get("detalhes") or "").strip()
+        texto = (form.get("texto") or "").strip()
         if not texto:
             return erro_fragmento(request, "Escreva uma mensagem antes de enviar.", 422)
-        if len(texto) > ap.MAX_TEXTO or len(detalhes) > ap.MAX_DETALHES:
+        if len(texto) > ap.MAX_TEXTO:
             return erro_fragmento(request, "A mensagem é longa demais. Resuma ou divida em partes.", 422)
         atalho = ap.atalho_por_chave(form.get("atalho"))
-        completo = texto + (f"\n\nDetalhes: {detalhes}" if detalhes else "")
         try:
-            await run_in_threadpool(servico.enviar.executar, cliente.id, atendimento_id, completo,
+            await run_in_threadpool(servico.enviar.executar, cliente.id, atendimento_id, texto,
                                     atalho[0] if atalho else None)
         except AtendimentoOcupado:
             return erro_fragmento(request, "Ainda estamos analisando a mensagem anterior. Aguarde a resposta.", 409)

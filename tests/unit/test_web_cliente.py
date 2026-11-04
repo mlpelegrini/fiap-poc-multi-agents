@@ -158,21 +158,32 @@ def test_enviar_mensagem_devolve_a_conversa_com_resposta_e_desfecho_destacado(s)
         assert esperado in r.text
 
 
-def test_descricao_detalhada_e_anexada_ao_relato(s):
-    c = cliente_web(s)
-    aid = abrir(c, "P1")
-    c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "Veio quebrado", "detalhes": "A tela rachou na quina"}, headers=H)
-    (m,) = [m for m in s.repos.atendimentos.mensagens(aid) if m.autor is Autor.CLIENTE]
-    assert m.texto == "Veio quebrado\n\nDetalhes: A tela rachou na quina"
-
-
-@pytest.mark.parametrize("dados", [{"texto": ""}, {"texto": "   "}, {}, {"texto": "x" * 2001}, {"texto": "ok", "detalhes": "y" * 4001}])
+@pytest.mark.parametrize("dados", [{"texto": ""}, {"texto": "   "}, {}, {"texto": "x" * 2001}])
 def test_mensagem_vazia_ou_grande_demais_e_422_e_nada_e_gravado(s, dados):
     c = cliente_web(s)
     aid = abrir(c, "P1")
     r = c.post(f"/help/atendimentos/{aid}/mensagens", data=dados, headers=H)
     assert r.status_code == 422 and r.headers["hx-retarget"] == "#erro-envio"
     assert s.repos.atendimentos.mensagens(aid) == []
+
+
+def _botao(html):
+    return re.search(r'<button id="botao-enviar"[^>]*>', html).group(0)
+
+
+def test_botao_enviar_fica_bloqueado_enquanto_o_atendimento_analisa_e_e_liberado_depois(s):
+    c = cliente_web(s)
+    aid = abrir(c, "P1")
+    assert "disabled" not in _botao(c.get(f"/help?atendimento={aid}").text)
+    a = s.repos.atendimentos.obter(aid)
+    s.repos.atendimentos.salvar(a.transitar(SA.EM_PROCESSAMENTO), a.versao)
+    assert "disabled" in _botao(c.get(f"/help?atendimento={aid}").text)            # recarregar a pagina nao libera
+    frag = c.get(f"/help/atendimentos/{aid}/conversa", headers=H).text             # o fluxo SSE atualiza o botao
+    assert 'hx-swap-oob="true"' in _botao(frag) and "disabled" in _botao(frag)
+    a = s.repos.atendimentos.obter(aid)
+    s.repos.atendimentos.salvar(a.transitar(SA.RESPONDIDO), a.versao)
+    assert "disabled" not in _botao(c.get(f"/help/atendimentos/{aid}/conversa", headers=H).text)
+    assert c.get(f"/help?atendimento={aid}").text.count('id="botao-enviar"') == 1     # sem id duplicado na pagina
 
 
 def test_mensagem_enquanto_processa_e_409_com_aviso_claro(s):

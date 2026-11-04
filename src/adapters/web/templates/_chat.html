@@ -12,14 +12,13 @@
   <div hx-ext="sse" sse-connect="/help/atendimentos/{{ atendimento.id }}/eventos">
     <div id="conversa" class="conversa" role="log" aria-live="polite" aria-label="Mensagens do atendimento"
          hx-get="/help/atendimentos/{{ atendimento.id }}/conversa" hx-trigger="sse:mensagem, sse:status, sse:digitando" hx-swap="innerHTML">
-      {% include "_conversa.html" %}
+      {% with sem_botao_oob = true %}{% include "_conversa.html" %}{% endwith %}
     </div>
   </div>
   {% include "_envio.html" %}
   {% if primeira %}
   <form class="so-leitor" hx-post="/help/atendimentos/{{ atendimento.id }}/mensagens" hx-trigger="load" hx-target="#conversa" hx-swap="innerHTML" aria-hidden="true">
     <input type="hidden" name="texto" value="{{ primeira.texto }}">
-    <input type="hidden" name="detalhes" value="{{ primeira.detalhes }}">
     <input type="hidden" name="atalho" value="{{ primeira.atalho }}">
   </form>
   {% endif %}

@@ -1,4 +1,6 @@
 {% if limpar_erro %}<div id="erro-envio" role="alert" hx-swap-oob="true"></div>{% endif %}
+{# O botao Enviar acompanha o estado: bloqueado enquanto o atendimento analisa a mensagem, liberado ao terminar. #}
+{% if not sem_botao_oob %}<button id="botao-enviar" class="botao" type="submit" hx-swap-oob="true"{% if digitando %} disabled{% endif %}>Enviar</button>{% endif %}
 <p class="estado-atendimento"><span class="selo selo-atend">{{ status_rotulo }}</span></p>
 {% if not mensagens %}<p class="suave">Escreva sua primeira mensagem abaixo.</p>{% endif %}
 <ol class="mensagens" role="list">

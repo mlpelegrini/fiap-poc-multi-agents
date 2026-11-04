@@ -5,14 +5,9 @@
   <label for="texto" class="so-leitor">Sua mensagem</label>
   <textarea id="texto" name="texto" rows="3" maxlength="{{ ap.MAX_TEXTO }}" required data-enviar-com-enter
             placeholder="Conte o que aconteceu…">{{ texto_inicial or '' }}</textarea>
-  <details class="detalhes">
-    <summary>Adicionar descrição detalhada</summary>
-    <label for="detalhes">Descrição detalhada (opcional)</label>
-    <textarea id="detalhes" name="detalhes" rows="5" maxlength="{{ ap.MAX_DETALHES }}"></textarea>
-  </details>
   <div class="envio-acoes">
     <span class="suave pequeno">Enter envia · Shift+Enter quebra a linha</span>
-    <button id="botao-enviar" class="botao" type="submit">Enviar</button>
+    <button id="botao-enviar" class="botao" type="submit"{% if digitando %} disabled{% endif %}>Enviar</button>
   </div>
   <div id="erro-envio" role="alert"></div>
 </form>

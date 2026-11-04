@@ -47,3 +47,13 @@ details > summary { cursor: pointer; color: var(--marca); font-weight: 600; }
 .op-form label { font-size: .9rem; color: var(--suave); }
 .botao-perigo { background: var(--erro); }
 .botao-perigo:hover { background: #7e1530; }
+
+/* Aviso de atendimento que precisa de um humano (fixo no topo, em todas as paginas do operador) */
+.alerta-operador { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+                   gap: .75rem 1.5rem; padding: .75rem 1.25rem; background: #ffe3a3; color: #3f2900; border-bottom: 3px solid #d89a00; }
+.alerta-operador[hidden] { display: none; }
+.alerta-operador.alerta-novo { animation: alerta-pulso 1s ease-in-out 3; }
+.alerta-texto { margin: 0; font-size: 1.05rem; }
+.alerta-acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+@keyframes alerta-pulso { 50% { background: #ffc94d; } }
+@media (prefers-reduced-motion: reduce) { .alerta-operador.alerta-novo { animation: none; } }

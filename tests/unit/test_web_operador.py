@@ -300,6 +300,31 @@ def test_a_pagina_da_fila_nao_carrega_o_mermaid(s):
     assert "mermaid" not in operador_web(s).get("/operador").text.lower().replace("pre class", "")
 
 
+# ---------- aviso de "precisa de um operador" ----------
+def test_pendentes_lista_so_quem_precisa_de_um_humano_e_exige_sessao(s):
+    pausado = conversa_pausada(s)
+    c2 = cliente_web(s, "C2")
+    normal = abrir(c2, "P9")
+    c2.post(f"/help/atendimentos/{normal}/mensagens", data={"texto": "oi"}, headers=H)          # respondido pelo agente
+    op = operador_web(s)
+    r = op.get("/operador/pendentes")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/json") and r.headers["cache-control"] == "no-store"
+    dados = r.json()
+    assert dados["total"] == 1 and [i["id"] for i in dados["itens"]] == [pausado]
+    assert set(dados["itens"][0]) == {"id", "cliente", "pedido"}                                  # so o minimo, sem HTML
+    sem_sessao = operador_web(s, logado=False).get("/operador/pendentes")
+    assert sem_sessao.status_code == 303 and sem_sessao.headers["location"] == "/operador/entrar"
+
+
+def test_pendentes_fica_vazio_quando_nada_espera_o_operador(s):
+    assert operador_web(s).get("/operador/pendentes").json() == {"total": 0, "itens": []}
+
+
+def test_aviso_do_operador_so_existe_nas_paginas_com_sessao(s):
+    assert 'id="alerta-operador"' in operador_web(s).get("/operador").text
+    assert 'id="alerta-operador"' not in operador_web(s, logado=False).get("/operador/entrar").text
+
+
 def test_estatico_do_operador_e_servido(s):
     op = operador_web(s, logado=False)
     assert op.get("/static/operador.js").status_code == 200 and op.get("/static/operador.css").status_code == 200

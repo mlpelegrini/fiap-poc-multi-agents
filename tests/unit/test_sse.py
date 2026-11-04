@@ -83,3 +83,22 @@ def test_encerra_quando_o_cliente_desconecta():
         return [c async for c in gen]
     saida = rodar(todos())
     assert len(saida) <= 3        # so batimentos, e a geracao termina sozinha
+
+
+def test_encerra_quando_o_servidor_recebe_ctrl_c_mesmo_no_meio_da_espera():
+    from src.adapters import sse
+    gen = stream_eventos(EventosFake(), RequestFake(), "A1", None, 0, espera=30.0)      # espera longa: so a fatia a interrompe
+
+    async def cena():
+        tarefa = asyncio.create_task(_todos(gen))
+        await asyncio.sleep(0.2)
+        sse.ENCERRANDO.set()
+        return await asyncio.wait_for(tarefa, timeout=3)
+    try:
+        assert rodar(cena()) == []        # terminou sem batimento e bem antes dos 30 s
+    finally:
+        sse.ENCERRANDO.clear()
+
+
+async def _todos(gen):
+    return [c async for c in gen]

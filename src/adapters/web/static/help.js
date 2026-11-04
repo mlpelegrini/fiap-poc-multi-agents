@@ -8,17 +8,32 @@
     if (!(alvo instanceof HTMLTextAreaElement) || !alvo.hasAttribute("data-enviar-com-enter")) return;
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
-      if (alvo.form && alvo.value.trim() !== "") alvo.form.requestSubmit();
+      // requestSubmit() ignora o botao desabilitado, entao o bloqueio do Enviar precisa ser respeitado aqui.
+      var botao = alvo.form && alvo.form.querySelector("#botao-enviar");
+      if (alvo.form && alvo.value.trim() !== "" && !(botao && botao.disabled)) alvo.form.requestSubmit();
     }
   });
 
-  // Depois de um envio bem-sucedido, limpa o campo; em erro (409/422) o texto fica para o cliente tentar de novo.
+  // Limpa o campo assim que o envio comeca (o htmx ja leu o valor); a resposta do atendimento pode demorar.
+  // Se o envio falhar (409/422/rede), devolve o texto para o cliente tentar de novo, sem sobrescrever o que ele ja digitou.
+  var enviado = new WeakMap();
+  document.addEventListener("htmx:beforeRequest", function (e) {
+    var f = e.target;
+    if (!(f instanceof HTMLFormElement) || !f.hasAttribute("data-limpar-ao-enviar")) return;
+    var t = f.querySelector("textarea");
+    if (!t) return;
+    enviado.set(f, t.value);
+    f.reset();
+    t.focus();
+  });
   document.addEventListener("htmx:afterRequest", function (e) {
     var f = e.target;
-    if (f instanceof HTMLFormElement && f.hasAttribute("data-limpar-ao-enviar") && e.detail.xhr.status < 300) {
-      f.reset();
-      var t = f.querySelector("textarea");
-      if (t) t.focus();
+    if (!(f instanceof HTMLFormElement) || !f.hasAttribute("data-limpar-ao-enviar") || !enviado.has(f)) return;
+    var texto = enviado.get(f);
+    enviado.delete(f);
+    var t = f.querySelector("textarea");
+    if (e.detail.xhr.status >= 300 || e.detail.xhr.status === 0) {
+      if (t && t.value === "") t.value = texto;
     }
   });
 

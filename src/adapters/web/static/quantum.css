@@ -99,8 +99,6 @@ a:hover { color: var(--marca-escura); }
 .envio { margin-top: .75rem; display: grid; gap: .5rem; }
 .envio textarea, .form-entrar select { width: 100%; font: inherit; color: var(--tinta); border: 1px solid #8f8ead; border-radius: 10px; padding: .6rem .7rem; resize: vertical; background: #fff; }
 .envio-acoes { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.detalhes summary { cursor: pointer; color: var(--marca); font-weight: 600; }
-.detalhes label { display: block; margin: .5rem 0 .25rem; font-size: .9rem; }
 .erro { color: var(--erro); font-weight: 600; margin: .25rem 0; }
 
 .lista-atendimentos, .lista-pedidos { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .6rem; }
