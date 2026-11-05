@@ -53,7 +53,7 @@ Edite o `.env` (nunca versione chaves — ele já está no `.gitignore`):
 |---|---|---|
 | `OPENAI_API_KEY` | provedor OpenAI | LLM e embeddings |
 | `OPENAI_LLM_MODEL`, `OPENAI_EMBEDDING_MODEL` | provedor OpenAI | Modelos (sem padrão) |
-| `OPENAI_REASONING_EFFORT` | não | Enviado ao modelo se definido. Modelos como `gpt-5.6-luna` exigem `none` para usar function calling |
+| `OPENAI_REASONING_EFFORT` | não | Enviado ao modelo se definido. Modelos como `gpt-5.6-luna` exigem `none` para usar function calling; se você não definir, modelos `gpt-5.N` (ex.: `gpt-5.6-luna`) já usam `none` automaticamente; para outros modelos que recusem, o sistema repete a chamada uma vez com `none` e passa a usá-lo. O que você definir sempre vale |
 | `ANTHROPIC_API_KEY` | provedor Anthropic | LLM |
 | `ANTHROPIC_LLM_MODEL` | provedor Anthropic | Modelo do LLM (sem padrão) |
 | `VOYAGE_API_KEY`, `VOYAGE_EMBEDDING_MODEL` | provedor Anthropic | Embeddings (sem padrão) |

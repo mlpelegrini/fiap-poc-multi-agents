@@ -160,6 +160,82 @@ def test_openai_envia_reasoning_effort_so_quando_configurado():
     assert com.sent["reasoning_effort"] == "none"
 
 
+@pytest.fixture
+def sem_memoria_de_esforco():
+    from src.adapters import llm_openai
+    llm_openai._APRENDIDO.clear(); llm_openai._AVISADOS.clear()
+    yield
+    llm_openai._APRENDIDO.clear(); llm_openai._AVISADOS.clear()
+
+
+class OpenAIQueRejeitaTools(FakeOpenAIClient):
+    """Simula modelos como gpt-5.6-luna: 400 se vier tools sem reasoning_effort='none'."""
+    def __init__(self, message):
+        super().__init__(message)
+        self.chamadas = []
+        self.chat = NS(completions=NS(create=self._tentar))
+
+    def _tentar(self, **kw):
+        self.chamadas.append(kw)
+        if kw.get("tools") and kw.get("reasoning_effort") != "none":
+            raise RuntimeError("Error code: 400 - Function tools with reasoning_effort are not supported for gpt-5.6-luna "
+                               "in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'.")
+        return self._create(**kw)
+
+
+def test_openai_repete_com_reasoning_effort_none_quando_o_modelo_rejeita_tools_e_lembra(sem_memoria_de_esforco):
+    cli = OpenAIQueRejeitaTools(NS(content="ok", tool_calls=None))
+    llm = OpenAILLM(client=cli, model="modelo-novo")             # fora da familia conhecida e sem OPENAI_REASONING_EFFORT
+    assert llm.chat("s", "u", [TOOL]).text == "ok"
+    assert len(cli.chamadas) == 2 and "reasoning_effort" not in cli.chamadas[0] and cli.chamadas[1]["reasoning_effort"] == "none"
+    llm.chat("s", "u", [TOOL])
+    assert len(cli.chamadas) == 3 and cli.chamadas[2]["reasoning_effort"] == "none"      # lembrou: sem nova tentativa
+
+
+def test_familia_gpt_5_ponto_n_ja_nasce_com_none_e_nao_gasta_chamada_extra_nem_loga(sem_memoria_de_esforco, caplog):
+    cli = OpenAIQueRejeitaTools(NS(content="ok", tool_calls=None))
+    with caplog.at_level("WARNING"):
+        OpenAILLM(client=cli, model="gpt-5.6-luna").chat("s", "u", [TOOL])
+    assert len(cli.chamadas) == 1 and cli.chamadas[0]["reasoning_effort"] == "none"
+    assert not caplog.records
+
+
+def test_modelos_fora_da_familia_nao_recebem_reasoning_effort_por_padrao(sem_memoria_de_esforco):
+    for modelo in ("gpt-4o", "gpt-4.1-mini", "gpt-5", "gpt-5-mini", "m"):
+        cli = FakeOpenAIClient(NS(content="ok", tool_calls=None))
+        OpenAILLM(client=cli, model=modelo).chat("s", "u", [TOOL])
+        assert "reasoning_effort" not in cli.sent, modelo
+
+
+def test_valor_configurado_vence_o_padrao_da_familia(sem_memoria_de_esforco):
+    cli = FakeOpenAIClient(NS(content="ok", tool_calls=None))
+    OpenAILLM(client=cli, model="gpt-5.6-luna", reasoning_effort="low").chat("s", "u", None)     # sem tools: sem conflito
+    assert cli.sent["reasoning_effort"] == "low"
+
+
+def test_aviso_de_repeticao_sai_uma_vez_por_modelo_e_o_aprendizado_vale_para_novas_instancias(sem_memoria_de_esforco, caplog):
+    msg = NS(content="ok", tool_calls=None)
+    with caplog.at_level("WARNING"):
+        a = OpenAIQueRejeitaTools(msg)
+        OpenAILLM(client=a, model="modelo-novo").chat("s", "u", [TOOL])
+        b = OpenAIQueRejeitaTools(msg)
+        OpenAILLM(client=b, model="modelo-novo").chat("s", "u", [TOOL])                         # outra instancia, mesmo processo
+    assert len(a.chamadas) == 2 and len(b.chamadas) == 1                                          # b ja nasce sabendo
+    avisos = [r.getMessage() for r in caplog.records]
+    assert len(avisos) == 1 and "reasoning_effort=None" not in avisos[0] and "modelo-novo" in avisos[0]
+
+
+def test_openai_nao_repete_outros_erros_nem_erros_que_nao_sao_de_reasoning_effort():
+    cli = FakeOpenAIClient(exc=RuntimeError("Error code: 429 - limite de requisicoes"))
+    with pytest.raises(LLMError, match="429"):
+        OpenAILLM(client=cli, model="m").chat("s", "u", [TOOL])
+    com_none = OpenAIQueRejeitaTools(NS(content="x", tool_calls=None))
+    com_none._create = lambda **kw: (_ for _ in ()).throw(RuntimeError("reasoning_effort invalido"))   # falha ja com "none"
+    with pytest.raises(LLMError, match="reasoning_effort invalido"):
+        OpenAILLM(client=com_none, model="m", reasoning_effort="none").chat("s", "u", [TOOL])
+    assert len(com_none.chamadas) == 1                                                                 # nao entra em loop
+
+
 def test_anthropic_strict_fecha_objetos_aninhados():
     aninhada = ToolSpec(name="t", description="d" * 50, parameters={"type": "object", "properties": {
         "itens": {"type": "array", "items": {"type": "object", "properties": {"a": {"type": "string"}}}}}})
