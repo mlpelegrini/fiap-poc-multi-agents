@@ -186,6 +186,23 @@ def test_botao_enviar_fica_bloqueado_enquanto_o_atendimento_analisa_e_e_liberado
     assert c.get(f"/help?atendimento={aid}").text.count('id="botao-enviar"') == 1     # sem id duplicado na pagina
 
 
+def test_lista_meus_atendimentos_acompanha_a_conversa_sem_recarregar_a_pagina(s):
+    c = cliente_web(s)
+    pagina = c.get("/help").text
+    assert pagina.count('id="meus-atendimentos"') == 1 and "ainda não tem atendimentos" in pagina
+    # inicia pelo htmx e ja manda a primeira mensagem: a resposta traz a lista nova junto (troca fora de banda)
+    r = c.post("/help/atendimentos", data={"pedido_id": "P1", "texto": "Veio quebrado"}, headers={**H, "HX-Request": "true"})
+    assert r.status_code == 200 and r.text.count('id="meus-atendimentos"') == 1 and 'hx-swap-oob="true"' in r.text
+    aid = re.search(r"atendimento=(QC-[\w-]+)", r.headers["hx-push-url"]).group(1)
+    assert aid not in r.text.split('id="meus-atendimentos"')[1]            # ainda sem mensagem gravada: lista segue vazia
+    r2 = c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "Veio quebrado"}, headers=H)
+    fim = r2.text.split('id="meus-atendimentos"')
+    assert len(fim) == 2 and aid in fim[1] and "Abrir conversa" in fim[1]
+    atualizada = c.get(f"/help/atendimentos/{aid}/conversa", headers=H).text         # o SSE atualiza o status na lista
+    assert atualizada.count('id="meus-atendimentos"') == 1
+    assert c.get(f"/help?atendimento={aid}").text.count('id="meus-atendimentos"') == 1     # na pagina inteira nunca duplica
+
+
 def test_mensagem_enquanto_processa_e_409_com_aviso_claro(s):
     c = cliente_web(s)
     aid = abrir(c, "P1")

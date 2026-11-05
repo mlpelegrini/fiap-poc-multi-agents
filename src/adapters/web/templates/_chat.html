@@ -12,7 +12,7 @@
   <div hx-ext="sse" sse-connect="/help/atendimentos/{{ atendimento.id }}/eventos">
     <div id="conversa" class="conversa" role="log" aria-live="polite" aria-label="Mensagens do atendimento"
          hx-get="/help/atendimentos/{{ atendimento.id }}/conversa" hx-trigger="sse:mensagem, sse:status, sse:digitando" hx-swap="innerHTML">
-      {% with sem_botao_oob = true %}{% include "_conversa.html" %}{% endwith %}
+      {% with sem_botao_oob = true, oob_lista = false %}{% include "_conversa.html" %}{% endwith %}
     </div>
   </div>
   {% include "_envio.html" %}
@@ -23,3 +23,4 @@
   </form>
   {% endif %}
 </section>
+{% if oob_lista %}{% include "_atendimentos.html" %}{% endif %}

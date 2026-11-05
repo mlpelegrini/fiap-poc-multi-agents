@@ -28,3 +28,4 @@
   <button class="botao botao-secundario" type="button" hx-post="/help/atendimentos/{{ atendimento.id }}/reabrir" hx-target="#conversa" hx-swap="innerHTML">Reabrir conversa</button>
 </div>
 {% endif %}
+{% if oob_lista %}{% include "_atendimentos.html" %}{% endif %}

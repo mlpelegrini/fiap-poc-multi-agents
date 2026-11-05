@@ -1,0 +1,20 @@
+{# Lista "Meus atendimentos". Na pagina vem incluida; nas respostas parciais (oob_lista) troca a lista sem recarregar. #}
+<section id="meus-atendimentos" aria-labelledby="t-atend" class="bloco"{% if oob_lista %} hx-swap-oob="true"{% endif %}>
+  <h2 id="t-atend">Meus atendimentos</h2>
+  {% if atendimentos %}
+  <ul class="lista-atendimentos" role="list">
+    {% for r in atendimentos %}
+    <li class="cartao linha-atendimento">
+      <div>
+        <strong>{{ r.id }}</strong>
+        <span class="suave">· {{ r.pedido_produto or 'Outro assunto' }} · {{ r.criado_em | data_br }}</span>
+      </div>
+      <span class="selo selo-atend">{{ ap.STATUS_ATENDIMENTO[r.status] }}</span>
+      <a class="botao botao-secundario" href="/help?atendimento={{ r.id }}">{{ 'Reabrir conversa' if r.status.value == 'ENCERRADO' else 'Abrir conversa' }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="suave">Você ainda não tem atendimentos anteriores.</p>
+  {% endif %}
+</section>

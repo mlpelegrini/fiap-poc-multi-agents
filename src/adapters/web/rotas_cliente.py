@@ -123,14 +123,21 @@ def registrar_rotas_cliente(app: FastAPI, servico: Any, assinador: Assinador, te
                 **visao_conversa(a, msgs), "atalho_chave": atalho_chave if atalho else None,
                 "texto_inicial": atalho[1] if atalho else ""}
 
+    def meus_atendimentos(cliente: Cliente) -> list[Any]:
+        """Atendimentos com conversa (os vazios, abertos so por clicar num pedido, ficam de fora)."""
+        return [r for r in servico.listar_atendimentos.executar(cliente.id) if r.total_mensagens > 0]
+
+    def lista_viva(cliente: Cliente) -> dict[str, Any]:
+        """Respostas parciais (htmx) levam a lista junto, para ela refletir a conversa sem recarregar a pagina."""
+        return {"atendimentos": meus_atendimentos(cliente), "oob_lista": True}
+
     @app.get("/help", response_class=HTMLResponse)
     def help_pagina(request: Request, atendimento: str | None = None, atalho: str | None = None) -> Response:
         cliente = cliente_atual(request)
         pedidos = sorted(servico.listar_pedidos.executar(cliente.id), key=lambda p: (p.data_compra, p.id), reverse=True)
         ctx: dict[str, Any] = {"cliente": cliente, "pedidos": pedidos[:8], "total_pedidos": len(pedidos),
                                "atalhos": ap.ATALHOS, "chat": None, "pedido_selecionado": None,
-                               "atendimentos": [r for r in servico.listar_atendimentos.executar(cliente.id)
-                                                if r.total_mensagens > 0]}
+                               "atendimentos": meus_atendimentos(cliente)}
         if atendimento:
             chat = contexto_chat(cliente, atendimento, atalho)            # 404 se nao for do cliente
             ctx.update(chat)                       # o parcial _chat.html le as chaves no nivel superior
@@ -151,7 +158,7 @@ def registrar_rotas_cliente(app: FastAPI, servico: Any, assinador: Assinador, te
         if "hx-request" in request.headers:
             primeira = {"texto": texto, "atalho": atalho or ""} if texto else None
             ctx = await run_in_threadpool(contexto_chat, cliente, a.id, atalho if not texto else None, primeira)
-            r = render(request, "_chat.html", **ctx)
+            r = render(request, "_chat.html", **ctx, **await run_in_threadpool(lista_viva, cliente))
             r.headers["HX-Push-Url"] = f"/help?atendimento={a.id}"
             return r
         return RedirectResponse(destino, status_code=303)
@@ -161,7 +168,7 @@ def registrar_rotas_cliente(app: FastAPI, servico: Any, assinador: Assinador, te
     def conversa(request: Request, atendimento_id: str) -> Response:
         cliente = cliente_atual(request)
         a, msgs = servico.obter.executar(cliente.id, atendimento_id)
-        return render(request, "_conversa.html", atendimento=a, **visao_conversa(a, msgs))
+        return render(request, "_conversa.html", atendimento=a, **visao_conversa(a, msgs), **lista_viva(cliente))
 
     @app.post("/help/atendimentos/{atendimento_id}/mensagens")
     async def enviar_mensagem(request: Request, atendimento_id: str) -> Response:
@@ -181,7 +188,8 @@ def registrar_rotas_cliente(app: FastAPI, servico: Any, assinador: Assinador, te
         except TransicaoInvalida:
             return erro_fragmento(request, "Esta conversa está encerrada. Reabra para continuar.", 409)
         a, msgs = await run_in_threadpool(servico.obter.executar, cliente.id, atendimento_id)
-        return render(request, "_conversa.html", atendimento=a, limpar_erro=True, **visao_conversa(a, msgs))
+        return render(request, "_conversa.html", atendimento=a, limpar_erro=True, **visao_conversa(a, msgs),
+                      **await run_in_threadpool(lista_viva, cliente))
 
     @app.post("/help/atendimentos/{atendimento_id}/reabrir")
     async def reabrir(request: Request, atendimento_id: str) -> Response:
@@ -192,7 +200,8 @@ def registrar_rotas_cliente(app: FastAPI, servico: Any, assinador: Assinador, te
             return erro_fragmento(request, "Não foi possível reabrir esta conversa agora.", 409)
         if "hx-request" in request.headers:
             a, msgs = await run_in_threadpool(servico.obter.executar, cliente.id, atendimento_id)
-            return render(request, "_conversa.html", atendimento=a, limpar_erro=True, **visao_conversa(a, msgs))
+            return render(request, "_conversa.html", atendimento=a, limpar_erro=True, **visao_conversa(a, msgs),
+                          **await run_in_threadpool(lista_viva, cliente))
         return RedirectResponse(f"/help?atendimento={atendimento_id}", status_code=303)
 
     @app.get("/help/atendimentos/{atendimento_id}/eventos")

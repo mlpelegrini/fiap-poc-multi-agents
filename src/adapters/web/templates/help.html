@@ -63,23 +63,5 @@
   {% include "_chat_vazio.html" %}
 {% endif %}
 
-<section aria-labelledby="t-atend" class="bloco">
-  <h2 id="t-atend">Meus atendimentos</h2>
-  {% if atendimentos %}
-  <ul class="lista-atendimentos" role="list">
-    {% for r in atendimentos %}
-    <li class="cartao linha-atendimento">
-      <div>
-        <strong>{{ r.id }}</strong>
-        <span class="suave">· {{ r.pedido_produto or 'Outro assunto' }} · {{ r.criado_em | data_br }}</span>
-      </div>
-      <span class="selo selo-atend">{{ ap.STATUS_ATENDIMENTO[r.status] }}</span>
-      <a class="botao botao-secundario" href="/help?atendimento={{ r.id }}">{{ 'Reabrir conversa' if r.status.value == 'ENCERRADO' else 'Abrir conversa' }}</a>
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p class="suave">Você ainda não tem atendimentos anteriores.</p>
-  {% endif %}
-</section>
+{% include "_atendimentos.html" %}
 {% endblock %}
