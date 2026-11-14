@@ -23,7 +23,12 @@
     var t = f.querySelector("textarea");
     if (!t) return;
     enviado.set(f, t.value);
-    f.reset();
+    // f.reset() devolveria o texto do atalho (valor inicial do campo); por isso o campo e esvaziado de fato,
+    // e o atalho vale so para a primeira mensagem.
+    t.defaultValue = "";
+    t.value = "";
+    var atalho = f.querySelector('input[name="atalho"]');
+    if (atalho) atalho.value = "";
     t.focus();
   });
   document.addEventListener("htmx:afterRequest", function (e) {
