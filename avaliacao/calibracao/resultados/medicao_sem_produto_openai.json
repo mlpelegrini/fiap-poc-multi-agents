@@ -1,0 +1,4072 @@
+[
+ {
+  "id": "R00144",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "fraude_vendedor",
+   "artigo_proibido",
+   "artigo_proibido",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7361815571784973
+  },
+  "max_cos_sem_filtro": 0.7361815571784973
+ },
+ {
+  "id": "R00093",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "artigo_proibido",
+   "falsificado",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6857394576072693
+ },
+ {
+  "id": "R00159",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "falsificado",
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6764639019966125
+  },
+  "max_cos_sem_filtro": 0.6766486763954163
+ },
+ {
+  "id": "R00118",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "fraude_vendedor",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6960384845733643
+ },
+ {
+  "id": "R00174",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7073924541473389
+  },
+  "max_cos_sem_filtro": 0.7073841691017151
+ },
+ {
+  "id": "R00184",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "outros",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7057206034660339
+ },
+ {
+  "id": "R00140",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "fraude_vendedor",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6802657842636108
+  },
+  "max_cos_sem_filtro": 0.6803339719772339
+ },
+ {
+  "id": "R00143",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "falsificado",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6277152895927429
+  },
+  "max_cos_sem_filtro": 0.6304717063903809
+ },
+ {
+  "id": "R00198",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "outros",
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7194933891296387
+ },
+ {
+  "id": "R00011",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "outros"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6855645179748535
+  },
+  "max_cos_sem_filtro": 0.6852552890777588
+ },
+ {
+  "id": "R00064",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "entrega",
+   "outros"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.787467360496521
+ },
+ {
+  "id": "R00077",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8065232038497925
+ },
+ {
+  "id": "R00141",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "falsificado",
+   "artigo_proibido",
+   "devolucao_ressarcimento",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6682202816009521
+  },
+  "max_cos_sem_filtro": 0.6478680372238159
+ },
+ {
+  "id": "R00199",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "devolucao_ressarcimento",
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "outros"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7502862215042114
+ },
+ {
+  "id": "R00081",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7370480895042419
+ },
+ {
+  "id": "R00070",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8459290266036987
+ },
+ {
+  "id": "R00080",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.720196008682251
+ },
+ {
+  "id": "R00165",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.751502275466919
+  },
+  "max_cos_sem_filtro": 0.7565114498138428
+ },
+ {
+  "id": "R00147",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "falsificado",
+   "artigo_proibido",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6694191098213196
+  },
+  "max_cos_sem_filtro": 0.6849912405014038
+ },
+ {
+  "id": "R00161",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "divergente_defeito",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7568542957305908
+  },
+  "max_cos_sem_filtro": 0.7812092900276184
+ },
+ {
+  "id": "R00009",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7095881700515747
+  },
+  "max_cos_sem_filtro": 0.674446165561676
+ },
+ {
+  "id": "R00190",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "falsificado",
+   "entrega",
+   "outros",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6316512823104858
+ },
+ {
+  "id": "R00078",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "outros",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7796664237976074
+ },
+ {
+  "id": "R00082",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7223985195159912
+ },
+ {
+  "id": "R00114",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "devolucao_ressarcimento",
+   "falsificado",
+   "fraude_vendedor",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7255986928939819
+ },
+ {
+  "id": "R00008",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.717144787311554
+  },
+  "max_cos_sem_filtro": 0.7172590494155884
+ },
+ {
+  "id": "R00183",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "fraude_vendedor",
+   "artigo_proibido",
+   "falsificado",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6190503835678101
+ },
+ {
+  "id": "R00128",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "entrega",
+   "artigo_proibido",
+   "falsificado"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7087743878364563
+  },
+  "max_cos_sem_filtro": 0.7087775468826294
+ },
+ {
+  "id": "R00133",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "falsificado",
+   "divergente_defeito",
+   "artigo_proibido",
+   "artigo_proibido",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6112244725227356
+  },
+  "max_cos_sem_filtro": 0.6739228367805481
+ },
+ {
+  "id": "R00125",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7568178176879883
+  },
+  "max_cos_sem_filtro": 0.7568178176879883
+ },
+ {
+  "id": "R00138",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "divergente_defeito",
+   "artigo_proibido",
+   "falsificado"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7217977046966553
+  },
+  "max_cos_sem_filtro": 0.7217977046966553
+ },
+ {
+  "id": "R00193",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "outros",
+   "entrega",
+   "artigo_proibido",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6188246011734009
+ },
+ {
+  "id": "R00085",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.753757119178772
+ },
+ {
+  "id": "R00094",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "entrega",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7006837129592896
+ },
+ {
+  "id": "R00038",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "artigo_proibido",
+   "divergente_defeito",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6460996866226196,
+   "divergente": 0.6460996866226196
+  },
+  "max_cos_sem_filtro": 0.6460897326469421
+ },
+ {
+  "id": "R00163",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6983726620674133
+  },
+  "max_cos_sem_filtro": 0.6983726620674133
+ },
+ {
+  "id": "R00087",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "divergente_defeito",
+   "outros"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6899630427360535
+ },
+ {
+  "id": "R00192",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "fraude_vendedor",
+   "entrega",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7484064698219299
+ },
+ {
+  "id": "R00120",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "divergente_defeito",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7002556920051575
+ },
+ {
+  "id": "R00029",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "artigo_proibido",
+   "falsificado",
+   "entrega",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6625917553901672
+  },
+  "max_cos_sem_filtro": 0.6625917553901672
+ },
+ {
+  "id": "R00032",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "fraude_vendedor",
+   "entrega",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.7455132007598877,
+   "divergente": 0.7453982830047607
+  },
+  "max_cos_sem_filtro": 0.7455132007598877
+ },
+ {
+  "id": "R00113",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "divergente_defeito",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7578364014625549
+ },
+ {
+  "id": "R00101",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8366918563842773
+ },
+ {
+  "id": "R00004",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.8117935657501221
+  },
+  "max_cos_sem_filtro": 0.811819314956665
+ },
+ {
+  "id": "R00054",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6878367066383362,
+   "divergente": 0.6878145337104797
+  },
+  "max_cos_sem_filtro": 0.6878200173377991
+ },
+ {
+  "id": "R00065",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "falsificado",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8193119764328003
+ },
+ {
+  "id": "R00104",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7445720434188843
+ },
+ {
+  "id": "R00042",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "falsificado",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.7220613360404968,
+   "divergente": 0.7220370173454285
+  },
+  "max_cos_sem_filtro": 0.7220472097396851
+ },
+ {
+  "id": "R00107",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6932493448257446
+ },
+ {
+  "id": "R00178",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega",
+   "divergente_defeito",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6567825078964233
+  },
+  "max_cos_sem_filtro": 0.6567724943161011
+ },
+ {
+  "id": "R00164",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.677823007106781
+  },
+  "max_cos_sem_filtro": 0.6956700086593628
+ },
+ {
+  "id": "R00100",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7089025378227234
+ },
+ {
+  "id": "R00003",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6589397192001343
+  },
+  "max_cos_sem_filtro": 0.6593039035797119
+ },
+ {
+  "id": "R00086",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "entrega",
+   "entrega",
+   "fraude_vendedor",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6999967098236084
+ },
+ {
+  "id": "R00063",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "fraude_vendedor",
+   "divergente_defeito",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7061012983322144
+ },
+ {
+  "id": "R00155",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6663528680801392
+  },
+  "max_cos_sem_filtro": 0.6663681864738464
+ },
+ {
+  "id": "R00015",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "falsificado",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7081173658370972
+  },
+  "max_cos_sem_filtro": 0.7081173658370972
+ },
+ {
+  "id": "R00017",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "fraude_vendedor",
+   "entrega",
+   "entrega",
+   "outros"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7329654097557068
+  },
+  "max_cos_sem_filtro": 0.7329370975494385
+ },
+ {
+  "id": "R00171",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7486020922660828
+  },
+  "max_cos_sem_filtro": 0.7485798001289368
+ },
+ {
+  "id": "R00006",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7361400723457336
+  },
+  "max_cos_sem_filtro": 0.7361400723457336
+ },
+ {
+  "id": "R00083",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6118871569633484
+ },
+ {
+  "id": "R00166",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "entrega",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7350825071334839
+  },
+  "max_cos_sem_filtro": 0.7350490689277649
+ },
+ {
+  "id": "R00149",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7815018892288208
+  },
+  "max_cos_sem_filtro": 0.7814099788665771
+ },
+ {
+  "id": "R00061",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7783401012420654
+ },
+ {
+  "id": "R00019",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "falsificado"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6845635771751404
+  },
+  "max_cos_sem_filtro": 0.6845516562461853
+ },
+ {
+  "id": "R00146",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6879787445068359
+  },
+  "max_cos_sem_filtro": 0.688123345375061
+ },
+ {
+  "id": "R00119",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "entrega",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7207688689231873
+ },
+ {
+  "id": "R00050",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "fraude_vendedor",
+   "divergente_defeito",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.923141598701477,
+   "divergente": 0.923141598701477
+  },
+  "max_cos_sem_filtro": 0.9231618046760559
+ },
+ {
+  "id": "R00076",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7289009094238281
+ },
+ {
+  "id": "R00007",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "falsificado",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7745912075042725
+  },
+  "max_cos_sem_filtro": 0.7748001217842102
+ },
+ {
+  "id": "R00194",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6613866090774536
+ },
+ {
+  "id": "R00170",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "outros",
+   "devolucao_ressarcimento",
+   "outros",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7944959402084351
+  },
+  "max_cos_sem_filtro": 0.7945062518119812
+ },
+ {
+  "id": "R00168",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega",
+   "falsificado",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6861972212791443
+  },
+  "max_cos_sem_filtro": 0.6861972212791443
+ },
+ {
+  "id": "R00172",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.651300311088562
+  },
+  "max_cos_sem_filtro": 0.6582186222076416
+ },
+ {
+  "id": "R00013",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6198421716690063
+  },
+  "max_cos_sem_filtro": 0.619869589805603
+ },
+ {
+  "id": "R00021",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "falsificado",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "entrega": 0.6678724884986877
+  },
+  "max_cos_sem_filtro": 0.6678303480148315
+ },
+ {
+  "id": "R00058",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "divergente_defeito",
+   "divergente_defeito",
+   "fraude_vendedor",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.5965027809143066,
+   "divergente": 0.5964787602424622
+  },
+  "max_cos_sem_filtro": 0.6427279710769653
+ },
+ {
+  "id": "R00030",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7577024698257446
+  },
+  "max_cos_sem_filtro": 0.7585270404815674
+ },
+ {
+  "id": "R00196",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7670313119888306
+ },
+ {
+  "id": "R00177",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6444987058639526
+  },
+  "max_cos_sem_filtro": 0.7137359380722046
+ },
+ {
+  "id": "R00126",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "artigo_proibido",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6324201226234436
+  },
+  "max_cos_sem_filtro": 0.6988801956176758
+ },
+ {
+  "id": "R00045",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "falsificado",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "divergente_defeito",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "defeito": 0.6321232318878174,
+   "divergente": 0.6320570707321167
+  },
+  "max_cos_sem_filtro": 0.7516476511955261
+ },
+ {
+  "id": "R00135",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7455796003341675
+  },
+  "max_cos_sem_filtro": 0.7455796003341675
+ },
+ {
+  "id": "R00040",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "entrega",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6720967888832092,
+   "divergente": 0.6720349192619324
+  },
+  "max_cos_sem_filtro": 0.6720349192619324
+ },
+ {
+  "id": "R00185",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7014375329017639
+ },
+ {
+  "id": "R00127",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "falsificado",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6386972665786743
+  },
+  "max_cos_sem_filtro": 0.6386972665786743
+ },
+ {
+  "id": "R00175",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7485281229019165
+  },
+  "max_cos_sem_filtro": 0.7485281229019165
+ },
+ {
+  "id": "R00092",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "entrega",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6517289876937866
+ },
+ {
+  "id": "R00048",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "falsificado",
+   "divergente_defeito",
+   "falsificado",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6423714756965637,
+   "divergente": 0.6423816680908203
+  },
+  "max_cos_sem_filtro": 0.6560133099555969
+ },
+ {
+  "id": "R00023",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "entrega": 0.5915839076042175
+  },
+  "max_cos_sem_filtro": 0.6370399594306946
+ },
+ {
+  "id": "R00062",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "divergente_defeito",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7426599860191345
+ },
+ {
+  "id": "R00072",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "entrega",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "falsificado",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7802166938781738
+ },
+ {
+  "id": "R00071",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8359091281890869
+ },
+ {
+  "id": "R00112",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "entrega",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6668515205383301
+ },
+ {
+  "id": "R00116",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8004141449928284
+ },
+ {
+  "id": "R00051",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "defeito": 0.5903143882751465,
+   "divergente": 0.5903143882751465
+  },
+  "max_cos_sem_filtro": 0.7101294994354248
+ },
+ {
+  "id": "R00181",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7045682668685913
+ },
+ {
+  "id": "R00036",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6507569551467896,
+   "divergente": 0.650680661201477
+  },
+  "max_cos_sem_filtro": 0.6507302522659302
+ },
+ {
+  "id": "R00079",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "entrega",
+   "outros",
+   "fraude_vendedor",
+   "falsificado",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7639808654785156
+ },
+ {
+  "id": "R00189",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7598663568496704
+ },
+ {
+  "id": "R00132",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "entrega",
+   "falsificado",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7500966191291809
+  },
+  "max_cos_sem_filtro": 0.7500825524330139
+ },
+ {
+  "id": "R00148",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "fraude_vendedor",
+   "falsificado",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7489197254180908
+  },
+  "max_cos_sem_filtro": 0.7488299012184143
+ },
+ {
+  "id": "R00069",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "falsificado",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7479387521743774
+ },
+ {
+  "id": "R00179",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "outros",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7460812330245972
+  },
+  "max_cos_sem_filtro": 0.7718620896339417
+ },
+ {
+  "id": "R00033",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "divergente_defeito",
+   "entrega",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.5847961902618408,
+   "divergente": 0.5848055481910706
+  },
+  "max_cos_sem_filtro": 0.7340117692947388
+ },
+ {
+  "id": "R00075",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8111016750335693
+ },
+ {
+  "id": "R00180",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "outros",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7422512173652649
+  },
+  "max_cos_sem_filtro": 0.7422342300415039
+ },
+ {
+  "id": "R00055",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "falsificado",
+   "outros"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.627484917640686,
+   "divergente": 0.627484917640686
+  },
+  "max_cos_sem_filtro": 0.627484917640686
+ },
+ {
+  "id": "R00020",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7194223403930664
+  },
+  "max_cos_sem_filtro": 0.7194205522537231
+ },
+ {
+  "id": "R00014",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6530688405036926
+  },
+  "max_cos_sem_filtro": 0.6530713438987732
+ },
+ {
+  "id": "R00188",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "falsificado",
+   "fraude_vendedor",
+   "divergente_defeito",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7287648916244507
+ },
+ {
+  "id": "R00053",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "falsificado",
+   "fraude_vendedor",
+   "outros",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "defeito": 0.5752351880073547,
+   "divergente": 0.5752952694892883
+  },
+  "max_cos_sem_filtro": 0.6896883249282837
+ },
+ {
+  "id": "R00041",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "divergente_defeito",
+   "outros",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "defeito": 0.6210747957229614,
+   "divergente": 0.6211153864860535
+  },
+  "max_cos_sem_filtro": 0.6210747957229614
+ },
+ {
+  "id": "R00103",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "divergente_defeito",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7645250558853149
+ },
+ {
+  "id": "R00089",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7531045079231262
+ },
+ {
+  "id": "R00027",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "fraude_vendedor",
+   "entrega",
+   "fraude_vendedor",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7610613703727722
+  },
+  "max_cos_sem_filtro": 0.7610613703727722
+ },
+ {
+  "id": "R00084",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "artigo_proibido",
+   "entrega"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7445678114891052
+ },
+ {
+  "id": "R00157",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7597212791442871
+  },
+  "max_cos_sem_filtro": 0.7625001072883606
+ },
+ {
+  "id": "R00142",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "fraude_vendedor",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6191070079803467
+  },
+  "max_cos_sem_filtro": 0.6190241575241089
+ },
+ {
+  "id": "R00162",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "artigo_proibido",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7095259428024292
+  },
+  "max_cos_sem_filtro": 0.7095153331756592
+ },
+ {
+  "id": "R00016",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7226035594940186
+  },
+  "max_cos_sem_filtro": 0.7225807905197144
+ },
+ {
+  "id": "R00067",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "outros",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.647649347782135
+ },
+ {
+  "id": "R00074",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "outros"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.740740180015564
+ },
+ {
+  "id": "R00151",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "falsificado",
+   "devolucao_ressarcimento",
+   "entrega",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7440510392189026
+  },
+  "max_cos_sem_filtro": 0.7440510392189026
+ },
+ {
+  "id": "R00102",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6440855860710144
+ },
+ {
+  "id": "R00096",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.796413004398346
+ },
+ {
+  "id": "R00091",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8187792301177979
+ },
+ {
+  "id": "R00002",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.730440080165863
+  },
+  "max_cos_sem_filtro": 0.7304654121398926
+ },
+ {
+  "id": "R00049",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "artigo_proibido",
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "defeito": 0.6073914170265198,
+   "divergente": 0.6073597073554993
+  },
+  "max_cos_sem_filtro": 0.7556437253952026
+ },
+ {
+  "id": "R00145",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "divergente_defeito",
+   "falsificado",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.725190281867981
+  },
+  "max_cos_sem_filtro": 0.7252168655395508
+ },
+ {
+  "id": "R00105",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "artigo_proibido",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7180130481719971
+ },
+ {
+  "id": "R00073",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "artigo_proibido",
+   "fraude_vendedor",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7521746158599854
+ },
+ {
+  "id": "R00200",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "entrega",
+   "outros",
+   "fraude_vendedor",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6793982982635498
+ },
+ {
+  "id": "R00060",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.9264472126960754,
+   "divergente": 0.9264541864395142
+  },
+  "max_cos_sem_filtro": 0.9264472126960754
+ },
+ {
+  "id": "R00123",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "falsificado",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7771918177604675
+  },
+  "max_cos_sem_filtro": 0.7771918177604675
+ },
+ {
+  "id": "R00066",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6921725869178772
+ },
+ {
+  "id": "R00035",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.7456822991371155,
+   "divergente": 0.7456822991371155
+  },
+  "max_cos_sem_filtro": 0.7456967830657959
+ },
+ {
+  "id": "R00109",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7470839023590088
+ },
+ {
+  "id": "R00026",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7521647810935974
+  },
+  "max_cos_sem_filtro": 0.7521536946296692
+ },
+ {
+  "id": "R00090",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7842093110084534
+ },
+ {
+  "id": "R00098",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "divergente_defeito",
+   "falsificado",
+   "fraude_vendedor",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7293190360069275
+ },
+ {
+  "id": "R00187",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6684251427650452
+ },
+ {
+  "id": "R00182",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "falsificado",
+   "devolucao_ressarcimento",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7689624428749084
+ },
+ {
+  "id": "R00110",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8669309616088867
+ },
+ {
+  "id": "R00136",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "divergente_defeito",
+   "divergente_defeito",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6165518164634705
+  },
+  "max_cos_sem_filtro": 0.6165554523468018
+ },
+ {
+  "id": "R00012",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6939123272895813
+  },
+  "max_cos_sem_filtro": 0.6971780061721802
+ },
+ {
+  "id": "R00095",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "entrega",
+   "artigo_proibido",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7895547151565552
+ },
+ {
+  "id": "R00167",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7086376547813416
+  },
+  "max_cos_sem_filtro": 0.7219797372817993
+ },
+ {
+  "id": "R00186",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "outros",
+   "falsificado",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7630579471588135
+ },
+ {
+  "id": "R00111",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6893025636672974
+ },
+ {
+  "id": "R00001",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.615885853767395
+  },
+  "max_cos_sem_filtro": 0.7212153673171997
+ },
+ {
+  "id": "R00139",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "artigo_proibido",
+   "falsificado",
+   "entrega",
+   "divergente_defeito"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.68108069896698
+  },
+  "max_cos_sem_filtro": 0.7722945809364319
+ },
+ {
+  "id": "R00173",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7625869512557983
+  },
+  "max_cos_sem_filtro": 0.7624927759170532
+ },
+ {
+  "id": "R00195",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "devolucao_ressarcimento",
+   "outros",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7125682830810547
+ },
+ {
+  "id": "R00024",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.8017627596855164
+  },
+  "max_cos_sem_filtro": 0.8018101453781128
+ },
+ {
+  "id": "R00031",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "falsificado",
+   "artigo_proibido",
+   "artigo_proibido",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.7458797693252563,
+   "divergente": 0.7458704710006714
+  },
+  "max_cos_sem_filtro": 0.745791494846344
+ },
+ {
+  "id": "R00129",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7900270223617554
+  },
+  "max_cos_sem_filtro": 0.7902539968490601
+ },
+ {
+  "id": "R00137",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "entrega",
+   "falsificado",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7461293935775757
+  },
+  "max_cos_sem_filtro": 0.7461205720901489
+ },
+ {
+  "id": "R00010",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "divergente_defeito",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.6413124799728394
+  },
+  "max_cos_sem_filtro": 0.6412767171859741
+ },
+ {
+  "id": "R00191",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "entrega",
+   "divergente_defeito",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7528650760650635
+ },
+ {
+  "id": "R00158",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "outros",
+   "divergente_defeito",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7191736102104187
+  },
+  "max_cos_sem_filtro": 0.719153881072998
+ },
+ {
+  "id": "R00122",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "artigo_proibido",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.5979684591293335
+  },
+  "max_cos_sem_filtro": 0.604770302772522
+ },
+ {
+  "id": "R00046",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "fraude_vendedor",
+   "divergente_defeito",
+   "divergente_defeito",
+   "falsificado"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.672398030757904,
+   "divergente": 0.672398030757904
+  },
+  "max_cos_sem_filtro": 0.672398030757904
+ },
+ {
+  "id": "R00025",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "entrega",
+   "outros",
+   "entrega",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "entrega": 0.6258494257926941
+  },
+  "max_cos_sem_filtro": 0.7455933094024658
+ },
+ {
+  "id": "R00197",
+  "classe": "outros",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "outros",
+   "entrega",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6841135621070862
+ },
+ {
+  "id": "R00039",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "artigo_proibido",
+   "divergente_defeito",
+   "artigo_proibido",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.602125346660614,
+   "divergente": 0.6021947264671326
+  },
+  "max_cos_sem_filtro": 0.6670036911964417
+ },
+ {
+  "id": "R00108",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "falsificado",
+   "devolucao_ressarcimento",
+   "falsificado",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7457743287086487
+ },
+ {
+  "id": "R00130",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6383805871009827
+  },
+  "max_cos_sem_filtro": 0.638378918170929
+ },
+ {
+  "id": "R00134",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "artigo_proibido",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7431222796440125
+  },
+  "max_cos_sem_filtro": 0.7431222796440125
+ },
+ {
+  "id": "R00052",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "entrega",
+   "entrega",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6543993353843689,
+   "divergente": 0.6543993353843689
+  },
+  "max_cos_sem_filtro": 0.6544127464294434
+ },
+ {
+  "id": "R00005",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7076042890548706
+  },
+  "max_cos_sem_filtro": 0.7076120376586914
+ },
+ {
+  "id": "R00028",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "entrega",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7500538229942322
+  },
+  "max_cos_sem_filtro": 0.7500088214874268
+ },
+ {
+  "id": "R00034",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.7295570969581604,
+   "divergente": 0.7295570969581604
+  },
+  "max_cos_sem_filtro": 0.7298530340194702
+ },
+ {
+  "id": "R00099",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "artigo_proibido",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6672319769859314
+ },
+ {
+  "id": "R00097",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.8200145959854126
+ },
+ {
+  "id": "R00059",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "divergente_defeito",
+   "falsificado",
+   "divergente_defeito",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.5677977800369263,
+   "divergente": 0.5678011775016785
+  },
+  "max_cos_sem_filtro": 0.573991060256958
+ },
+ {
+  "id": "R00018",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "devolucao_ressarcimento",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7068495750427246
+  },
+  "max_cos_sem_filtro": 0.7067984342575073
+ },
+ {
+  "id": "R00152",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega",
+   "fraude_vendedor",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7415918707847595
+  },
+  "max_cos_sem_filtro": 0.7416414022445679
+ },
+ {
+  "id": "R00153",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "divergente_defeito",
+   "artigo_proibido",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6754500865936279
+  },
+  "max_cos_sem_filtro": 0.6754500865936279
+ },
+ {
+  "id": "R00117",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "falsificado",
+   "divergente_defeito",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.677240252494812
+ },
+ {
+  "id": "R00088",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6995196342468262
+ },
+ {
+  "id": "R00176",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "outros",
+   "devolucao_ressarcimento",
+   "entrega",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6955451369285583
+  },
+  "max_cos_sem_filtro": 0.694141685962677
+ },
+ {
+  "id": "R00043",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "falsificado",
+   "divergente_defeito",
+   "divergente_defeito",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.5859776735305786,
+   "divergente": 0.5859776735305786
+  },
+  "max_cos_sem_filtro": 0.6430930495262146
+ },
+ {
+  "id": "R00068",
+  "classe": "fraude_vendedor",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "fraude_vendedor",
+   "devolucao_ressarcimento",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.7028990983963013
+ },
+ {
+  "id": "R00131",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "artigo_proibido",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.5871011018753052
+  },
+  "max_cos_sem_filtro": 0.6489439010620117
+ },
+ {
+  "id": "R00169",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "outros",
+   "outros",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7144711017608643
+  },
+  "max_cos_sem_filtro": 0.7141794562339783
+ },
+ {
+  "id": "R00160",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "divergente_defeito",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.7724466323852539
+  },
+  "max_cos_sem_filtro": 0.7724466323852539
+ },
+ {
+  "id": "R00047",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "fraude_vendedor",
+   "divergente_defeito",
+   "divergente_defeito",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.7355474233627319,
+   "divergente": 0.7357368469238281
+  },
+  "max_cos_sem_filtro": 0.7355474233627319
+ },
+ {
+  "id": "R00150",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "fraude_vendedor",
+   "artigo_proibido",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6521425247192383
+  },
+  "max_cos_sem_filtro": 0.6521695256233215
+ },
+ {
+  "id": "R00037",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "divergente_defeito",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6552359461784363,
+   "divergente": 0.6552514433860779
+  },
+  "max_cos_sem_filtro": 0.6615869998931885
+ },
+ {
+  "id": "R00154",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "devolucao_ressarcimento",
+   "entrega",
+   "devolucao_ressarcimento"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6646550893783569
+  },
+  "max_cos_sem_filtro": 0.6804558038711548
+ },
+ {
+  "id": "R00106",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "fraude_vendedor",
+   "falsificado",
+   "falsificado",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6877977848052979
+ },
+ {
+  "id": "R00057",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6451048254966736,
+   "divergente": 0.6454477310180664
+  },
+  "max_cos_sem_filtro": 0.6450845003128052
+ },
+ {
+  "id": "R00044",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "divergente_defeito",
+   "falsificado",
+   "divergente_defeito",
+   "divergente_defeito",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "defeito": 0.6676232218742371,
+   "divergente": 0.6676232218742371
+  },
+  "max_cos_sem_filtro": 0.6792497634887695
+ },
+ {
+  "id": "R00124",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "artigo_proibido",
+   "fraude_vendedor",
+   "fraude_vendedor",
+   "artigo_proibido"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.7335647940635681
+  },
+  "max_cos_sem_filtro": 0.7335236072540283
+ },
+ {
+  "id": "R00121",
+  "classe": "artigo_proibido",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "artigo_proibido",
+   "fraude_vendedor",
+   "entrega",
+   "falsificado",
+   "artigo_proibido"
+  ],
+  "maioria_fora": true,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "artigo_proibido": 0.6218931674957275
+  },
+  "max_cos_sem_filtro": 0.7246150374412537
+ },
+ {
+  "id": "R00156",
+  "classe": "devolucao_ressarcimento",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "artigo_proibido",
+   "divergente_defeito",
+   "devolucao_ressarcimento",
+   "fraude_vendedor"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "devolucao_ressarcimento": 0.6171114444732666
+  },
+  "max_cos_sem_filtro": 0.6875031590461731
+ },
+ {
+  "id": "R00115",
+  "classe": "falsificado",
+  "tem_tool": false,
+  "classes_vizinhas": [
+   "falsificado",
+   "falsificado",
+   "falsificado",
+   "entrega",
+   "falsificado"
+  ],
+  "maioria_fora": true,
+  "top1_fora": true,
+  "top1_e_maioria_fora": true,
+  "maioria_sem_tool": true,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {},
+  "max_cos_sem_filtro": 0.6836947202682495
+ },
+ {
+  "id": "R00056",
+  "classe": "divergente_defeito",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "fraude_vendedor",
+   "divergente_defeito",
+   "divergente_defeito",
+   "falsificado",
+   "divergente_defeito"
+  ],
+  "maioria_fora": false,
+  "top1_fora": true,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": true,
+  "max_cos_filtrado": {
+   "defeito": 0.6014671325683594,
+   "divergente": 0.601479172706604
+  },
+  "max_cos_sem_filtro": 0.6523764133453369
+ },
+ {
+  "id": "R00022",
+  "classe": "entrega",
+  "tem_tool": true,
+  "classes_vizinhas": [
+   "entrega",
+   "entrega",
+   "entrega",
+   "artigo_proibido",
+   "entrega"
+  ],
+  "maioria_fora": false,
+  "top1_fora": false,
+  "top1_e_maioria_fora": false,
+  "maioria_sem_tool": false,
+  "top1_sem_tool": false,
+  "max_cos_filtrado": {
+   "entrega": 0.7266261577606201
+  },
+  "max_cos_sem_filtro": 0.7266596555709839
+ }
+]
