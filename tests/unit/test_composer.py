@@ -25,7 +25,7 @@ def parecer(status=S.RESOLVIDO, gaps=(GAP_SEM_REGRA_APLICADA,), acoes=()):
 
 def resposta_llm(**over):
     args = dict(mensagem="Seu pedido atrasou e vamos acompanhar.", proximos_passos=["Aguarde o contato"],
-                avisos=["Nossa base so tem casos anteriores, sem regras formais."])
+                avisos=[{"lacuna": "incompleto", "texto": "Nossa base so tem casos anteriores, sem regras formais."}])
     args.update(over)
     return LLMResponse(tool_calls=[tool_call("responder_cliente", **args)], raw={"fake": 1})
 
@@ -54,7 +54,8 @@ def test_compositor_forca_a_tool_recebe_regra_de_dados_e_nao_ve_trechos_crus_nem
 
 
 def test_lacunas_dos_pareceres_e_do_roteamento_sao_entregues_ao_compositor():
-    llm = ScriptedLLM(resposta_llm(avisos=["a", "b"]))
+    llm = ScriptedLLM(resposta_llm(avisos=[{"lacuna": "incompleto", "texto": "a"},
+                                           {"lacuna": "recuperacao_fraca", "texto": "b"}]))
     compor(llm, status=S.AGUARDANDO_CLIENTE, gaps_rot=[GAP_CLASSIFICACAO_INCERTA],
            pareceres=[parecer(S.AGUARDANDO_CLIENTE, acoes=["Envie o pedido"],
                               gaps=[GAP_SEM_REGRA_APLICADA, Gap(tipo=GapType.RECUPERACAO_FRACA, descricao="fraca")])])
@@ -121,7 +122,7 @@ def test_com_status_decidido_a_tool_nem_oferece_o_campo_status():
 
 
 def test_sem_rota_a_tool_oferece_o_campo_status():
-    llm = ScriptedLLM(resposta_llm(status="IMPOSSIVEL"))
+    llm = ScriptedLLM(resposta_llm(status="IMPOSSIVEL", avisos=[]))
     compor(llm, pareceres=[], status=None, msg_modelo="m")
     assert "status" in llm.calls[0]["tools"][0].parameters["properties"]
 
@@ -138,7 +139,7 @@ def test_composer_error_carrega_o_tool_use_rejeitado():
 
 
 def test_sem_rota_o_campo_status_e_obrigatorio_e_vem_primeiro_na_tool():
-    llm = ScriptedLLM(resposta_llm(status="IMPOSSIVEL"))
+    llm = ScriptedLLM(resposta_llm(status="IMPOSSIVEL", avisos=[]))
     compor(llm, pareceres=[], status=None, msg_modelo="m")
     p = llm.calls[0]["tools"][0].parameters
     assert "status" in p["required"] and next(iter(p["properties"])) == "status"
@@ -147,7 +148,7 @@ def test_sem_rota_o_campo_status_e_obrigatorio_e_vem_primeiro_na_tool():
 @pytest.mark.parametrize("resp, status", [
     (resposta_llm(status="IMPOSSIVEL"), S.ESCALADO_HUMANO),                       # tenta mudar o status
     (resposta_llm(avisos=[]), S.IMPOSSIVEL),                                      # avisos insuficientes
-    (resposta_llm(mensagem="veja o caso R00077", avisos=["a", "b"]), S.IMPOSSIVEL),   # vazamento
+    (resposta_llm(mensagem="veja o caso R00077"), S.IMPOSSIVEL),                  # vazamento
 ])
 def test_toda_recusa_do_compositor_guarda_o_tool_use_rejeitado(resp, status):
     with pytest.raises(ComposerError) as e:
@@ -215,3 +216,93 @@ def test_sem_proximo_passo_o_feedback_do_retry_diz_claramente_o_que_falta():
 def test_tool_avisa_que_proximos_passos_e_obrigatorio_fora_do_resolvido():
     from src.application.composer import RESPONDER_TOOL
     assert "RESOLVIDO" in RESPONDER_TOOL.parameters["properties"]["proximos_passos"]["description"]
+
+
+# ---------- avisos estruturados: cada aviso explica uma lacuna REAL do caso ----------
+FRACA = Gap(tipo=GapType.RECUPERACAO_FRACA, descricao="fraca")
+
+
+def aviso(lacuna, texto="Explicacao simples ao cliente."):
+    return {"lacuna": lacuna, "texto": texto}
+
+
+def _enum_da_tool(llm):
+    itens = llm.calls[0]["tools"][0].parameters["properties"]["avisos"]["items"]
+    return itens["properties"]["lacuna"].get("enum")
+
+
+def test_tool_so_oferece_os_tipos_de_lacuna_presentes_no_caso():
+    llm = ScriptedLLM(resposta_llm(avisos=[aviso("incompleto"), aviso("recuperacao_fraca")]))
+    compor(llm, status=S.AGUARDANDO_CLIENTE,
+           pareceres=[parecer(S.AGUARDANDO_CLIENTE, acoes=["Envie"], gaps=[GAP_SEM_REGRA_APLICADA, FRACA])])
+    assert _enum_da_tool(llm) == ["incompleto", "recuperacao_fraca"]
+
+
+def test_avisos_chegam_ao_cliente_como_textos():
+    r = compor(ScriptedLLM(resposta_llm(avisos=[aviso("incompleto", "Nao ha regra direta para o seu caso.")]))).resposta
+    assert r.avisos == ["Nao ha regra direta para o seu caso."]
+
+
+def test_aviso_sobre_lacuna_que_nao_existe_no_caso_e_recusado():
+    # o caso so tem 'incompleto': um aviso de 'erro' diria ao cliente que houve falha sem ter havido
+    ruim = resposta_llm(avisos=[aviso("incompleto"), aviso("erro", "Houve uma falha no atendimento.")])
+    with pytest.raises(ComposerError, match="erro"):
+        compor(SempreResponde(ruim))
+
+
+def test_sem_lacunas_nenhum_aviso_e_aceito():
+    llm = SempreResponde(resposta_llm(avisos=[aviso("erro", "Houve uma falha.")]))
+    with pytest.raises(ComposerError, match="lacuna"):
+        compor(llm, pareceres=[parecer(gaps=())])
+
+
+def test_sem_lacunas_a_tool_nem_oferece_avisos_e_a_resposta_sem_o_campo_e_aceita():
+    # o modelo nao tem o que explicar: oferecer o campo o levava a inventar lacuna (medido: 8 de 37 casos)
+    sem = LLMResponse(tool_calls=[tool_call("responder_cliente", mensagem="Resolvido.", proximos_passos=["Nada"])])
+    llm = ScriptedLLM(sem)
+    r = compor(llm, pareceres=[parecer(gaps=())]).resposta
+    p = llm.calls[0]["tools"][0].parameters
+    assert "avisos" not in p["properties"] and "avisos" not in p["required"] and r.avisos == []
+
+
+def test_sem_lacunas_e_sem_avisos_a_resposta_e_aceita():
+    r = compor(ScriptedLLM(resposta_llm(avisos=[])), pareceres=[parecer(gaps=())]).resposta
+    assert r.avisos == []
+
+
+def test_tipo_de_lacuna_presente_e_nao_explicado_e_recusado_nomeando_o_tipo():
+    ruim = resposta_llm(avisos=[aviso("incompleto")])
+    with pytest.raises(ComposerError, match="recuperacao_fraca"):
+        compor(SempreResponde(ruim), status=S.AGUARDANDO_CLIENTE,
+               pareceres=[parecer(S.AGUARDANDO_CLIENTE, acoes=["Envie"], gaps=[GAP_SEM_REGRA_APLICADA, FRACA])])
+
+
+@pytest.mark.parametrize("item", ["texto solto", {"lacuna": "incompleto"}, {"lacuna": "incompleto", "texto": "  "},
+                                  {"texto": "sem tipo"}])
+def test_aviso_mal_formado_e_recusado(item):
+    with pytest.raises(ComposerError, match="avisos"):
+        compor(SempreResponde(resposta_llm(avisos=[item])))
+
+
+def test_aviso_errado_ganha_nova_tentativa_com_o_motivo():
+    ruim = resposta_llm(avisos=[aviso("incompleto"), aviso("erro")])
+    llm = ScriptedLLM(ruim, resposta_llm())
+    res = compor(llm)
+    assert "erro" in llm.calls[1]["user"] and len(res.tentativas_invalidas) == 1
+
+
+def test_prompt_explica_cada_tipo_de_lacuna_e_nao_sugere_falha_sem_erro():
+    from src.application.composer import _SYSTEM
+    for tipo in GapType:
+        assert tipo.value in _SYSTEM
+    assert "houve uma falha" not in _SYSTEM.lower()
+
+
+def test_feedback_de_aviso_faltante_lista_todas_as_lacunas_exigidas_e_nao_so_a_faltante():
+    # caso real (R00042): o feedback citava so a faltante e a nova tentativa esquecia outra
+    gaps = [GAP_SEM_REGRA_APLICADA, FRACA, Gap(tipo=GapType.AUSENTE, descricao="falta a data")]
+    llm = ScriptedLLM(resposta_llm(avisos=[aviso("incompleto"), aviso("ausente")]),
+                      resposta_llm(avisos=[aviso("incompleto"), aviso("ausente"), aviso("recuperacao_fraca")]))
+    compor(llm, status=S.AGUARDANDO_CLIENTE, pareceres=[parecer(S.AGUARDANDO_CLIENTE, acoes=["Envie"], gaps=gaps)])
+    fb = llm.calls[1]["user"]
+    assert "recuperacao_fraca" in fb and "ausente, incompleto, recuperacao_fraca" in fb

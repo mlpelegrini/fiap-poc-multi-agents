@@ -22,7 +22,9 @@ _PRAZO_OU_VALOR = re.compile(
     r"R\$\s*(\d[\d.]*(?:,\d+)?)"
     r"|(\d+(?:[.,]\d+)?)\s*(?:dias?|horas?|semanas?|mes(?:es)?|m[eê]s|anos?|%|por\s+cento|reais)(?!\w)",
     re.IGNORECASE)
-_NUMERO_QUALQUER = re.compile(r"\d+(?:[.,]\d+)?")
+# Inteiro com separador de milhar e decimais ('2.000,00') OU forma simples ('7', '81,53'): o mesmo valor pode
+# aparecer nos dois formatos, e quebrar '2.000,00' em '2.000' e '00' fazia valor da politica parecer inventado.
+_NUMERO_QUALQUER = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?")
 
 
 def prazos_nao_fundamentados(texto: str, fontes: list[str]) -> list[str]:

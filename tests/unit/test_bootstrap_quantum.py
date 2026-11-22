@@ -146,15 +146,14 @@ def test_operador_aprova_no_sqlite_real_e_tudo_fica_registrado(tmp_path):
 def test_rejeitar_com_fluxo_real_leva_a_orientacao_ao_llm_como_dado_e_retem_o_resultado(tmp_path):
     from src.domain.atendimento import EstadoProposta
     from src.ports.llm import LLMResponse
-    from tests.fakes.llm import ScriptedLLM, tool_call
+    from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
     db = tmp_path / "q.db"
     semear(db, csv=CSV)
     llm = ScriptedLLM(
         LLMResponse(tool_calls=[tool_call("defeito", confianca=0.9, justificativa="j")]),
         LLMResponse(tool_calls=[tool_call("emitir_parecer", conclusao="Faltam dados.", status_sugerido="AGUARDANDO_CLIENTE",
                                           fontes_citadas=[], acoes_cliente=["Envie uma foto"], dados_faltantes=[])]),
-        LLMResponse(tool_calls=[tool_call("responder_cliente", mensagem="Reanalisado com a orientacao.",
-                                          proximos_passos=["Envie uma foto"], avisos=["a", "b", "c", "d", "e", "f"])]))
+        responde_cliente(mensagem="Reanalisado com a orientacao.", proximos_passos=["Envie uma foto"]))
     app = montar_quantum({"DB_PATH": str(db), "SESSAO_SEGREDO": SEGREDO, "OPERADOR_USUARIO": "maria",
                           "OPERADOR_SENHA": "senha-forte-123"}, llm, HashEmbedding(), cfg(tmp_path))
     c = TestClient(app, base_url="http://localhost", follow_redirects=False)

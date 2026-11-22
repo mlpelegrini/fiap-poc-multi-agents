@@ -86,9 +86,7 @@ def criar_web(chamados: list[Chamado], provedores: list[str], carregar: Callable
             c = next((x for x in chamados if x.id == corpo.chamado), None)
             if c is None:
                 raise HTTPException(404, f"chamado {corpo.chamado!r} não existe na base")
-            ticket = Ticket(id=c.id, texto=c.texto, produto=c.produto, tipo_cliente=c.tipo_cliente,
-                            vendedor=c.vendedor, tipo_vendedor=c.tipo_vendedor,
-                            categoria_informada=c.categoria_informada)
+            ticket = Ticket(id=c.id, texto=c.texto, **c.campos_do_ticket())
             excluir = frozenset({c.id})          # o proprio registro nao pode ser evidencia de si mesmo
         else:
             ticket = Ticket(id=f"WEB-{uuid.uuid4().hex[:8]}", texto=corpo.texto or "", produto=corpo.produto)

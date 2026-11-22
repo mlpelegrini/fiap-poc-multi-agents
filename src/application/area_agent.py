@@ -1,5 +1,6 @@
 """Subagente de area: consulta o RAG e emite um parecer estruturado e fundamentado nas fontes."""
 import json
+from datetime import date
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -19,9 +20,11 @@ from src.application.contexto import com_contexto
 from src.domain.state import project_for_agent
 from src.domain.status import TicketStatus
 from src.ports.llm import LLMPort, LLMResponse, ToolCall, ToolSpec
+from src.ports.politicas import PoliticaPort
 from src.ports.retriever import RetrieverPort
 
 MAX_REPETICOES = 1  # uma nova tentativa com feedback da validacao; a segunda falha vira ERRO explicito
+K_POLITICA = 6      # trechos de politica por subagente (medido com as 62 perguntas de KM&PE)
 _FINAIS = [s.value for s in TicketStatus if s.is_final]
 
 _PROPRIEDADES = {
@@ -46,7 +49,7 @@ _DADOS_CONFLITANTES = {
 _REGRAS_APLICADAS = {
     "type": "array",
     "items": {"type": "object",
-              "properties": {"id": {"type": "string", "description": "Id da regra em <politica_da_area>."},
+              "properties": {"id": {"type": "string", "description": "Id do trecho em <politica_da_area>."},
                              "como_se_aplica": {"type": "string",
                                                 "description": "Fato deste caso que aciona a regra e o efeito dela."}},
               "required": ["id", "como_se_aplica"]},
@@ -77,6 +80,11 @@ def tem_dados_do_sistema(ticket: Ticket) -> bool:
     return ticket.pedido_status is not None or ticket.data_compra is not None
 
 
+def data_referencia(ticket: Ticket) -> str:
+    """Data que decide a politica vigente: a abertura do chamado (hoje, se o chamado nao trouxer)."""
+    return ticket.data_abertura or date.today().isoformat()
+
+
 def consulta_do_ticket(ticket: Ticket) -> str:
     """Texto usado para consultar a base (o mesmo para subagentes e verificacao do roteamento): so o relato,
     como o conteudo indexado (ver Chamado.conteudo_indexado). O produto segue para o modelo na projecao."""
@@ -86,6 +94,8 @@ def consulta_do_ticket(ticket: Ticket) -> str:
 class AgentResult(BaseModel):
     parecer: Parecer
     recuperados: list[Evidence] = Field(default_factory=list)  # tudo que o RAG trouxe (para o trace)
+    trechos_politica: list[RegraPolitica] = Field(default_factory=list)  # politica recuperada (para o trace)
+    data_referencia: str | None = None
     tool_calls: list[ToolCall] = Field(default_factory=list)
     raw: dict[str, Any] = Field(default_factory=dict)
     tentativas_invalidas: list[str] = Field(default_factory=list)  # motivos das tentativas recusadas (auditoria)
@@ -129,17 +139,21 @@ def _validar_regras(citadas: Any, ids_regras: set[str]) -> None:
         raise SaidaInvalida(f"regra citada sem como_se_aplica (diga o fato do caso que a aciona): {sem}")
     if inexistentes := sorted({i for i in ids if i not in ids_regras}, key=str):
         raise SaidaInvalida(f"regras citadas que nao estao na politica da area: {inexistentes}")
-    if len(ids) != len(set(ids)):
-        raise SaidaInvalida("regra citada repetida em regras_aplicadas")
+    if repetidas := sorted({i for i in ids if ids.count(i) > 1}, key=str):
+        # caso real (AV-04): uma secao longa traz varias regras e o modelo a citava uma vez por regra
+        raise SaidaInvalida(f"regra citada repetida em regras_aplicadas ({', '.join(map(str, repetidas))}): cite "
+                            "cada trecho uma unica vez e junte em um so como_se_aplica todos os efeitos dele no caso")
 
 
 class AreaAgent:
     def __init__(self, area: Area, llm: LLMPort, retriever: RetrieverPort, k: int = 5,
-                 limiares: Limiares = LIMIARES, politica: list[RegraPolitica] | tuple = ()):
+                 limiares: Limiares = LIMIARES, politicas: PoliticaPort | None = None, k_politica: int = K_POLITICA):
         self.area = area
         self._llm, self._retriever, self._k, self._limiares = llm, retriever, k, limiares
-        self._politica = list(politica)   # todas as regras da area (sao poucas: nenhuma fica de fora)
-        self._prompt = (AREA_PROMPTS_COM_POLITICA if self._politica else AREA_PROMPTS)[area]
+        self._politicas, self._k_politica = politicas, k_politica
+        self._data: str | None = None
+        self._trechos: list[RegraPolitica] = []
+        self._vigentes: list[RegraPolitica] = []
 
     def _falha(self, motivo: str, gaps: list[Gap], recuperados: list[Evidence],
                resp: LLMResponse | None = None, calls: list[ToolCall] | None = None,
@@ -149,22 +163,34 @@ class AreaAgent:
             conclusao=f"Nao foi possivel concluir a analise da area {self.area.value}: {motivo}",
             gaps=[*gaps, Gap(tipo=GapType.ERRO, descricao=motivo)])
         return AgentResult(parecer=parecer, recuperados=recuperados, tentativas_invalidas=recusadas or [],
+                           trechos_politica=self._trechos, data_referencia=self._data,
                            tool_calls=calls if calls is not None else (resp.tool_calls if resp else []),
                            raw=resp.raw if resp else {})
 
     def run(self, ticket: Ticket, excluir_ids: frozenset[str] = frozenset()) -> AgentResult:
         projecao = project_for_agent(ticket, self.area)
+        self._data, self._trechos, self._vigentes = data_referencia(ticket), [], []
         try:  # RAG da area: so os casos registrados no assunto deste subagente
             recuperados = self._retriever.search(consulta_do_ticket(ticket), k=self._k,
                                                  classes=CLASSES_DA_BASE[self.area], excluir_ids=excluir_ids)
         except RetrievalError as e:
             return self._falha(f"falha na recuperacao de casos: {e}", [], [])
+        if self._politicas is not None:
+            try:  # RAG das politicas: trechos dos documentos da area vigentes na data de abertura do chamado
+                self._trechos = self._politicas.buscar(consulta_do_ticket(ticket), self.area, self._data,
+                                                       self._k_politica)
+                self._vigentes = self._politicas.vigentes(self.area, self._data)
+            except RetrievalError as e:
+                return self._falha(f"falha na recuperacao das politicas: {e}", [], recuperados)
         gaps = detect_retrieval_gaps(recuperados, self._limiares.recuperacao_minima)
         com_sistema = tem_dados_do_sistema(ticket)
-        tool = parecer_tool(com_sistema, com_politica=bool(self._politica))
+        tool = parecer_tool(com_sistema, com_politica=bool(self._trechos))
+        prompt = (AREA_PROMPTS_COM_POLITICA if self._trechos else AREA_PROMPTS)[self.area]
         blocos_politica = [delimit_as_data("politica_da_area", json.dumps(
-            [{"id": r.id, "titulo": r.titulo, "texto": r.texto} for r in self._politica], ensure_ascii=False))
-        ] if self._politica else []
+            {"vigente_em": self._data,
+             "trechos": [{"id": r.id, "documento": r.documento, "secao": r.titulo, "texto": r.texto}
+                         for r in self._trechos]}, ensure_ascii=False))
+        ] if self._trechos else []
         user = "\n\n".join([*blocos_politica,
             delimit_as_data("ticket_data", json.dumps(projecao, ensure_ascii=False)),
             delimit_as_data("casos_anteriores", json.dumps(
@@ -179,7 +205,7 @@ class AreaAgent:
         for tentativa in range(1 + MAX_REPETICOES):
             pedido = user + (feedback_de_validacao(recusadas[-1], PARECER_TOOL.name) if recusadas else "")
             try:
-                resp = self._llm.chat(com_contexto(self._prompt, ticket), pedido, [tool],
+                resp = self._llm.chat(com_contexto(prompt, ticket), pedido, [tool],
                                       tool_choice=tool.name)
             except LLMError as e:  # falha de infraestrutura: nao se repete, e vira erro explicito
                 return self._falha(f"falha ao consultar o modelo: {e}", gaps, recuperados, calls=calls,
@@ -188,7 +214,7 @@ class AreaAgent:
             ultima = tentativa == MAX_REPETICOES
             try:
                 a = _ler_saida(resp, {e.chunk_id for e in recuperados}, aceita_conflitos=com_sistema,
-                               ids_regras={r.id for r in self._politica})
+                               ids_regras={r.id for r in self._trechos})
             except SaidaInvalida as e:
                 if ultima:
                     return self._falha(f"saida invalida do modelo: {e}", gaps, recuperados, resp, calls, recusadas)
@@ -198,7 +224,8 @@ class AreaAgent:
             problemas = [g.descricao for g in parecer.gaps if g.tipo is GapType.ERRO]
             if not problemas or ultima:
                 return AgentResult(parecer=parecer, recuperados=recuperados, tool_calls=calls, raw=resp.raw,
-                                   tentativas_invalidas=recusadas)
+                                   tentativas_invalidas=recusadas, trechos_politica=self._trechos,
+                                   data_referencia=self._data)
             recusadas.append("; ".join(problemas))
         raise AssertionError("inalcancavel")  # o laco sempre retorna na ultima tentativa
 
@@ -211,7 +238,7 @@ class AreaAgent:
         conflitos = [d.strip() for d in a.get("dados_conflitantes", []) if d.strip()]
         gaps = [*gaps, *(Gap(tipo=GapType.CONFLITANTE, descricao=f"O relato diverge dos dados do pedido: {c}")
                          for c in conflitos)]
-        por_id = {r.id: r for r in self._politica}
+        por_id = {r.id: r for r in self._trechos}
         regras = [RegraAplicada(regra=por_id[c["id"]], como_se_aplica=c["como_se_aplica"])
                   for c in a.get("regras_aplicadas", [])]
         if not regras:
@@ -220,9 +247,11 @@ class AreaAgent:
         acoes = a.get("acoes_cliente", [])
         evidencias = [e for e in recuperados if e.chunk_id in citadas]
         problemas = incoerencias_do_parecer(status, gaps, acoes, n_regras=len(regras))
-        # Fonte de prazo = TODA a politica da area (entregue ao modelo) + o chamado. So as regras citadas era
-        # estrito demais: o modelo menciona o prazo de uma regra ao pedir um dado ou ao dizer que ela nao se aplica.
-        fontes_de_prazo = [r.texto for r in self._politica] + [str(v) for v in ticket.model_dump().values() if v]
+        # Fonte de prazo = TODA a politica da area vigente na data (nao so os trechos citados ou recuperados)
+        # + o chamado. So as citadas era estrito demais: o modelo menciona o prazo de uma regra ao pedir um dado
+        # ou ao dizer que ela nao se aplica.
+        fontes_de_prazo = [r.texto for r in (self._vigentes or self._trechos)] + [
+            str(v) for v in ticket.model_dump().values() if v]
         if inventados := prazos_nao_fundamentados(" ".join([a["conclusao"], *acoes]), fontes_de_prazo):
             problemas.append(f"prazo ou valor que nao esta na politica da area nem no chamado: {', '.join(inventados)}"
                              " (use so prazos e valores da politica ou do chamado, ou retire o numero)")
@@ -235,8 +264,8 @@ class AreaAgent:
 
 
 def build_area_agents(llm: LLMPort, retriever: RetrieverPort, k: int = 5, limiares: Limiares = LIMIARES,
-                      politicas: dict[Area, list[RegraPolitica]] | None = None) -> dict[Area, AreaAgent]:
-    """Cinco subagentes independentes (prompt e politica proprios por area), compartilhando apenas as portas.
+                      politicas: PoliticaPort | None = None, k_politica: int = K_POLITICA) -> dict[Area, AreaAgent]:
+    """Cinco subagentes independentes (prompt e recorte de politica proprios por area), compartilhando as portas.
     Sem `politicas`, o subagente declara que nao ha regra aplicada (lacuna) e nunca chega a RESOLVIDO."""
-    politicas = politicas or {}
-    return {a: AreaAgent(a, llm, retriever, k=k, limiares=limiares, politica=politicas.get(a, ())) for a in Area}
+    return {a: AreaAgent(a, llm, retriever, k=k, limiares=limiares, politicas=politicas, k_politica=k_politica)
+            for a in Area}

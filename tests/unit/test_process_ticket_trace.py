@@ -4,7 +4,7 @@ import pytest
 from src.domain.area import Area
 from src.domain.errors import LLMError, TraceError
 from src.ports.llm import LLMResponse
-from tests.fakes.llm import ScriptedLLM
+from tests.fakes.llm import ScriptedLLM, tool_call
 from tests.fakes.trace import InMemoryTrace
 from tests.unit.test_process_ticket import (TICKET, LLMQuebrado, _sistema_com, final, parecer, rota,
                                             sistema)
@@ -44,7 +44,8 @@ def test_evento_do_subagente_traz_chunks_com_id_score_e_conteudo_e_marca_os_cita
     assert e.chunks and all(c.texto and 0 <= c.score <= 1 and c.id for c in e.chunks)
     assert {c.id for c in e.chunks if c.usado} == {"R1"}
     assert e.tool_calls[0].name == "emitir_parecer" and e.decisao["status_sugerido"] == "RESOLVIDO"
-    assert "tipo_cliente" not in e.entrada_projetada and "vendedor" in e.entrada_projetada
+    assert "tipo_vendedor" not in e.entrada_projetada and "vendedor" in e.entrada_projetada
+    assert e.decisao["trechos_politica"] and e.decisao["politica_vigente_em"]   # versao e trechos auditaveis
     assert "incompleto" not in {g["tipo"] for g in e.gaps}   # regra aplicada: sem lacuna de falta de regra
 
 
@@ -75,10 +76,10 @@ def test_sem_rota_fica_registrado_com_a_mensagem_do_modelo_e_sem_eventos_de_suba
 
 def test_classificacao_invalida_registra_erro_e_o_tool_use_original_que_causou_a_falha():
     tr = InMemoryTrace()
-    _sistema_com(ScriptedLLM(rota("promocao")), ScriptedLLM(),
+    _sistema_com(ScriptedLLM(rota("promocao"), rota("promocao")), ScriptedLLM(),
                  ScriptedLLM(final(passos=["Tente novamente"], avisos=["a"])), trace=tr).run(TICKET)
     e = por_etapa(tr, "classificacao")[0]
-    assert e.erros and e.tool_calls[0].name == "promocao"
+    assert e.erros and [t.name for t in e.tool_calls] == ["promocao", "promocao"]   # as duas tentativas
     assert tr.read("T1")[-1].status == "ERRO"
 
 
@@ -161,6 +162,16 @@ def test_sem_retentativa_o_trace_registra_lista_vazia_e_nao_omite_o_campo():
     sistema([rota("entrega")], [parecer()], [final()], trace=tr)[0].run(TICKET)
     assert por_etapa(tr, "subagente")[0].decisao["tentativas_invalidas"] == []
     assert por_etapa(tr, "composicao")[0].decisao["tentativas_invalidas"] == []
+    assert por_etapa(tr, "classificacao")[0].decisao["tentativas_invalidas"] == []
+
+
+def test_classificacao_recusada_e_re_tentada_fica_no_trace_com_o_motivo_e_as_duas_chamadas():
+    tr = InMemoryTrace()
+    sem_justificativa = LLMResponse(tool_calls=[tool_call("entrega", confianca=0.9)])
+    out = sistema([sem_justificativa, rota("entrega")], [parecer()], [final()], trace=tr)[0].run(TICKET)
+    cls = por_etapa(tr, "classificacao")[0]
+    assert len(cls.tool_calls) == 2 and "justificativa" in cls.decisao["tentativas_invalidas"][0]
+    assert cls.decisao["areas"] == ["entrega"] and out.resposta.status.value == "RESOLVIDO"
 
 
 

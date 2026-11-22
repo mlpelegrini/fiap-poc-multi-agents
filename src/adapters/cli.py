@@ -121,8 +121,7 @@ def criar_app(carregar_sistema: Callable[[], Any], servir: Callable[[int], None]
             if c is None:
                 _falhar(f"Chamado {chamado!r} não existe na base.", _ERRO_USO)
             texto, excluir = c.texto, frozenset({c.id})
-            campos = {"produto": c.produto, "tipo_cliente": c.tipo_cliente, "vendedor": c.vendedor,
-                      "tipo_vendedor": c.tipo_vendedor, "categoria_informada": c.categoria_informada}
+            campos = c.campos_do_ticket()
             id_ = id_ or c.id
         try:
             ticket = Ticket(id=id_ or f"CLI-{uuid.uuid4().hex[:8]}", texto=texto or "", **campos)

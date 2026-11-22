@@ -284,3 +284,33 @@ def test_tools_paralelas_continuam_permitidas_quando_o_modelo_escolhe_livremente
     assert cli.sent["tool_choice"] == {"type": "auto"}
     AnthropicLLM(client=cli, model="m").chat("s", "u", [TOOL], tool_choice=QUALQUER_TOOL)
     assert cli.sent["tool_choice"] == {"type": "any"}
+
+
+# ---------- resposta cortada pelo limite de tokens: erro explicito com a causa certa ----------
+class FakeAnthropicCortado(FakeAnthropicClient):
+    def _create(self, **kw):
+        self.sent = kw
+        return Dump(content=self._blocks, stop_reason="max_tokens")
+
+
+def test_anthropic_resposta_cortada_pelo_limite_e_erro_explicito_e_nao_tool_use_incompleto():
+    # caso real (R00062): a 3a tool paralela do classificador chegou so com 'confianca' (cortada no meio)
+    cortada = [NS(type="tool_use", id="t1", name="entrega", input={"confianca": 0.6})]
+    with pytest.raises(LLMError, match="limite de tokens"):
+        AnthropicLLM(client=FakeAnthropicCortado(cortada), model="m").chat("s", "u", [TOOL])
+
+
+def test_anthropic_tem_folga_de_tokens_para_varias_tools_paralelas():
+    cli = FakeAnthropicClient([NS(type="text", text="ok")])
+    AnthropicLLM(client=cli, model="m").chat("s", "u")
+    assert cli.sent["max_tokens"] >= 4096
+
+
+def test_openai_resposta_cortada_pelo_limite_e_erro_explicito():
+    class Cortado(FakeOpenAIClient):
+        def _create(self, **kw):
+            self.sent = kw
+            return Dump(choices=[NS(message=self._message, finish_reason="length")])
+    msg = NS(content="texto pela metade", tool_calls=None)
+    with pytest.raises(LLMError, match="limite de tokens"):
+        OpenAILLM(client=Cortado(msg), model="m").chat("s", "u")

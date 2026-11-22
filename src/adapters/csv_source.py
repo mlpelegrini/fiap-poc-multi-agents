@@ -33,5 +33,8 @@ class CsvKnowledgeSource:
                     produto=row["nome_produto"].strip(), categoria_produto=row["categoria_produto"].strip(),
                     vendedor=row["vendedor"].strip(), tipo_vendedor=row["tipo_vendedor"].strip(),
                     tipo_cliente=row["tipo_cliente"].strip(), classe=row["classe"].strip(),
-                    categoria_informada=row["categoria_informada_cliente"].strip()))
+                    categoria_informada=row["categoria_informada_cliente"].strip(),
+                    preco=(row.get("preco") or "").strip() or None,
+                    data_compra=(row.get("data_compra") or "").strip() or None,
+                    data_abertura=(row.get("data_abertura") or "").strip() or None))
         return chamados

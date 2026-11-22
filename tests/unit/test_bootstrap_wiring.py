@@ -7,7 +7,7 @@ from src.domain.models import Ticket
 from src.domain.status import TicketStatus as S
 from src.ports.llm import LLMResponse
 from tests.fakes.embedding import HashEmbedding
-from tests.fakes.llm import ScriptedLLM, tool_call
+from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
 
 
 def config(tmp_path):
@@ -20,9 +20,7 @@ def roteiro():
         LLMResponse(tool_calls=[tool_call("emitir_parecer", conclusao="Precisamos de dados.",
                                           status_sugerido="AGUARDANDO_CLIENTE", fontes_citadas=[],
                                           acoes_cliente=["Envie o link do anuncio"], dados_faltantes=[])]),
-        LLMResponse(tool_calls=[tool_call("responder_cliente", mensagem="Precisamos de mais dados.",
-                                          proximos_passos=["Envie o link do anuncio"],
-                                          avisos=["a", "b", "c", "d", "e", "f"])]))
+        responde_cliente(mensagem="Precisamos de mais dados.", proximos_passos=["Envie o link do anuncio"]))
 
 
 def test_montar_indexa_os_200_chamados_da_base_original(tmp_path):
@@ -110,10 +108,11 @@ def test_montar_web_sem_nenhum_provedor_valido_falha_listando_o_que_falta(tmp_pa
 
 
 
-def test_montar_carrega_a_politica_das_cinco_areas_e_entrega_aos_subagentes(tmp_path):
+def test_montar_carrega_a_central_oficial_e_toda_area_tem_politica_vigente(tmp_path):
     from src.domain.area import Area
     s = montar(config(tmp_path), roteiro(), HashEmbedding())
-    assert set(s.politicas) == set(Area) and all(s.politicas[a] for a in Area)
+    assert all(s.politicas.vigentes(a, "2026-09-04") for a in Area)
+    assert all(s.handler._agents[a]._politicas is s.politicas for a in Area)
 
 
 def test_montar_entrega_aos_subagentes_o_limiar_configurado(tmp_path):

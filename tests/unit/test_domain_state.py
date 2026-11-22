@@ -45,8 +45,17 @@ def test_falha_registra_erro_e_finaliza_como_erro():
 
 
 def test_projecao_do_agente_so_tem_campos_necessarios():
-    p = project_for_agent(T, Area.ENTREGA)
+    p = project_for_agent(T.model_copy(update={"tipo_cliente": None}), Area.ENTREGA)
     assert set(p) == {"texto", "produto", "vendedor"}
+
+
+def test_dados_que_escolhem_a_regra_oficial_vao_a_toda_area_quando_existem():
+    t = T.model_copy(update={"data_abertura": "2026-07-26", "valor_pago": "R$ 81,53",
+                             "categoria_produto": "brinquedo", "tipo_cliente": "premium"})
+    for area in Area:
+        p = project_for_agent(t, area)
+        assert {"data_abertura", "valor_pago", "categoria_produto", "tipo_cliente"} <= set(p)
+        assert "categoria_informada" not in p
     assert "categoria_informada" not in project_for_agent(T, Area.DEVOLUCAO_RESSARCIMENTO)
     assert "tipo_cliente" in project_for_agent(T, Area.DEVOLUCAO_RESSARCIMENTO)
 

@@ -30,7 +30,7 @@ def test_com_politica_o_prompt_manda_aplicar_e_citar_as_regras_e_nao_inventar():
     for area, prompt in AREA_PROMPTS_COM_POLITICA.items():
         assert REGRA_DADOS in prompt and area.value in prompt
         assert "politica_da_area" in prompt and "regras_aplicadas" in prompt
-        assert "como_se_aplica" in prompt and "consultada" in prompt     # aplicada != apenas consultada
+        assert "como_se_aplica" in prompt and "consultado" in prompt     # aplicado != apenas consultado
         assert "nao invente" in prompt.lower() and "nao ha politica" not in prompt.lower()
 
 

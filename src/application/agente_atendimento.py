@@ -10,7 +10,7 @@ from typing import Any
 
 from src.application.atendimento_casos import ConsultarRastreio, ListarPedidos
 from src.application.prompting import REGRA_DADOS, delimit_as_data
-from src.domain.atendimento import Atendimento, Autor, Cliente, Mensagem, Pedido, relato_do_cliente
+from src.domain.atendimento import Atendimento, Autor, Cliente, Mensagem, Pedido, formatar_valor, relato_do_cliente
 from src.domain.errors import LLMError, PedidoNaoEncontrado
 from src.domain.fundamentacao import numeros_nao_fundamentados
 from src.domain.hitl import motivos_de_pausa
@@ -231,7 +231,8 @@ class AgenteAtendimento:
             produto=p.produto if p else None, vendedor=p.vendedor if p else None,
             tipo_vendedor=p.tipo_vendedor if p else None, tipo_cliente=ctx.cliente.tipo,
             pedido_status=p.status.value if p else None, data_compra=p.data_compra if p else None,
-            orientacao_operador=ctx.orientacao_operador)
+            data_abertura=ctx.atendimento.criado_em[:10], valor_pago=formatar_valor(p.valor_centavos) if p else None,
+            categoria_produto=p.categoria if p else None, orientacao_operador=ctx.orientacao_operador)
         excluir = frozenset({p.origem_chamado_id}) if p and p.origem_chamado_id else frozenset()
         return self._fluxo.handle(ticket, excluir)
 

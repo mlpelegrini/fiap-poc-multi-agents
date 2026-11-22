@@ -13,7 +13,7 @@ from src.adapters.embedding_openai import OpenAIEmbedding
 from src.adapters.embedding_voyage import VoyageEmbedding
 from src.adapters.hybrid_retriever import ChromaHybridRetriever
 from src.adapters.jsonl_trace import JsonlTrace
-from src.adapters.politicas_md import MarkdownPoliticas
+from src.adapters.central_documentos import PoliticaCentral, carregar_central
 from src.adapters.seed_csv import ler_linhas_seed
 from src.adapters.sqlite_eventos import SqliteEventos
 from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
@@ -37,7 +37,6 @@ from src.domain.errors import ConfigurationError
 from src.domain.area import Area
 from src.domain.models import Chamado
 from src.domain.policy import LIMIARES, Limiares
-from src.domain.politica import RegraPolitica
 from src.ports.embedding import EmbeddingPort
 from src.ports.eventos import EventosPort
 from src.ports.llm import LLMPort
@@ -91,7 +90,8 @@ class Config(BaseModel):
     voyage_api_key: SecretStr | None = None
     openai_reasoning_effort: str | None = None
     data_path: Path = RAIZ / "data" / "chamados-200.csv"
-    politicas_path: Path = RAIZ / "data" / "politicas"
+    central_path: Path = RAIZ / "data" / "central-documentos"      # base de KM&PE (intacta)
+    curadoria_path: Path = RAIZ / "data" / "curadoria-central.json"
     # Calibrado para os embeddings reais (ver src/domain/policy.py); recalibre se trocar o embedding.
     recuperacao_minima: float = LIMIARES.recuperacao_minima
     trace_dir: Path = RAIZ / "traces"
@@ -175,7 +175,7 @@ class Sistema:
     handler: TicketHandlerPort
     trace: TracePort
     chamados: list[Chamado]
-    politicas: dict[Area, list[RegraPolitica]] = field(default_factory=dict)
+    politicas: PoliticaCentral | None = None
 
 
 def montar(config: Config, llm: LLMPort, embedding: EmbeddingPort, trace: TracePort | None = None) -> Sistema:
@@ -184,7 +184,7 @@ def montar(config: Config, llm: LLMPort, embedding: EmbeddingPort, trace: TraceP
     retriever = ChromaHybridRetriever(embedding)
     retriever.index(chamados)
     trace = trace or JsonlTrace(config.trace_dir)
-    politicas = MarkdownPoliticas(config.politicas_path).load()
+    politicas = PoliticaCentral(*carregar_central(config.central_path, config.curadoria_path), embedding)
     handler = ProcessTicket(Classifier(llm), build_area_agents(llm, retriever, k=config.k, politicas=politicas, limiares=Limiares(
         recuperacao_minima=config.recuperacao_minima, confianca_minima=LIMIARES.confianca_minima)),
                             Composer(llm), trace, retriever=retriever, k=config.k)

@@ -94,7 +94,10 @@ _CAMPOS_POR_AREA: dict[Area, tuple[str, ...]] = {
 }
 
 
-_CAMPOS_CONTEXTO = ("pedido_status", "data_compra", "orientacao_operador")
+# Vao a qualquer area, so quando existem: as politicas oficiais dependem deles (vigencia pela data de abertura,
+# faixa de reembolso pelo valor, prazo de garantia pela categoria, teto e prazos pelo plano do cliente).
+_CAMPOS_CONTEXTO = ("data_abertura", "valor_pago", "categoria_produto", "tipo_cliente",
+                    "pedido_status", "data_compra", "orientacao_operador")
 
 
 def project_for_agent(ticket: Ticket, area: Area) -> dict[str, Any]:

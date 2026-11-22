@@ -1,0 +1,168 @@
+{
+  "provedor": "anthropic",
+  "embedding": "voyage-code-4",
+  "trechos": 365,
+  "documentos_curados": 28,
+  "curadoria_e_vigencia": {
+    "acertos": {
+      "@1": 41,
+      "@3": 54,
+      "@5": 56,
+      "@8": 58
+    },
+    "total": 62,
+    "fora_do_top5": [
+      {
+        "id": "q02",
+        "pergunta": "denunciei que meu produto parece imitação, em quanto tempo me respondem?",
+        "resposta": "5 dias úteis",
+        "top3": [
+          "pol-aut-02#3-2-consequencias-para-o-vendedor",
+          "pol-aut-02#2-1-procedimento-de-registro",
+          "pol-aut-02#perguntas-frequentes-3"
+        ]
+      },
+      {
+        "id": "q11",
+        "pergunta": "devolvi o produto, o dinheiro volta para onde?",
+        "resposta": "mesmo meio de pagamento",
+        "top3": [
+          "pol-ent-02#4-3-frete-em-casos-de-entrega-nao-reconhecida",
+          "pol-ent-02#4-2-forma-e-momento-do-reembolso",
+          "pol-dev-03#5-4-reafirmacao-do-cancelamento-da-cobranca"
+        ]
+      },
+      {
+        "id": "q34",
+        "pergunta": "quem assina o plano tem atendimento mais rápido?",
+        "resposta": "1 dia útil",
+        "top3": [
+          "pol-dev-03#3-2-teto-de-ressarcimento-para-o-plano-padrao",
+          "pol-dev-03#3-3-teto-para-assinantes-do-clube-q",
+          "pol-dev-03#perguntas-frequentes-5"
+        ]
+      },
+      {
+        "id": "q44",
+        "pergunta": "anunciar conta de streaming revendida pode?",
+        "resposta": "assinaturas digitais",
+        "top3": [
+          "pol-pro-05#secao-4-excecoes-e-casos-especiais",
+          "pol-aut-02#3-2-consequencias-para-o-vendedor",
+          "pol-pro-05#secao-5-sancoes"
+        ]
+      },
+      {
+        "id": "q62",
+        "pergunta": "me arrependi de um batom que já abri, posso devolver?",
+        "resposta": "lacre rompido",
+        "top3": [
+          "pol-dev-03#1-5-produtos-nao-elegiveis",
+          "pol-dev-03#perguntas-frequentes-1",
+          "pol-dev-03#perguntas-frequentes-6"
+        ]
+      },
+      {
+        "id": "q64",
+        "pergunta": "cancelei o Clube Q+, meu teto de reembolso muda na hora?",
+        "resposta": "fim do ciclo vigente",
+        "top3": [
+          "pol-clu-01#2-1-teto-de-reembolso",
+          "pol-clu-01#2-4-casos-especiais-de-reembolso",
+          "pol-dev-03#3-3-teto-para-assinantes-do-clube-q"
+        ]
+      }
+    ]
+  },
+  "curadoria_sem_vigencia": {
+    "acertos": {
+      "@1": 39,
+      "@3": 48,
+      "@5": 54,
+      "@8": 55
+    },
+    "total": 62,
+    "fora_do_top5": [
+      {
+        "id": "q02",
+        "pergunta": "denunciei que meu produto parece imitação, em quanto tempo me respondem?",
+        "resposta": "5 dias úteis",
+        "top3": [
+          "pol-aut-02#3-2-consequencias-para-o-vendedor",
+          "pol-aut-02#2-1-procedimento-de-registro",
+          "pol-aut-02#perguntas-frequentes-1"
+        ]
+      },
+      {
+        "id": "q07",
+        "pergunta": "comprei por impulso e mudei de ideia, qual é o prazo para devolver?",
+        "resposta": "7 dias corridos",
+        "top3": [
+          "rev-dev-v2#2-3-prazos-para-solicitacao",
+          "pol-dev-03#2-3-prazos-para-solicitacao",
+          "rev-dev-v1#2-3-prazos-para-solicitacao"
+        ]
+      },
+      {
+        "id": "q11",
+        "pergunta": "devolvi o produto, o dinheiro volta para onde?",
+        "resposta": "mesmo meio de pagamento",
+        "top3": [
+          "pol-ent-02#4-3-frete-em-casos-de-entrega-nao-reconhecida",
+          "rev-dev-v1#perguntas-frequentes-5",
+          "rev-dev-v1#5-4-reafirmacao-do-cancelamento-da-cobranca"
+        ]
+      },
+      {
+        "id": "q34",
+        "pergunta": "quem assina o plano tem atendimento mais rápido?",
+        "resposta": "1 dia útil",
+        "top3": [
+          "rev-dev-v2#3-2-teto-de-ressarcimento-para-o-plano-padrao",
+          "rev-dev-v1#3-3-teto-para-assinantes-do-clube-q",
+          "pol-dev-03#3-3-teto-para-assinantes-do-clube-q"
+        ]
+      },
+      {
+        "id": "q40",
+        "pergunta": "produto de R$ 350 veio com defeito, como fica o meu reembolso?",
+        "resposta": "10 dias úteis",
+        "top3": [
+          "pol-dev-03#3-4-documentacao-exigida-para-compras-acima-de-r",
+          "rev-dev-v2#3-4-documentacao-exigida-para-compras-acima-de-r",
+          "rev-dev-v2#2-1-direito-a-troca-ou-ao-reembolso"
+        ]
+      },
+      {
+        "id": "q44",
+        "pergunta": "anunciar conta de streaming revendida pode?",
+        "resposta": "assinaturas digitais",
+        "top3": [
+          "pol-pro-05#secao-4-excecoes-e-casos-especiais",
+          "pol-aut-02#3-2-consequencias-para-o-vendedor",
+          "pol-pro-05#secao-5-sancoes"
+        ]
+      },
+      {
+        "id": "q62",
+        "pergunta": "me arrependi de um batom que já abri, posso devolver?",
+        "resposta": "lacre rompido",
+        "top3": [
+          "rev-dev-v1#1-5-produtos-nao-elegiveis",
+          "rev-dev-v2#1-5-produtos-nao-elegiveis",
+          "pol-dev-03#1-5-produtos-nao-elegiveis"
+        ]
+      },
+      {
+        "id": "q64",
+        "pergunta": "cancelei o Clube Q+, meu teto de reembolso muda na hora?",
+        "resposta": "fim do ciclo vigente",
+        "top3": [
+          "rev-dev-v1#3-3-teto-para-assinantes-do-clube-q",
+          "pol-clu-01#2-1-teto-de-reembolso",
+          "rev-dev-v2#3-3-teto-para-assinantes-do-clube-q"
+        ]
+      }
+    ]
+  }
+}

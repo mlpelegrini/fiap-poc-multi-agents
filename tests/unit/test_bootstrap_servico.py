@@ -4,7 +4,7 @@ from src.bootstrap import Config, montar_servico, semear
 from src.domain.atendimento import Autor, StatusAtendimento as SA
 from src.ports.llm import LLMResponse
 from tests.fakes.embedding import HashEmbedding
-from tests.fakes.llm import ScriptedLLM, tool_call
+from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
 from tests.unit.test_seed_gravacao import CSV
 
 
@@ -22,8 +22,7 @@ def roteiro():
         r(tool_call("defeito", confianca=0.9, justificativa="j")),
         r(tool_call("emitir_parecer", conclusao="Faltam dados.", status_sugerido="AGUARDANDO_CLIENTE", fontes_citadas=[],
                     acoes_cliente=["Envie uma foto do defeito"], dados_faltantes=[])),
-        r(tool_call("responder_cliente", mensagem="Precisamos de uma foto.", proximos_passos=["Envie uma foto do defeito"],
-                    avisos=["a", "b", "c", "d", "e", "f"])),
+        responde_cliente(mensagem="Precisamos de uma foto.", proximos_passos=["Envie uma foto do defeito"]),
         r(tool_call("entregar_resposta", abertura="Entendi.", fecho="Aguardo a foto.")))
 
 

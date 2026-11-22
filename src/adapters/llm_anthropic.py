@@ -28,7 +28,8 @@ def _fechar(schema: Any) -> Any:
 class AnthropicLLM:
     """LLMPort sobre Anthropic Messages com tool use real (tool_choice=auto)."""
 
-    def __init__(self, client: Any = None, model: str | None = None, max_tokens: int = 1024,
+    # 1024 cortava a 3a tool paralela do classificador no meio (R00062); a resposta cortada agora e erro explicito
+    def __init__(self, client: Any = None, model: str | None = None, max_tokens: int = 4096,
                  api_key: str | None = None):
         self._model = model or os.getenv("LLM_MODEL")
         if not self._model:
@@ -64,6 +65,8 @@ class AnthropicLLM:
             resp = self._client.messages.create(**kwargs)
         except Exception as e:  # noqa: BLE001 - qualquer falha do SDK vira erro explicito
             raise LLMError(f"falha na chamada ao Anthropic: {e}") from e
+        if getattr(resp, "stop_reason", None) == "max_tokens":   # tool_use pode ter chegado pela metade
+            raise LLMError(f"resposta do Anthropic cortada pelo limite de tokens ({self._max_tokens})")
         textos = [b.text for b in resp.content if b.type == "text"]
         calls = [ToolCall(id=b.id, name=b.name, arguments=dict(b.input))
                  for b in resp.content if b.type == "tool_use"]

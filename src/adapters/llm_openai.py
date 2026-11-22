@@ -87,6 +87,8 @@ class OpenAILLM:
             resp = self._criar(kwargs)
         except Exception as e:  # noqa: BLE001 - qualquer falha do SDK vira erro explicito
             raise LLMError(f"falha na chamada ao OpenAI: {e}") from e
+        if getattr(resp.choices[0], "finish_reason", None) == "length":   # resposta cortada no meio
+            raise LLMError("resposta do OpenAI cortada pelo limite de tokens")
         msg = resp.choices[0].message
         calls = []
         for tc in msg.tool_calls or []:

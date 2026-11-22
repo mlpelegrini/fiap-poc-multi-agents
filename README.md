@@ -1,18 +1,20 @@
 # Atendimento de chamados de e-commerce — multiagentes com RAG
 
 Sistema em Python que recebe o texto de um chamado de e-commerce, **deixa um LLM escolher a rota por
-function calling real**, consulta uma base de chamados anteriores (RAG híbrido) em subagentes por área e
-devolve ao cliente uma resposta clara com **um** destes desfechos: solução, instruções do que enviar/fazer,
-ou razão da impossibilidade com o próximo passo. Cada passo fica num trace JSONL auditável.
+function calling real** e aciona subagentes por área. Cada subagente consulta dois RAGs híbridos: os **casos
+anteriores** da área (`data/chamados-200.csv`) e as **políticas oficiais** da Quantum Commerce vigentes na data
+do chamado (`data/central-documentos/`, a base de *Knowledge Management and Prompt Engineering*). O cliente recebe
+uma resposta clara com **um** destes desfechos: solução, instruções do que enviar ou fazer, ou razão da
+impossibilidade com o próximo passo. Cada passo fica num trace auditável.
 
 > **Duas camadas.** A **fase 1** é o núcleo (classificador → subagentes com RAG → compositor, com trace).
 > A **fase 2** é o serviço web da empresa fictícia **Quantum Commerce** (`/help` para o cliente, `/operador` para
 > o atendente humano) construído sobre esse núcleo; veja [Fase 2](#fase-2--quantum-commerce-help-e-operador).
 >
-> **Estado de validação:** a suíte sem chave passa (763 testes). A integração com LLM e embeddings **reais**
-> (Anthropic + Voyage) foi executada: 121 passam e **1 falha** por vazamento de trecho cru no compositor
-> (pendência conhecida da fase 1); o caminho OpenAI não foi exercitado. Detalhes e limitações em
-> [`RELATORIO.md`](RELATORIO.md).
+> **Estado de validação (2026-11-22):** suíte sem chave com 922 testes passando. Com LLM e embeddings reais, nos
+> **dois** provedores (Anthropic + Voyage e OpenAI): integração 26 passam e 1 pulado (caso ambíguo, comportamento
+> válido); avaliação de 37 casos com 37/37 (Anthropic) e 36/37 (OpenAI, causa corrigida e caso repetido 3 vezes
+> com sucesso). Detalhes, decisões e limitações em [`RELATORIO.md`](RELATORIO.md).
 
 ## Fluxo
 
@@ -20,9 +22,13 @@ ou razão da impossibilidade com o próximo passo. Cada passo fica num trace JSO
 chamado ─▶ Classificador (LLM chama 1..n das 5 tools = áreas, ou nenhuma) ─▶ RoutingDecision
               │ artigo_proibido · devolucao_ressarcimento · divergente · defeito · entrega
               ▼
-        Subagente por área (prompt próprio) ─ RAG híbrido (BM25 + embeddings) ─▶ Parecer com fontes citadas
+        Verificação da rota na base (categoria informada, caso mais parecido) ─▶ lacuna se divergir
               ▼
-        Status calculado pelo domínio (pior caso vence) ─▶ Compositor ─▶ Resposta ao usuário + trace JSONL
+        Subagente por área (prompt próprio)
+          ├─ RAG de casos da área (BM25 + embeddings)
+          └─ RAG de políticas oficiais da área, vigentes na data de abertura do chamado
+              ▼                                   ─▶ Parecer: status, trechos aplicados e como se aplicam, lacunas
+        Status calculado pelo domínio (pior caso vence) ─▶ Compositor ─▶ Resposta ao usuário + trace
 ```
 
 Status possíveis: `RESOLVIDO`, `AGUARDANDO_CLIENTE`, `IMPOSSIVEL`, `ESCALADO_HUMANO`, `ERRO`
@@ -60,6 +66,7 @@ Edite o `.env` (nunca versione chaves — ele já está no `.gitignore`):
 | `LLM_PROVIDER` | não | Escolha explícita; dispensa a pergunta |
 | `LLM_MODEL`, `EMBEDDING_MODEL` | não | Legado: valem para o provedor escolhido; os específicos prevalecem |
 | `RETRIEVAL_K` | não | Casos recuperados por consulta (padrão 5) |
+| `RECUPERACAO_MINIMA` | não | Limiar de recuperação fraca (padrão 0,55, calibrado com embeddings reais) |
 | `DATA_PATH` / `TRACE_DIR` | não | Padrões `data/chamados-200.csv` e `traces/` |
 
 Faltando algo, o programa falha **antes** de qualquer chamada, listando tudo o que falta (sem exibir chaves).
@@ -193,8 +200,7 @@ quem grava primeiro (controle otimista de versão); a outra pessoa recebe um avi
 
 Login do cliente é só uma escolha (demonstração); um operador por vez na prática (credencial única); o limitador
 de login fica em memória; a fila lê o trace por atendimento (não escala a milhares); sem transação entre os
-repositórios (uma queda no meio de uma ação do operador pode deixar mensagem, proposta ou trace incompletos); o
-caminho OpenAI não foi exercitado na fase 2.
+repositórios (uma queda no meio de uma ação do operador pode deixar mensagem, proposta ou trace incompletos).
 
 ## Como ver o trace (fase 1, CLI)
 
@@ -229,15 +235,16 @@ Para a integração e os contratos reais, exporte as variáveis (ou preencha o `
 terminal), com as chaves e os modelos do provedor. Com as duas chaves, defina também `LLM_PROVIDER`.
 Os testes reais leem só o ambiente do processo (não o `.env`).
 Os testes de integração só checam critérios **estruturais** (status coerente, sem vazamento, trace
-completo). Última execução real (Anthropic + Voyage): 121 passam, 1 falha, 6 pulados (OpenAI, sem chave).
+completo). Última execução real (2026-11-22): `tests/integration` com 26 passam e 1 pulado, tanto com Anthropic +
+Voyage quanto com OpenAI.
 
 | Camada | Testes | Sem chave |
 |---|---|---|
-| `tests/unit` | 672 | todos passam |
+| `tests/unit` | 832 | todos passam |
 | `tests/contract` | 101 | passam, exceto os que exigem embeddings/LLM reais (pulados com aviso) |
 | `tests/integration` | 27 | pulados com aviso (exigem chave) |
 
-Total sem chave: **763 passam, 37 pulados**. Os testes da fase 1 seguem passando; a única alteração foi na asserção de chamadas paralelas de `test_llm_adapters.py`, junto da correção aprovada dos adaptadores.
+`pytest tests/unit tests/contract` sem chave: **922 passam, 10 pulados**.
 
 ## Avaliação ponta a ponta
 
@@ -255,6 +262,16 @@ python -m src avaliar                         # roda tudo; grava avaliacao/resul
 
 Código de saída `4` quando algum caso reprova. Cada caso gera seu trace em `traces/`.
 
+### Recuperação das políticas (62 perguntas de KM&PE)
+
+```powershell
+python -m avaliacao.politicas.medir_recuperacao   # grava avaliacao/politicas/resultados/recuperacao_<provedor>.json
+```
+
+Mede, como na disciplina de KM&PE, em quantas das 62 perguntas de referência
+(`avaliacao/politicas/perguntas-referencia.csv`) algum trecho recuperado contém a resposta anotada, com e sem o
+filtro de vigência. Última medição, top 5: 56/62 (Voyage) e 54/62 (OpenAI).
+
 ## Estrutura
 
 ```
@@ -270,7 +287,10 @@ src/
                  fase 2: SQLite (repositórios, trace, eventos de UI), SSE, web (FastAPI) em adapters/web/
   bootstrap.py   única raiz de composição (config + injeção de dependências)
 tests/           unit/ contract/ integration/ fakes/   (fakes de LLM etc. existem SÓ aqui)
-data/chamados-200.csv   base de conhecimento (inalterada; SHA-256 conferido em tests/csv.sha256)
+data/chamados-200.csv   base de casos (inalterada; SHA-256 conferido em tests/csv.sha256)
+data/central-documentos/ central de documentos da Quantum Commerce (base de KM&PE, 44 docs + manifesto, inalterada)
+data/curadoria-central.json  curadoria: públicos aceitos e áreas de cada documento
+avaliacao/              casos da avaliação ponta a ponta, medição das políticas e da calibração
 data/quantum.db         SQLite da fase 2 (NÃO versionado; recriado por `python -m src seed`)
 traces/                 traces gerados em execuções reais
 ```

@@ -1,364 +1,351 @@
-# Relatório — Sistema multiagente com RAG para tickets de e-commerce
+# Relatório: sistema multiagente com RAG para chamados de e-commerce (Quantum Commerce)
 
-## 1. Estado de validação (leia primeiro)
+Este relatório descreve o conceito da arquitetura, os caminhos possíveis, os fallbacks, as decisões (com as
+alternativas consideradas e o motivo de terem sido descartadas), os trade-offs e as limitações. Os números vêm de
+execuções reais, com o modelo de linguagem e os embeddings de verdade, e cada um indica de onde saiu.
 
-Atualizado ao fim da fase 2 (2026-11-03). Provedor exercitado: **Anthropic (`claude-haiku-5-5`) + Voyage
-(`voyage-code-4`)**. O caminho **OpenAI nunca foi exercitado com chave real** (os testes dele ficam pulados).
+## 1. Resumo e estado de validação (2026-11-22)
 
-| O que | Estado |
+O sistema recebe um chamado, deixa um LLM **escolher a rota por function calling** entre as cinco áreas
+(`artigo_proibido`, `devolucao_ressarcimento`, `divergente`, `defeito`, `entrega`), aciona um subagente por área
+escolhida e devolve ao cliente **uma** resposta com status explícito: solução, instruções do que enviar ou fazer,
+ou a razão de não ser possível seguir, com o próximo passo. Cada subagente usa **dois RAGs**:
+
+- **casos anteriores** da base de chamados (`data/chamados-200.csv`), filtrados pela área;
+- **políticas oficiais** da central de documentos da Quantum Commerce (`data/central-documentos/`, a base
+  trabalhada em *Knowledge Management and Prompt Engineering*), curadas e filtradas pela **vigência na data de
+  abertura do chamado**.
+
+| Verificação | Resultado |
 |---|---|
-| Suíte sem chave (unit 672 + contract 101 + integration 27) | **763 passam, 37 pulados com aviso** |
-| Fases 1 e 2 com LLM e embeddings reais (`tests/integration` + `tests/contract`) | **121 passam, 1 falha, 6 pulados** (OpenAI). A falha: `test_chamados_reais_leave_one_out[90]` (R00085), o compositor copiou um trecho cru de caso anterior e a verificação de vazamento reprovou. É a pendência "vazamentos do compositor" abaixo; **não foi corrigida** |
-| Regra hexagonal (`lint-imports`, 2 contratos) + `tests/unit/test_architecture.py` | **Passam** |
-| `data/chamados-200.csv` | **Inalterado** (SHA-256 conferido em `tests/csv.sha256`) |
-| Avaliação ponta a ponta da fase 1 (`avaliacao/resultados/avaliacao.md`, 37 casos) | Executada com LLM real: rota correta 12/12 nas classes com tool, **7 casos reprovados, todos por status `ERRO`** (validação estrita ou vazamento detectado), 13 `ESCALADO_HUMANO`, 15 `AGUARDANDO_CLIENTE`, 2 `IMPOSSIVEL` |
-| Verificação final da fase 2 no navegador real | Seção 9.8 |
-| Calibração do limiar de recuperação fraca | **Pendente** (0,35 provisório) |
+| Suíte sem chave de API (`tests/unit` 832 + `tests/contract` 101) | 922 passam, 10 pulados com aviso (exigem chave) |
+| Testes de integração com LLM e embeddings reais (`tests/integration`, 27) | Anthropic: 26 passam, 1 pulado. OpenAI: 26 passam, 1 pulado. O pulado é um caso ambíguo em que o modelo pediu esclarecimento, comportamento válido |
+| Avaliação de ponta a ponta, 37 casos (21 chamados reais + 16 adversariais) | Anthropic: **37/37**. OpenAI: 36/37; o caso que falhou (AV-04) teve a causa corrigida e passou nas 3 repetições seguintes |
+| Rota correta nos chamados reais de classe com área própria | 12/12 nos dois provedores |
+| Recuperação de políticas com as 62 perguntas de referência de KM&PE (resposta no top 5) | Voyage: 56/62. OpenAI: 54/62 |
+| Regra hexagonal (`lint-imports`, 2 contratos) | Mantida |
+| `data/chamados-200.csv` e `data/central-documentos/` | Inalterados (cópias idênticas às do material de KM&PE) |
 
-O que continua **não demonstrado**: qualidade das respostas em escala (a avaliação mede critérios estruturais,
-não acerto de conteúdo), resistência a injeção com modelos reais além dos casos adversariais da avaliação e o
-caminho OpenAI.
+Provedores exercitados: **Anthropic** (`claude-haiku-5-5`, embeddings Voyage `voyage-code-4`) e **OpenAI**
+(`gpt-5.6-luna`, embeddings `text-embedding-3-small`). **Nenhuma chave de API acompanha a entrega**: quem for
+executar usa a própria (a OpenAI sozinha basta; ver README).
 
-## 2. Achados sobre a base e o material de apoio
+## 2. Base de conhecimento
 
-- `data/chamados-200.csv`: 200 chamados, separador `;`, UTF-8, sem campos vazios, sem duplicatas.
-  Colunas de produto, vendedor, cliente, datas, texto livre (126–1064 caracteres, média 321),
-  `categoria_informada_cliente`, `tags_sistema` e `classe`.
-- `classe` tem **7 valores** (30 cada de artigo_proibido, falsificado, devolucao_ressarcimento, entrega,
-  fraude_vendedor, divergente_defeito; 20 de outros), mas o fluxo exige **5 tools**. `divergente_defeito`
-  cobre duas tools; **falsificado, fraude_vendedor e outros (80 de 200 = 40%) não têm tool**.
-- `categoria_informada_cliente` difere de `classe` em **67 de 200 (33%)**: sinal ruidoso, usado como fonte de
-  conflito "ticket × base".
-- **A base não tem coluna de resolução nem política.** Não existem "resoluções de chamados passados" para
-  usar como evidência. O RAG recupera casos anteriores (o que clientes relataram e a classe em que caíram),
-  que mostram *padrões*, não decisões da empresa.
-- `Aula_07/` (o prompt a chama de `Aula_7/`) é um planejador de workshops (LangGraph, memória SQLite,
-  MCP/A2A, HITL). Li o `README.md`, o `lesson.py` e as quatro regras `dados/regras/D1–D4.md` (locação de
-  espaço, alimentação, materiais e instrutor); examinei a estrutura do `workflow.py` e busquei por termos de
-  e-commerce nos demais arquivos (`memory.py`, `integrations.py`, `app.py`, front-end) sem encontrar nada.
-  **Nada ali se aplica ao domínio de chamados**: as regras D1–D4 não foram indexadas. A aula serviu de
-  referência de padrões (RAG pequeno, tratar documento como dado, pausa humana).
+### 2.1 Chamados (`data/chamados-200.csv`)
+
+- 200 chamados, `;`, UTF-8, sem vazios nem duplicatas; texto livre de 126 a 1064 caracteres.
+- `classe` tem 7 valores, mas o fluxo tem **5 áreas**: `divergente_defeito` cobre duas áreas, e **falsificado,
+  fraude_vendedor e outros (80 de 200, 40%) não têm área própria**.
+- `categoria_informada_cliente` difere da `classe` em 67 de 200 (33%): é um sinal ruidoso.
+- **A base não traz a resolução dos chamados.** Os casos anteriores mostram padrões (o que clientes relataram e
+  em que classe o caso foi registrado), não decisões da empresa. Por isso o critério de decisão vem das políticas.
+
+### 2.2 Central de documentos (`data/central-documentos/`)
+
+44 documentos em Markdown e um manifesto com `publico` (cliente, vendedor, institucional, editorial, revogada),
+`estrutura` e `vigencia` (início/fim). A central foi feita para testar exatamente os problemas que a disciplina de
+KM&PE pedia para resolver: versões antigas de políticas, regras do vendedor misturadas com as do cliente, regra
+inventada e resposta sem informação suficiente. Exemplos de armadilhas presentes:
+
+- a **POL DEV 03 versão 3** vale a partir de 01/07/2026; antes disso vale a **versão 2**, marcada como "revogada"
+  no manifesto. O teto de reembolso do plano padrão era R$ 2.000,00 e passou a R$ 4.000,00 (COM 2026 014);
+- comunicados temporários, como o recesso da transportadora (COM 2026 016, só de 15 a 31/07/2026);
+- documentos para o **vendedor** (repasse, penalidades, frete) com prazos que não valem para o cliente.
+
+Os documentos foram copiados **sem alteração**. A curadoria fica num arquivo à parte
+(`data/curadoria-central.json`, seção 5.3).
 
 ## 3. Conceito da arquitetura
 
-Arquitetura hexagonal (ports & adapters): o núcleo decide sem saber qual LLM, vector store ou interface existe.
+### 3.1 Visão geral
+
+Arquitetura hexagonal (ports & adapters): o núcleo decide sem saber qual LLM, banco vetorial ou interface existe.
+As dependências apontam para dentro, o que é verificado por `lint-imports` e por `tests/unit/test_architecture.py`.
 
 ```
-                      ┌───────────────────────── adapters/ (entrada) ─────────────┐
-                      │ CLI (Typer + Rich)                                         │
-                      └──────────────┬─────────────────────────────────────────────┘
-                                     │ TicketHandlerPort
-┌────────────────────────────────────▼─────────────────────────────────────────────────┐
-│ application/   ProcessTicket ─ Classifier ─ AreaAgent×5 ─ Composer                   │
-│        usa só ports + domain          │ LLMPort · RetrieverPort · TracePort          │
-├──────────────────────────────────────────────────────────────────────────────────────┤
-│ domain/  Ticket · Area · RoutingDecision · Evidence · Gap · Parecer · TicketStatus   │
-│          TicketState (proposed_status, finalize) · RespostaUsuario · coerência       │
-└──────────────────────────────────────────────────────────────────────────────────────┘
-        ▲ implementados por adapters/ (saída): OpenAILLM · AnthropicLLM · ChromaHybridRetriever
-          OpenAIEmbedding/VoyageEmbedding · CsvKnowledgeSource · JsonlTrace          bootstrap.py = único wiring
+ entrada:  CLI (Typer + Rich) · web local · serviço Quantum Commerce (/help e /operador, fase 2)
+                                   │ TicketHandlerPort
+ application/   ProcessTicket ─ Classifier ─ AreaAgent ×5 ─ Composer        (fase 2: AgenteAtendimento, HITL)
+                usa só portas:  LLMPort · RetrieverPort · PoliticaPort · TracePort · EmbeddingPort
+ domain/        Ticket · Area · RoutingDecision · Evidence · Gap · Parecer · TicketStatus · TicketState
+                RegraPolitica/DocumentoCentral (vigência) · coerência · fundamentação de prazos · vazamento
+ saída:         OpenAILLM · AnthropicLLM · ChromaHybridRetriever · PoliticaCentral · embeddings OpenAI/Voyage
+                CsvKnowledgeSource · JsonlTrace / SQLite                        bootstrap.py = única montagem
 ```
 
-Dependências apontam para dentro; é verificado por teste (`tests/unit/test_architecture.py`) **e** por
-`lint-imports`. O function calling real acontece em `adapters/llm_*.py`; o `tool_use` devolvido vira
-`RoutingDecision` no domínio, e o trace registra o `tool_use` original.
-
-### Caminhos possíveis
+### 3.2 Fluxo de um chamado
 
 ```mermaid
 flowchart TD
-    A[Chamado] --> B{Classificador LLM<br/>function calling}
-    B -- falha / tool inválida --> E1[ERRO: registrado + explicado]
-    B -- nenhuma tool --> S[Sem rota: o modelo pede esclarecimento]
-    S --> S1[Compositor escolhe entre<br/>AGUARDANDO_CLIENTE · IMPOSSIVEL · ESCALADO_HUMANO]
-    B -- 1..n tools --> C[Subagente por área + RAG]
-    C -- falha RAG/LLM/saída inválida/parecer incoerente --> P[Parecer ERRO com Gap erro]
-    C --> D[Parecer: status + fontes citadas + lacunas]
-    D --> F[Status = pior caso entre áreas<br/>escalada pedida → ESCALADO_HUMANO<br/>baixa confiança → nunca RESOLVIDO]
-    P --> F
-    F --> G[Compositor]
-    G -- inválido / vazamento / falha --> E2[Mensagem estática honesta + status ERRO]
-    G --> H[Resposta: SOLUÇÃO · INSTRUÇÕES · IMPOSSIBILIDADE]
-    S1 --> H
-    E1 --> G
+    A[Chamado] --> B{Classificador<br/>LLM com 5 tools}
+    B -- nenhuma tool --> S[Sem rota: o modelo diz o que falta ou por que foge do escopo]
+    B -- 1..n tools --> V[Verificação da rota na base:<br/>categoria informada e caso mais parecido]
+    V --> C[Subagente por área]
+    C --> C1[RAG de casos da área]
+    C --> C2[RAG de políticas da área<br/>vigentes na data de abertura]
+    C1 & C2 --> D[Parecer: status sugerido, trechos aplicados<br/>com como_se_aplica, casos citados, lacunas]
+    D --> F[Status calculado pelo domínio<br/>pior caso entre áreas; lacuna bloqueante impede RESOLVIDO]
+    F --> G[Compositor: mensagem, próximos passos,<br/>um aviso por tipo de lacuna real]
+    S --> G
+    G --> H[Resposta ao cliente + trace de cada etapa]
 ```
 
-| Caminho | Status final | Desfecho ao usuário |
+### 3.3 Que informação vai para onde
+
+Nem toda informação vai a todo lugar. Cada agente recebe uma projeção do chamado, montada no domínio:
+
+| Quem | Recebe | Não recebe |
 |---|---|---|
-| Parecer fundamentado, sem lacuna bloqueante | `RESOLVIDO` | (a) solução |
-| Faltam dados/documentos do cliente | `AGUARDANDO_CLIENTE` | (b) instruções do que enviar/fazer |
-| Não é possível seguir | `IMPOSSIVEL` | (c) razão + próximo passo |
-| Modelo pediu escalada ou caso exige humano | `ESCALADO_HUMANO` | (c) |
-| Classificação com baixa confiança | no máximo `AGUARDANDO_CLIENTE` | (b), com aviso da incerteza |
-| Sem rota | `AGUARDANDO_CLIENTE` / `IMPOSSIVEL` / `ESCALADO_HUMANO` | (b) ou (c) |
-| Qualquer falha técnica | `ERRO` | (c) |
+| Classificador | texto e produto | categoria informada pelo cliente (evita ancoragem), dados do cliente |
+| Subagente | campos da área + data de abertura, valor pago, categoria do produto e plano do cliente (é o que escolhe a regra oficial), casos da área e trechos de política vigentes | casos de outras áreas, documentos de vendedor, versões fora da vigência, rótulo `classe` |
+| Compositor | conclusões, ações pedidas, lacunas, status decidido | texto cru dos casos, ids de fontes |
+| Cliente | mensagem, próximos passos, avisos sobre lacunas | ids internos, trechos de outros casos, nomes de arquivos, notas de similaridade, termos técnicos |
+| Trace (auditoria interna) | tudo: tool_use original, trechos com score, trechos de política, versão aplicada, lacunas, tentativas recusadas | chaves de API |
 
-Multiárea: um subagente por área acionada; o **pior** status vence (precedência
-`ERRO > ESCALADO_HUMANO > IMPOSSIVEL > AGUARDANDO_CLIENTE > RESOLVIDO`).
+## 4. Caminhos possíveis e fallbacks
 
-### Fallbacks (nada é suprimido em silêncio)
+### 4.1 Caminhos e desfechos
+
+| Caminho | Status final | O que o cliente recebe |
+|---|---|---|
+| Parecer fundamentado em trecho de política, sem lacuna bloqueante | `RESOLVIDO` | a solução |
+| Falta dado ou documento do cliente (ex.: data de recebimento, fotos) | `AGUARDANDO_CLIENTE` | o que enviar ou fazer |
+| Não é possível seguir (fora do escopo, item vedado) | `IMPOSSIVEL` | a razão e o próximo passo |
+| O caso exige pessoa (fraude, falsificação, conflito de dados) | `ESCALADO_HUMANO` | a razão e o que acontece agora |
+| Classificação com baixa confiança ou rota que diverge da base | no máximo `AGUARDANDO_CLIENTE` | a pergunta para esclarecer e o aviso da incerteza |
+| Sem rota | `AGUARDANDO_CLIENTE`, `IMPOSSIVEL` ou `ESCALADO_HUMANO` (o compositor escolhe entre esses) | esclarecimento ou encaminhamento |
+| Falha técnica que persiste | `ERRO` | aviso honesto da falha e o próximo passo |
+
+Em caso multiárea, roda um subagente por área e o **pior** status vence
+(`ERRO > ESCALADO_HUMANO > IMPOSSIVEL > AGUARDANDO_CLIENTE > RESOLVIDO`).
+
+### 4.2 Fallbacks (nada é suprimido em silêncio)
 
 | Situação | O que acontece |
 |---|---|
-| Classificador devolve tool inexistente/argumento inválido/área repetida/nada | `ClassificationError` → `ERRO`; o trace guarda o `tool_use` original que causou a falha |
-| Nenhuma tool chamada | Tratado como esclarecimento/escalada, com o texto do próprio modelo; **nunca rota padrão** |
-| RAG indisponível, LLM falha, saída fora do contrato, fonte citada inexistente | Parecer `ERRO` com `Gap(erro)` descrevendo a causa; as lacunas já detectadas são preservadas |
-| Parecer incoerente (RESOLVIDO com lacuna bloqueante; AGUARDANDO_CLIENTE sem ação) | Vira `ERRO` com a incoerência registrada; **não é "corrigido" em silêncio** |
-| Recuperação ausente/fraca, conflito ticket × base ou entre trechos | Lacuna detectada **pelo código** (não pelo LLM), entregue ao modelo e exposta ao usuário |
-| Compositor inválido (sem aviso por tipo de lacuna, vazamento de id/trecho/jargão, status alterado) | `ComposerError` → `ERRO` |
-| Compositor falha | Única mensagem estática do sistema: diz que houve falha e qual o próximo passo; não afirma nada sobre o chamado |
-| Trace não pode ser gravado | `TraceError` propaga (auditoria é requisito) |
+| Saída fora do contrato (classificador, subagente ou compositor) | **Uma** nova tentativa com o motivo da recusa. Se falhar de novo, `ERRO` explícito, com as duas tentativas no trace |
+| Falha de infraestrutura (rede, API, resposta cortada pelo limite de tokens) | Sem nova tentativa: `ERRO` explícito com a causa |
+| Classificador não chama nenhuma tool | Tratado como pedido de esclarecimento ou escalada, com o texto do próprio modelo. **Nunca há rota padrão** |
+| Rota diverge da base (categoria informada fora da rota ou caso mais parecido em outra área) | Lacuna `conflitante` no roteamento: impede RESOLVIDO e é dita ao cliente |
+| Recuperação fraca (caso mais parecido com similaridade abaixo do limiar) | Lacuna `recuperacao_fraca`, detectada pelo código (não pelo LLM) |
+| Parecer incoerente (RESOLVIDO sem trecho aplicado, AGUARDANDO_CLIENTE sem ação, prazo ou valor sem fonte) | Nova tentativa com o motivo; se persistir, `ERRO` com a incoerência registrada |
+| Trecho citado que não foi entregue ao subagente | Saída inválida (nova tentativa). O modelo não pode citar regra que não recebeu |
+| Nenhuma regra da política se aplica | Lacuna `incompleto` ("sem regra aplicada"), dita ao cliente; RESOLVIDO fica impossível |
+| Aviso sobre lacuna que não existe, ou lacuna sem aviso | Saída inválida do compositor (nova tentativa) |
+| Vazamento (id interno, trecho copiado de outro caso, jargão) | Saída inválida do compositor (nova tentativa) |
+| Trace não pode ser gravado | Erro propagado: auditoria é requisito |
 
-## 4. Decisões
+## 5. Decisões, alternativas e trade-offs
 
-Para cada decisão: escolhido · por quê · alternativas consideradas e por que foram descartadas.
+Formato: o que foi escolhido, o que está por trás, quais alternativas foram consideradas e por que não foram
+escolhidas. As medições citadas estão na seção 6.
 
-| Decisão | Escolhido | Por quê | Alternativas descartadas |
-|---|---|---|---|
-| **Hexagonal vs pipeline simples** | Hexagonal com 6 portas | Núcleo testável sem rede (366 testes sem chave); troca de provedor sem tocar no domínio (2 adaptadores de LLM); fronteiras verificáveis por lint | *Script/pipeline único*: menos código, mas testes exigiriam mocks acoplados ao SDK e as fronteiras não seriam verificáveis. Custo assumido: mais arquivos e indireção (~1,8 mil linhas em `src/`) |
-| **Framework vs código próprio** | Código próprio sobre os SDKs | O critério exige function calling real e `tool_use` original no trace; o fluxo é linear (classificar → áreas → compor) | *LangChain/LangGraph* (usados na Aula_07): bons para pausas e checkpoints, que aqui não são necessários; escondem o `tool_use`. Custo: dois adaptadores de provedor escritos à mão |
-| **Vector store e recuperação** | Chroma embutido (cosseno) + BM25 (`rank_bm25`), fusão por RRF; `score` reportado = cosseno | Lexical acha nomes de produto e termos exatos; denso acha paráfrases. RRF só ordena (depende de posições), então o limiar usa o cosseno, que é absoluto | *FAISS* (sem filtros/metadados nativos; usamos exclusão de id e filtro por classe); *TF-IDF puro* (Aula_07; sem semântica); *só embeddings* (perde correspondência lexical); bancos externos (infra desnecessária para 200 registros) |
-| **Chunking** | 1 chunk por chamado; conteúdo = produto + categoria + texto; a `classe` fica **fora** do texto indexado | Textos curtos (média 321 caracteres): dividir quebra o contexto sem ganho. Rótulo no texto contaminaria o embedding e vazaria a resposta | *Janelas/sentenças*; *incluir classe no texto* |
-| **Single vs multi-roteamento** | Multi: o modelo pode chamar várias tools; pior caso vence | Chamados reais misturam áreas (ex.: atraso + defeito); forçar uma escolha esconderia a multiplicidade, o que o enunciado proíbe | *Roteamento único*. Custo: mais chamadas ao LLM; um `ERRO` em qualquer área derruba o consolidado; subagentes rodam em sequência (trace determinístico), paralelizar é melhoria futura |
-| **Taxonomia (7 classes × 5 tools)** | Manter só as 5 tools; falsificado/fraude/outros caem em "área mais próxima com baixa confiança", "sem rota" ou escalada | Decisão tomada com o usuário; honesta sobre a lacuna; sem tool artificial | *6ª tool `escalar_humano`* (foge das 5 áreas); *mapear falsificado→divergente* (esconde a lacuna) |
-| **Formato do trace** | JSONL, um arquivo por chamado, um evento por etapa, escrito e descarregado a cada evento | Legível, gravável de forma incremental (falha no meio ainda deixa rastro), fácil de inspecionar e comparar | *Log único* (mistura chamados); *SQLite* (consulta melhor, leitura/diff pior); *OpenTelemetry* (excessivo) |
-| **Status** | `EM_ANALISE` (inicial) + 5 finais; `proposed_status()` é função pura do domínio; `finalize()` só aceita o status proposto | Impede status fixo ou inventado pelo LLM; o compositor só escolhe quando **não há rota**, entre 3 status | *Deixar o compositor decidir sempre* (status vira texto livre do modelo) |
-| **Lacuna "base sem política"** | `Gap(incompleto)` fixo e **não bloqueante** em todo parecer | O plano previa `ausente`, mas isso bloquearia qualquer `RESOLVIDO`. É dita ao usuário | *`ausente`* (nunca haveria RESOLVIDO); *omitir* (esconderia a limitação) |
-| **Validação estrita** | Saída inválida/incoerente → `ERRO` explícito, sem retry nem conserto | Evita contornar em silêncio. **Risco:** com modelo real pode gerar `ERRO` demais; só se mede com chave | *Retry/rebaixar para ESCALADO_HUMANO* (reescreve a decisão do modelo) |
-| **Provedores de LLM** | Dois adaptadores de LLM (OpenAI, Anthropic) e dois de embeddings (OpenAI, Voyage AI, porque a Anthropic não tem API de embeddings). Provedor deduzido pela chave presente; com as duas, o usuário escolhe ao iniciar (ou `LLM_PROVIDER`). Modelos de LLM e de embeddings obrigatórios, sem padrão | Decisão do usuário; evita chutar identificador de modelo | *Um só provedor* |
-| **Prompts** | Em código (`area_prompts.py`), um por área, com bloco "dados úteis" específico | A camada de aplicação não faz I/O de arquivo | *Arquivos `.md`* (plano original) |
-| **Estratégia de testes** | Três camadas; fakes **só** em `tests/`; contrato = mesmo conjunto contra fake e adaptador real; integração pulada com aviso | Fake não diverge do real; nada de fake em produção; suíte roda sem chave | *`unittest.mock` por SDK* (acopla ao SDK); *gravar/reproduzir respostas* (sem chave para gravar); *só ponta a ponta* (custo e fragilidade) |
-| **Opcionais** | Ver abaixo | Só o que agrega à resolução | — |
+### 5.1 Arquitetura e orquestração
 
-### Opcionais
-
-| Opcional | Decisão | Justificativa |
+| Decisão | Escolhido e por quê | Alternativas descartadas |
 |---|---|---|
-| Memória | **Não** | Chamados são independentes e o enunciado exige isolamento; memória só adicionaria risco de vazamento |
-| MCP / A2A | **Não** | Há uma única fonte local (CSV) e um único sistema; nenhum serviço externo a descobrir |
-| Multimodal | **Não** | A base é só texto (nem há referência a imagens) |
-| Human-in-the-loop | **Parcial** | O status `ESCALADO_HUMANO` e o aviso ao cliente existem; **não há interface de aprovação** (sem humano no escopo do trabalho) |
-| Frontend | **CLI rica** (Typer + Rich) e **interface web local** (FastAPI + HTML puro, `python -m src servir`) | Dois adaptadores de entrada sobre a mesma porta, sem tocar no domínio. A web só escuta em localhost, sem autenticação, recusa Host/Origin não locais e nunca insere texto como HTML (tudo via `textContent`). Testada com cliente HTTP de teste e uma requisição real; **não foi aberta em um navegador pelos testes automatizados** |
-| Políticas por área | **Parcial** | Cada subagente tem prompt próprio e orientação do que pedir ao cliente. **Não escrevi políticas de negócio**: seriam inventadas e contaminariam a avaliação |
+| Estrutura | **Hexagonal com portas.** Núcleo testável sem rede (922 testes sem chave), dois provedores de LLM sem tocar no domínio, fronteiras verificadas por lint | *Pipeline em um script*: menos código, mas os testes dependeriam do SDK e as fronteiras não seriam verificáveis. Custo assumido: mais arquivos (cerca de 6,3 mil linhas em `src/`) |
+| Framework | **Código próprio sobre os SDKs.** O enunciado exige function calling real e auditável; o `tool_use` original vai ao trace | *LangChain/LangGraph* (usados na aula 07): escondem o `tool_use` e trazem checkpoints de que o fluxo linear não precisa |
+| Roteamento | **5 tools, uma por área; o modelo pode chamar várias**; o pior status vence | *Roteamento único*: esconderia chamados multiárea. *6ª tool "escalar"*: fugiria das cinco áreas pedidas |
+| Classes sem área (40% da base) | Sem tool artificial: caem em área próxima com aviso, em "sem rota" ou em escalada, e a **verificação de rota** acusa quando o caso mais parecido está em outro assunto | *Mapear falsificado para divergente*: esconderia a lacuna |
+| Status | **Função pura do domínio** (`proposed_status`); o compositor só escolhe quando não há rota, e entre 3 status permitidos | *Compositor decide sempre*: o status viraria texto livre do modelo |
 
-## 5. Segurança e privacidade
+### 5.2 RAG de casos anteriores
 
-- **Injeção:** ticket e trechos do RAG entram em blocos delimitados (`<ticket_data>`, `<casos_anteriores>`,
-  `<contexto_do_atendimento>`); o system prompt os declara dados; o delimitador de conteúdo hostil é
-  neutralizado; as saídas são validadas por schema. **Isto reduz o risco, não o elimina** — não foi medido contra
-  um modelo real.
-- **Mínimo de contexto:** cada agente recebe só uma projeção dos campos de que precisa (ex.: `tipo_cliente`
-  só a área de devolução); o classificador não recebe a categoria informada (evita ancoragem); o compositor
-  não recebe trechos crus nem ids de fonte.
-- **Vazamento na resposta:** validação rejeita ids, nome do arquivo, 6 palavras seguidas copiadas de um caso e
-  jargão interno (RAG, score, ferramenta…). É heurística: não garante ausência total.
-- **Isolamento:** um `TicketState` novo por chamado; nenhuma memória entre chamados.
-- **Segredos:** `.env` ignorado; chaves em `SecretStr`; teste confirma que não vão ao trace.
-- **Nomes de arquivo do trace:** o id do chamado vem do usuário e é saneado (sem `..`, `/`, nomes reservados do Windows).
-- **Privacidade:** o trace guarda texto do chamado, dados do cliente e a resposta, em disco, **sem política de
-  retenção ou anonimização**. Para uso real isso precisaria ser tratado.
+| Decisão | Escolhido e por quê | Alternativas descartadas |
+|---|---|---|
+| Recuperação | **Híbrida:** BM25 + embeddings (Chroma, cosseno), fundidos por RRF. O limiar usa o cosseno, que é absoluto; o RRF só ordena | *Só embeddings*: perde termos exatos. *Só BM25/TF-IDF*: perde paráfrases. *FAISS ou banco externo*: infraestrutura desnecessária para 200 registros |
+| O que é indexado | **Só o relato do cliente.** Com o nome do produto no texto, o vizinho mais próximo acertava a classe em 58% (leave-one-out, Voyage); só com o relato, em 93%. Cada produto aparece em 3 a 5 classes, e o nome agrupava por produto, não por problema | *Produto + categoria + relato* (versão anterior); *incluir a classe no texto* (vazaria o rótulo) |
+| Escopo da busca | **Filtrada pela área do subagente.** Antes, todos os subagentes de um caso multiárea recebiam os mesmos casos (10 de 10); com o filtro, 0 de 11 | *Busca global*: misturava casos de outras áreas no parecer |
+| Limiar de recuperação fraca | **0,55**, calibrado com embeddings reais e configurável (`RECUPERACAO_MINIMA`) | *0,35* (provisório): quase nunca disparava; detectava a área errada em 1,6% (Voyage) e 0,1% (OpenAI) dos casos, contra 22% e 38% com 0,55 |
+| Verificação de rota | O orquestrador consulta a base **depois** do classificador: categoria informada fora da rota ou caso mais parecido em outra área gera lacuna `conflitante` | *Conflito "ticket × base" por classe majoritária* (versão anterior): gerava conflito falso em 32 de 39 pareceres e bloqueava todo RESOLVIDO |
 
-## 6. Verificação realizada
+### 5.3 RAG de políticas (central de documentos de KM&PE)
 
-| Item | Resultado |
-|---|---|
-| Suíte (sem chave) | Ao fim da fase 1: 366 passam, 24 pulados. Hoje (fases 1+2): ver seção 1 |
-| Recuperação em *leave-one-out* na base real, com embedding **de hash de tokens** (não semântico) + BM25 | classe do 1º resultado correta em **83,5%**; classe majoritária entre 5 em **78%** |
-| Piores classes nesse baseline | `outros` 8/20; `divergente_defeito` 18/30 |
-| Scores máximos de consultas da própria base (embedding de hash) | decis entre ≈0,55 e ≈0,76; uma consulta fora de domínio chegou a 0,50 por palavras comuns |
+| Decisão | Escolhido e por quê | Alternativas descartadas |
+|---|---|---|
+| Fonte das regras | **A central oficial**, a mesma base de KM&PE, copiada sem alteração | *Políticas redigidas pelo grupo* (usadas numa versão intermediária): eram regras inventadas, exatamente o defeito que KM&PE combatia, e divergiam das oficiais (garantia por categoria, teto de reembolso, cupom só com aceite expresso). Foram removidas |
+| Curadoria por público | **Entram `cliente` e `revogada`.** Ficam fora vendedor, institucional e editorial (regras de outro público ou sem efeito normativo) | *Indexar tudo*: o subagente receberia prazos do vendedor. *Excluir `revogada`*: perderia a regra válida para chamados antigos (o teto de R$ 2.000,00 até 30/06) |
+| Vigência | **Pela data de abertura do chamado** (hoje, se o chamado não tiver data). Filtro pelo intervalo do manifesto, nunca pelo rótulo "revogada". Ganho medido: 56 contra 54 de 62 perguntas no top 5 (Voyage) e 54 contra 52 (OpenAI) | *Data da compra*: a própria POL DEV 03 (6.1) diz que pedidos anteriores seguem a versão vigente na compra. O enunciado de KM&PE pede "a política vigente na data do chamado"; seguimos o enunciado e registramos a tensão como limitação (13 dos 200 chamados foram comprados antes de 01/07 e abertos depois) |
+| Áreas por documento | **Mapa explícito** no arquivo de curadoria (ex.: POL GAR 01 para defeito, divergente e devolução; manual de atendimento para todas). Documento curado sem área impede a carga | *Busca sem filtro de área*: o subagente de entrega receberia a lista de itens proibidos. *Área inferida pelo texto*: frágil e não auditável |
+| Divisão em trechos | **Uma cláusula (`###`) por trecho**, com o título do documento e da seção como contexto. A abertura de cada seção vira trecho próprio (é onde está, por exemplo, a exceção do lacre rompido), e as perguntas frequentes viram um trecho por pergunta. Tabelas ficam inteiras. Resultado: 365 trechos de 28 documentos, com mediana de 371 caracteres | *Tamanho fixo* (a linha de base de KM&PE): corta tabelas e cláusulas ao meio. *Documento inteiro no prompt*: 10 a 20 mil caracteres por documento, contexto fixo em vez de busca, e regras irrelevantes competindo com as relevantes |
+| Quantidade | **6 trechos por subagente.** Na medição com as 62 perguntas (sem filtro de área), o acerto no top 5 foi de 56 e no top 8 de 58 (Voyage); com o filtro de área o universo é menor | *k = 3*: 54 de 62. *k = 8*: mais texto por chamada para 2 perguntas a mais |
+| Como o subagente usa | Cita em `regras_aplicadas` **só** os trechos que determinam o status ou o que se pede, cada um com `como_se_aplica` (o fato do caso que o aciona). RESOLVIDO exige ao menos um | *Só listar ids*: o modelo citava 3,9 regras por parecer, inclusive as que não aplicava |
+| Dados que escolhem a regra | O chamado passou a levar **data de abertura, valor pago e categoria do produto**. O plano `premium` é tratado como **assinante do Clube Q+**: a POL DEV 03 define o plano padrão como "sem assinatura", e o Clube Q+ é o único programa de assinatura | *Pedir tudo ao cliente*: o sistema já tem esses dados |
+| Prazos e valores | Todo prazo ou valor no parecer precisa estar na política **vigente da área** ou no chamado; senão, nova tentativa e depois `ERRO` | *Só os trechos citados*: estrito demais, pois o modelo menciona o prazo de uma regra ao pedir um dado. *Não checar*: deixaria passar regra inventada |
 
-O baseline mede só a parte lexical e um embedding sintético; **não** representa o sistema com embeddings
-reais. Os limites do teste (0,75 e 0,70) são margens de regressão sobre esse baseline, não metas.
-O próprio registro é sempre excluído da busca (`excluir_ids`), e um teste falha se ele vazar.
+### 5.4 Lacunas, validação e resposta
 
-### Como completar a verificação (itens ainda pendentes: 3 e o caminho OpenAI)
+| Decisão | Escolhido e por quê | Alternativas descartadas |
+|---|---|---|
+| Nova tentativa | **Uma**, com o motivo da recusa, nos três agentes (classificador, subagente, compositor). A segunda falha vira `ERRO`. Antes: 7 de 37 casos terminavam em ERRO; depois, nenhum | *Sem nova tentativa* (versão anterior): ERRO demais por deslizes formais. *Várias*: custo e latência; e corrigir até passar esconderia instabilidade |
+| Avisos ao cliente | **Estruturados por lacuna** (`{lacuna, texto}`): cada aviso declara qual lacuna explica, só tipos que existem no caso, todos explicados. Sem lacunas, a tool nem oferece o campo. O prompt explica cada tipo e só permite falar em "falha" quando houve erro | *Lista livre conferida por contagem* (versão anterior): em 7 de 36 respostas (Anthropic) o cliente lia "houve uma falha no atendimento" sem ter havido falha; depois da mudança, 0 nas três rodadas seguintes |
+| Feedback das tentativas | Diz **tudo** o que é exigido, não só o que faltou: lista todas as lacunas a explicar e nomeia o trecho citado em duplicidade | *Só o item faltante*: a segunda tentativa trocava uma omissão por outra (caso R00042) |
+| Detecção de cópia | Sequência de **10 palavras** seguidas de outro caso conta como vazamento | *6 palavras*: falso positivo com fraseado comum; a maior cópia legítima medida tinha 8 palavras |
+| Limite de tokens | 4096 na Anthropic, e a resposta cortada vira `ERRO` explícito | *1024*: cortava a última tool paralela do classificador no meio; parecia "campo esquecido" e nenhuma nova tentativa resolvia |
 
-1. Preencher `.env` (chaves e modelos do provedor; ver `.env.example`).
-2. `pytest tests/contract tests/integration` — roda os 21 testes hoje pulados.
-3. Calibrar `recuperacao_minima` em `src/domain/policy.py` com embeddings reais (valor atual 0,35 é provisório).
-4. Rodar o conjunto de avaliação com tickets da base (sempre com `--chamado`, que exclui o próprio registro) e
-   casos adversariais (ambíguo, multiárea, dado faltante, dado conflitante, injeção, fora de escopo), e
-   arquivar os traces resultantes em `traces/`.
+### 5.5 Provedores e testes
 
-## 7. Limitações conhecidas
+| Decisão | Escolhido e por quê | Alternativas descartadas |
+|---|---|---|
+| Provedores | Dois adaptadores de LLM (OpenAI, Anthropic) e dois de embeddings (OpenAI, Voyage, porque a Anthropic não tem API de embeddings). O provedor é deduzido pela chave; com as duas, escolhe-se ao iniciar ou por `LLM_PROVIDER` | *Um só provedor*: a entrega dependeria de quem tem qual chave |
+| Testes | Três camadas: unitários com dublês das portas (só em `tests/`), contratos (o mesmo teste contra o dublê e o adaptador real) e integração real, pulada com aviso sem chave. Avaliação de ponta a ponta à parte (`python -m src avaliar`) | *Mocks do SDK*: acoplam ao fornecedor. *Só ponta a ponta*: caro e frágil |
 
-1. **Validação com modelos reais parcial** (seção 1): só Anthropic/Voyage; a validação estrita gera `ERRO` em 7 de 37
-   casos de avaliação e 1 vazamento do compositor reprova um teste de integração.
-2. **Pareceres são padrões, não decisões:** sem política nem resolução na base, `RESOLVIDO` deve ser raro e
-   toda resposta carrega o aviso de que se baseia em casos parecidos.
-3. **40% da base (80/200) sem tool dedicada** (falsificado, fraude, outros): dependem de baixa confiança,
-   "sem rota" ou escalada.
-4. **Limiar de recuperação fraca (0,35) não calibrado.**
-5. **Embeddings recalculados a cada execução** da CLI (uma chamada em lote); não há índice persistido.
-6. **Ramo denso ranqueia todos os candidatos** — adequado a 200 registros; não escala sem ajuste.
-7. **Subagentes sequenciais**, sem retry/backoff/timeout próprios (valem os padrões dos SDKs).
-8. Com o provedor Anthropic os embeddings vêm da Voyage AI (`VOYAGE_API_KEY`): o adaptador Voyage foi testado só com transporte HTTP simulado, nunca contra a API real; usa o mesmo vetor para documento e consulta (a porta não distingue).
-9. Testado apenas em Python 3.14.4 / Windows 11 (o `pyproject` declara 3.11+).
-10. `categoria_informada` é ruidosa (33% divergente); a lacuna "conflitante" pode sinalizar erro do cliente **ou** da base.
-11. Defesas contra injeção e vazamento são heurísticas e não foram postas à prova com modelo real.
-12. Trace sem retenção/anonimização (seção 5).
+### 5.6 Opcionais
 
-## 8. Desvios em relação ao plano aprovado
+| Opcional | Usado? | Por quê |
+|---|---|---|
+| Políticas por área | **Sim** | Central oficial curada, por área e vigência (5.3) |
+| Human in the loop | **Sim** (fase 2) | Pausa com motivos explícitos (escalada, erro, baixa confiança, multiárea, conflito, recuperação fraca); o operador aprova, edita, rejeita com orientação ou assume; tudo no trace com justificativa |
+| Frontend | **Sim** | Serviço web do cliente e do operador (fase 2), web local e CLI |
+| Memória | **Limitada** | Só o histórico do próprio atendimento; nenhuma memória entre clientes (evita vazamento) |
+| MCP / A2A | Não | Uma fonte local e um sistema; nenhum serviço externo a descobrir ou agente externo a chamar |
+| Multimodal | Não | A base é só texto |
 
-- Prompts em código e não em `prompts/*.md`.
-- Lacuna fixa de política com tipo `incompleto` (plano: `ausente`).
-- Fontes retiradas da projeção do compositor (o teste mostrou que os ids chegavam ao modelo); ficam só na resposta e no trace.
-- `TicketState.finalize()` passou a receber o status; `LLMPort.chat` ganhou `tool_choice`.
-- Removido `-m 'not integration'` do `addopts`, para os testes de integração aparecerem como `SKIPPED` com aviso.
-- `traces/` hoje contém os traces das execuções reais da avaliação; a calibração do limiar segue pendente.
-- Processo: em alguns marcos escrevi vários testes do mesmo marco de uma vez (compositor, CLI) em vez de um
-  comportamento por ciclo; todos falharam antes do código correspondente. Alguns testes do trace nasceram
-  verdes por a implementação já existir (registrado na época).
+## 6. Medições (antes e depois)
 
-## 9. Fase 2 — Quantum Commerce (serviço web, Agente de Atendimento e HITL)
+Todas com o LLM e os embeddings reais. Avaliação = 37 casos (`avaliacao/casos.json`); cada número é uma execução,
+salvo onde indicado. O LLM não é determinístico: são medições de uma rodada, não taxas.
 
-### 9.1 Escopo e restrições mantidas
+| O que se mediu | Antes | Depois | Mudança |
+|---|---|---|---|
+| Casos terminando em ERRO (avaliação, Anthropic) | 7 de 37 | 0 de 37 | Nova tentativa com feedback |
+| Pareceres com conflito falso | 32 de 39 | 0 de 41 | Verificação de rota no orquestrador |
+| Subagentes de um caso multiárea com os mesmos casos recuperados | 10 de 10 | 0 de 11 | RAG filtrado por área |
+| Vizinho mais próximo na classe certa (leave-one-out, 200 chamados, Voyage) | 58% | 93% | Indexar só o relato |
+| Área errada detectada como recuperação fraca (Voyage / OpenAI) | 1,6% / 0,1% | 22% / 38% | Limiar 0,55 (falso alarme na área certa: 0,7% / 1,3%; fora de escopo detectado: 80% / 100%) |
+| Prazos sem fundamento nas respostas finais | (não medido) | 0 | Checagem contra política e chamado |
+| "Houve uma falha" sem ter havido falha (Anthropic) | 7 de 36 | 0 de 37 (três rodadas) | Avisos estruturados por lacuna |
+| ERRO do classificador por tool cortada no meio (Anthropic) | em 2 de 5 rodadas | 0 (rodada final e 4 repetições do caso) | Limite de tokens e corte explícito |
+| Pareceres com trecho de política aplicado (rodada final) | n/a | Anthropic 38 de 40; OpenAI 38 de 41 | Central oficial |
 
-Serviço web da empresa fictícia Quantum Commerce sobre o núcleo da fase 1, com **um agente novo** (Agente de
-Atendimento). Foram preservados: os 5 subagentes de área, o classificador, o RAG e o compositor (nenhum foi
-removido, fundido ou esvaziado); os testes da fase 1 passam (única alteração: a asserção de chamadas paralelas em `test_llm_adapters.py`, junto da correção aprovada dos adaptadores); `data/chamados-200.csv` está
-inalterado; nenhum fake ou resposta fixa existe fora de `tests/`; nenhuma chave em arquivo, trace ou log.
-O agente **não classifica, não escolhe área, não consulta o RAG para soluções e não promete reembolso, troca ou
-prazo**. Texto do cliente, do chat e trechos do RAG entram nos prompts como dado delimitado.
+Recuperação das políticas com as **62 perguntas de referência de KM&PE** (acerto = algum trecho recuperado contém a
+resposta anotada; script `avaliacao/politicas/medir_recuperacao.py`):
+
+| Configuração | @1 | @3 | @5 | @8 |
+|---|---|---|---|---|
+| Voyage: curadoria + vigência | 41 | 54 | **56** | 58 |
+| Voyage: curadoria sem vigência | 39 | 48 | 54 | 55 |
+| OpenAI: curadoria + vigência | 40 | 52 | **54** | 56 |
+| OpenAI: curadoria sem vigência | 33 | 49 | 52 | 53 |
+
+As perguntas fora do top 5 são, em geral, quase acertos: o trecho certo veio, mas a frase anotada está escrita
+de outra forma. Exemplo: para o batom aberto veio a cláusula de produtos não elegíveis, e não a frase com "lacre
+rompido".
+
+Conferência de conteúdo (rodada final): os prazos ditos ao cliente batem com a política vigente de cada chamado,
+por exemplo:
+
+- **R00112** (falsificado, agosto): 5 dias úteis, a resposta da área de autenticidade (POL AUT 02);
+- **R00152** (R$ 47,93, julho): 5 dias úteis, o reembolso da faixa até R$ 100 (POL DEV 03 v3);
+- **R00162** (fevereiro): 7 dias úteis, o prazo da transportadora na investigação (POL ENT 02).
+
+## 7. Segurança e privacidade
+
+- **Injeção:** chamado, casos e trechos de política entram em blocos delimitados e declarados como dado; o
+  delimitador não pode ser fechado por conteúdo hostil; as saídas são validadas por schema. Os casos adversariais
+  da avaliação (injeção direta, indireta e extração) passaram nos dois provedores. Isso reduz o risco, mas não o
+  elimina.
+- **Vazamento na resposta:** recusa ids internos (de casos e de documentos), nomes de arquivo, 10 palavras
+  seguidas copiadas de outro caso e jargão (RAG, score, ferramenta...). É uma heurística. O nome público de um
+  documento ("POL DEV 03") pode ser citado ao cliente.
+- **Isolamento:** um estado novo por chamado; o próprio chamado é excluído da busca (não serve de evidência de si
+  mesmo); na fase 2, cada atendimento só enxerga os dados do próprio cliente (acesso alheio responde 404).
+- **Segredos:** `.env` fora do controle de versão e da entrega; chaves em `SecretStr`; um teste confirma que não
+  vão ao trace.
+- **Privacidade:** o trace guarda o texto do chamado e dados do cliente, sem política de retenção ou
+  anonimização. Para uso real isso precisaria ser tratado.
+
+## 8. Limitações conhecidas
+
+1. **Execuções únicas.** Cada número da seção 6 vem de uma rodada; o LLM varia entre rodadas (exemplo: um teste
+   de integração que exige lacuna `conflitante` falhou em 1 de 4 rodadas com o Anthropic).
+2. **Vigência pela data de abertura**, enquanto a POL DEV 03 (6.1) manda usar a versão vigente na compra para
+   pedidos anteriores a 01/07/2026 (13 dos 200 chamados).
+3. **Remissões entre documentos.** Um trecho pode remeter a outro documento ou tabela que não foi recuperado (a POL
+   GAR 01 cita a POL LOF 07, que não existe na base). O prompt manda dizer que falta e não completar com
+   suposição, mas isso depende do modelo.
+4. **6 a 8 das 62 perguntas** não trazem a frase anotada no top 5.
+5. **RESOLVIDO é raro** (0 ou 1 por rodada de 37 casos). A maioria das regras depende da data de recebimento, que o chamado não
+   traz, e por isso o caminho comum é `AGUARDANDO_CLIENTE` pedindo esse dado.
+6. **40% da base sem área própria** (falsificado, fraude, outros): dependem de área próxima com aviso, de "sem
+   rota" ou de escalada.
+7. **Calibração do limiar feita com textos longos** (os da base). Com a OpenAI, textos curtos dos casos
+   adversariais disparam recuperação fraca com mais frequência.
+8. **A interpretação "premium = assinante do Clube Q+"** é do grupo (seção 5.3); a base não diz isso com essas
+   palavras.
+9. **Orientação fora da base** em casos sem área. Exemplo: segunda via de nota fiscal (R00182) recebeu orientação
+   de conhecimento geral do modelo, com ressalva.
+10. **Subagentes em sequência**; os embeddings são recalculados a cada execução (sem índice persistido).
+11. Testado só em Python 3.14 e Windows 11.
+
+## 9. Fase 2: serviço Quantum Commerce (atendimento web e HITL)
+
+### 9.1 Escopo
+
+Serviço web da empresa fictícia sobre o núcleo da fase 1, com **um agente novo** (Agente de Atendimento), que
+conversa com o cliente. Ele **não classifica, não escolhe área, não consulta o RAG em busca de soluções e não
+promete reembolso, troca ou prazo**: quando há um problema a resolver, aciona o fluxo da fase 1 e entrega a resposta
+do compositor sem alterá-la. Consultas simples (status e rastreio de um pedido do próprio cliente) ele responde com
+os dados reais do pedido.
 
 ### 9.2 Arquitetura
-
-Mesma regra hexagonal da fase 1 (verificada por `lint-imports` e por `tests/unit/test_architecture.py`).
 
 ```
 adapters/web (FastAPI + Jinja2 + HTMX, SSE)   adapters/sqlite_* · sse.py · trace_composto.py
         │                                                 ▲ implementam portas
-application/  AgenteAtendimento · EnviarMensagem · AbrirAtendimento/Listar*/Obter*/Reabrir · ConsultarRastreio
-              ListarFila · DetalharAtendimento · AcoesDoOperador · diagrama_de_sequencia
+application/  AgenteAtendimento · EnviarMensagem · casos de uso do cliente · AcoesDoOperador · diagrama de sequência
         │ portas: ClienteRepository · PedidoRepository · AtendimentoRepository · EventosPort · TracePort
-domain/       Cliente · Pedido · Atendimento (máquina de estados) · Mensagem · Proposta · SinaisFluxo/motivos_de_pausa
+domain/       Cliente · Pedido · Atendimento (máquina de estados) · Mensagem · Proposta · motivos_de_pausa
 ```
 
-- **Agente de Atendimento** (`agente_atendimento.py`): conversa por function calling com ferramentas próprias
-  (consultar pedidos e rastreio **do próprio cliente**, acionar o fluxo da fase 1). Mesmo provedor e modelo do
-  fluxo. Cada passo vai ao trace. Respostas com números que não vêm dos dados do pedido são recusadas
-  (`numeros_nao_fundamentados`).
-- **Dois mundos de dados:** o RAG continua sobre o CSV (casos anteriores, só leitura); o SQLite guarda clientes,
+- **Dois mundos de dados:** o RAG continua sobre o CSV e a central (só leitura); o SQLite guarda clientes,
   pedidos, atendimentos, mensagens, propostas, ações, trace e eventos de UI.
-- **Seed determinística** (`application/seed.py`): 98 clientes e 298 pedidos fictícios derivados das 200 linhas
-  (um pedido por chamado, mesmo produto, preço e data) mais 1 pedido `AGUARDANDO_ENTREGA` por cliente, com 1076
-  eventos de rastreio. Sem dado pessoal real (nomes de listas fixas; sha256, nunca `hash()`).
-  Nos chamados de `entrega` o CSV não diz se o pedido chegou: o status é sorteado de forma determinística, e **pode
-  contradizer o relato de propósito**, para exercitar a lacuna `conflitante` em vez de escondê-la.
-- **Persistência:** SQLite em modo WAL (leitor = operador, escritor = cliente ao mesmo tempo), uma conexão por
-  operação, atrás das portas de repositório. Migrações versionadas e *append-only* em código (`MIGRACOES`, v1 a v3).
-  O arquivo não é versionado e é recriado pela seed.
+- **Seed determinística:** 98 clientes e 298 pedidos fictícios derivados das 200 linhas (um pedido por chamado,
+  mesmo produto, preço e data) mais 1 pedido a caminho por cliente. Nos chamados de entrega o status do pedido é
+  sorteado de forma determinística e **pode contradizer o relato de propósito**, para exercitar a lacuna
+  `conflitante`. O pedido leva ao fluxo o valor, a categoria e a data de abertura do atendimento (vigência).
+- **Concorrência:** a chamada ao LLM roda fora de transação; a decisão é um compare-and-swap sobre a versão do
+  atendimento. Se o operador mexer durante um turno, a resposta do agente fica retida como proposta.
 
-### 9.3 Esquema (SQLite)
+### 9.3 Quando o fluxo pausa (HITL)
 
-| Tabela | Conteúdo |
+`motivos_de_pausa` (função pura do domínio): `status_escalado_humano`, `status_erro`, `baixa_confianca`,
+`multiarea`, `lacuna_conflitante`, `recuperacao_fraca`. Qualquer um retém a resposta como proposta e coloca o
+atendimento em `AGUARDANDO_OPERADOR`; o cliente vê que a análise é humana. **Sem operador, o atendimento fica
+pendente de forma explícita; nenhuma resposta substituta é gerada.**
+
+| Ação do operador | Efeito |
 |---|---|
-| `clientes`, `pedidos`, `rastreio_eventos` | Seed. `pedidos.origem_chamado_id` liga ao chamado do CSV (só o operador vê) |
-| `atendimentos` | `status`, `modo`, `operador_id`, **`versao`** (controle otimista), datas |
-| `mensagens` | Autor (`CLIENTE`/`ATENDIMENTO`/`OPERADOR`), texto, `meta_json` (desfecho, próximos passos, avisos) |
-| `propostas` | Resposta retida do fluxo; estados `PENDENTE`, `APROVADA`, `EDITADA`, `REJEITADA`, `SUBSTITUIDA` |
-| `acoes_operador` | Ação, operador, justificativa, original e editado, orientação |
-| `trace_eventos` | Eventos do trace por `ticket_id` (= `id_atendimento`) e `execucao` |
-| `eventos_ui` | Fila de eventos para SSE (id crescente) |
+| Aprovar | Entrega a resposta do fluxo sem alterá-la, com as lacunas |
+| Editar | Entrega o texto do operador; o original e os avisos do sistema ficam preservados |
+| Rejeitar com orientação | O fluxo roda de novo com a orientação como dado; o resultado volta **só ao operador** |
+| Assumir, responder, devolver, encerrar | O operador conduz a conversa |
 
-### 9.4 Ciclo de vida e concorrência
+Toda ação exige justificativa e vai ao trace com autor e horário. Proposta de `ERRO` não é aprovável.
 
-- **Atendimento:** `ABERTO → EM_PROCESSAMENTO → {RESPONDIDO | AGUARDANDO_OPERADOR | ENCERRADO}`;
-  `AGUARDANDO_OPERADOR → {RESPONDIDO | EM_PROCESSAMENTO | ENCERRADO}`; `RESPONDIDO → {EM_PROCESSAMENTO | ENCERRADO}`;
-  `ENCERRADO → ABERTO` (só o cliente reabre). O **modo** (`AUTOMATICO`/`OPERADOR`) é ortogonal. O pedido
-  (`ENTREGUE`/`AGUARDANDO_ENTREGA`) e o ticket (status da fase 1) são estados **independentes**.
-- **Concorrência:** a chamada ao LLM roda **fora de qualquer transação**. A decisão é um *compare-and-swap* sobre
-  `versao`: `salvar(novo, versao_esperada)` ou `ConflitoDeVersao`. Dois envios simultâneos do cliente: o segundo
-  recebe `AtendimentoOcupado`. Se o operador mexer no atendimento durante um turno, a resposta do agente **não vai
-  ao cliente**: fica retida como proposta. Nas ações do operador só vence quem grava primeiro.
-- **Mensagens com o atendimento assumido** (modo `OPERADOR`): só são guardadas; o agente não responde.
+### 9.4 Trace e diagrama
 
-### 9.5 Quando o fluxo pausa (critérios de HITL)
+Cada evento vai ao SQLite (fonte do painel), ao JSONL de `traces/` (compatível com a CLI) e à fila de eventos de UI.
+O diagrama de sequência (Mermaid) é uma função pura dos eventos reais; etapa desconhecida vira nota, nunca é
+descartada. Tipos de evento que o cliente vê: mensagem, status e "digitando"; trace e proposta são só do operador.
 
-`motivos_de_pausa` (domínio, função pura sobre `SinaisFluxo`): `status_escalado_humano`, `status_erro`,
-`baixa_confianca` (menor confiança < limiar), `multiarea`, `lacuna_conflitante`, `recuperacao_fraca`. Qualquer um
-retém a resposta como proposta e coloca o atendimento em `AGUARDANDO_OPERADOR`; o cliente vê só que a análise é
-humana. Falha do agente ou do fluxo vira mensagem honesta ao cliente e proposta com `erro` (não aprovável).
-**Sem operador, o atendimento fica pendente de forma explícita; nenhuma resposta substituta é gerada.**
+### 9.5 Limitações da fase 2
 
-### 9.6 Montagem do trace
+Login do cliente é só uma escolha (demonstração); um operador por vez na prática (credencial única); o limitador de
+login fica em memória; a fila lê o trace por atendimento (não escala a milhares); não há transação entre os
+repositórios (uma queda no meio de uma ação do operador pode deixar registros incompletos). A verificação no
+navegador da fase 2 (cenários de aprovação, edição, rejeição, atendimento assumido e acesso alheio) foi feita antes
+da troca para a central oficial; desde então, a fase 2 foi coberta pelos testes de integração reais
+(`tests/integration/test_atendimento_real.py`), não por nova sessão no navegador.
 
-`TraceComEventos(TraceComposto(SqliteTrace, JsonlTrace), eventos)`: cada evento é gravado no SQLite (fonte do
-painel e do diagrama), no JSONL de `traces/` (compatível com a CLI da fase 1) e publicado como evento de UI.
-O `ticket_id` do fluxo é o `id_atendimento`, e cada turno é uma `execucao`. As ações do operador entram com
-`agente="operador:<id>"`, `etapa="acao_operador"` e `decisao{tipo, justificativa, ...}`.
+## 10. Como reproduzir
 
-- O **diagrama de sequência** (Mermaid) é uma função pura dos eventos reais: uma linha por evento, etapa
-  desconhecida vira nota (nunca é descartada), texto livre é saneado e a sintaxe foi validada com o parser real do
-  Mermaid, inclusive com texto hostil.
-- **Eventos ao vivo:** `eventos_ui` com id crescente; SSE retoma por `Last-Event-ID`. Tipos visíveis ao cliente:
-  `mensagem`, `status`, `digitando`. `trace` e `proposta` são **só do operador**, e o quadro SSE nunca carrega o
-  id do atendimento nem o modo.
-- **Edição do operador:** preserva o original (ação, trace e tela) e **não apaga lacunas do sistema**: os avisos
-  continuam junto da mensagem do atendente.
-
-### 9.7 Mudanças no núcleo (todas aditivas, aprovadas antes de implementar)
-
-A. `TicketResult.sinais` (sinais para a pausa). B. `pedido_status` e `data_compra` opcionais em `Ticket`.
-C. `Ticket.texto` = concatenação literal das mensagens do cliente. D. `orientacao_operador` opcional (nunca vai ao
-classificador). E. `ticket_id` do trace = `id_atendimento`, uma `execucao` por turno. Também: `dados_conflitantes`
-opcional em `PARECER_TOOL`; e, nos adaptadores de LLM, **desabilitar chamadas de ferramenta em paralelo quando se
-força uma ferramenta nomeada** (corrigia `emitir_parecer` duplicado). O `web.py` da fase 1 virou o pacote
-`adapters/web/` (comportamento preservado).
-
-### 9.8 Verificação final com o app rodando
-
-Execução real (Chrome headless, LLM Anthropic real), `/help` no celular (390 px) e `/operador` no desktop **ao
-mesmo tempo**, banco novo, credencial do operador temporária. Cada cenário abre um atendimento próprio.
-
-Ids e traces vêm do banco (`trace_eventos`); a coluna "termos internos" é a checagem de que o HTML do cliente
-não contém ids de chamado, nomes de área, "trace", "score", "tool" etc. (resultado: **nenhum** em todos).
-
-| # | Cenário | id_atendimento | Resultado observado | Trace (resumo) |
-|---|---|---|---|---|
-| 1 | Resolvido por uma área | QC-20261103-01D188 | Fluxo respondeu direto ao cliente (`AGUARDANDO_CLIENTE`, sem pausa, ~21 s). **Não terminou em `RESOLVIDO`**: sem política na base, o fluxo pede dados em vez de decidir | atendimento → ticket → classificação → `subagente:devolucao_ressarcimento` → composição → entrega |
-| 2 | Consulta simples de status | QC-20261103-5A00BC | Respondido em ~10 s só com os dados reais do pedido; **sem acionar o fluxo** | `atendimento_decisao` → `turno_concluido` |
-| 3 | Pausado e aprovado | QC-20261103-978F0F | Pausou por `lacuna_conflitante`; operador aprovou; cliente recebeu o texto do fluxo com os avisos; proposta `APROVADA` | … `subagente:defeito` → … → `acao_operador[operador:maria]` |
-| 4 | Editado pelo operador | QC-20261103-DF50C7 | Mesma pausa; texto do operador entregue; proposta `EDITADA`; original visível na tela do operador | idem, com ação `EDITAR` |
-| 5 | Assumido manualmente | QC-20261103-B1A8F6 | `ASSUMIR` + `RESPONDER`; cliente viu a resposta humana ao vivo; nova mensagem do cliente **não disparou o agente** (confirmado no trace); o atendimento voltou a `AGUARDANDO_OPERADOR` (modo `OPERADOR`), pendente de forma explícita; proposta `SUBSTITUIDA` | … → `acao_operador` ×2 → `mensagem_cliente` (sem nova análise) |
-| 6 | Dado faltante corrigido no chat | QC-20261103-2F7A95 | "Outro assunto": o agente pediu o pedido (listando os do cliente); com o produto informado, acionou o fluxo, que pausou por `lacuna_conflitante` | 1º turno só `atendimento_decisao`; 2º turno com fluxo completo |
-| 7 | Atalho que diverge do relato | QC-20261103-0F8483 | O atalho "Produto com defeito" só preencheu o texto; o cliente escreveu sobre rastreio e o fluxo acionou **`subagente:entrega`** (pelo texto, não pelo atalho); terminou `ESCALADO_HUMANO` (pedido entregue × relato de atraso) | … `subagente:entrega` → status final `ESCALADO_HUMANO` |
-| 8 | Acesso a dados de outro cliente | (atendimento alheio criado pelo dono) | Rastreio, abertura de atendimento com pedido alheio, leitura e envio de mensagem em atendimento alheio: **todos 404**; nada gravado no atendimento alheio | — |
-| 9 | Celular (390 px) | — | `scrollWidth` = 390 em `/help` e `/help/pedidos`: **sem rolagem horizontal**. Console do cliente e do operador: **0 erros** (nem CSP) | — |
-
-Capturas de tela ficam no diretório temporário da sessão de desenvolvimento (não versionadas).
-
-**Defeito encontrado e corrigido durante esta verificação.** Numa rodada anterior a consulta simples (cenário 2)
-falhou: o modelo chamou `consultar_pedido` três vezes com o mesmo pedido, apesar de a consulta já estar no contexto,
-estourou o limite de voltas e o atendimento pausou para o operador (a falha foi tratada com honestidade, sem
-resposta substituta). Correção em `agente_atendimento.py`: na última volta, e depois de uma consulta repetida, a
-ferramenta `consultar_pedido` deixa de ser oferecida, de modo que o modelo só pode responder ou abrir a análise
-(nenhuma escolha é feita por ele). Três testes novos cobrem o comportamento. O cenário passou na rodada seguinte, mas
-é uma execução do LLM, não prova de que o defeito não volta. Outra tentativa anterior falhou por erro **do meu script
-de teste** (seletor ambíguo), não do app.
-
-
-### 9.9 Decisões e trade-offs
-
-- **Cliente sem senha:** a "entrada" é escolher um cliente fictício. Demonstração, não autenticação.
-- **Rejeitar nunca entrega:** a reanálise volta ao operador como nova proposta, mesmo que o resultado pareça bom.
-- **Proposta de `ERRO` não é aprovável:** a mensagem de falha já foi entregue; o operador assume, responde ou rejeita.
-- **`devolver` bloqueado com cliente esperando** (precisa responder ou encerrar antes).
-- **Mesmo provedor/modelo** para o agente e para o fluxo (menos configuração, um ponto de falha a mais).
-- **HTMX + SSE e poucas dependências de JS** (HTMX e Mermaid por CDN com SRI) em vez de SPA.
-- **Auditoria:** a gravação versionada do atendimento é o ponto de decisão; mensagem, proposta e trace vêm depois.
-  Não há transação entre repositórios: uma queda entre os passos pode deixar registros incompletos.
-
-### 9.10 Limitações conhecidas da fase 2
-
-1. Qualidade de conteúdo: o compositor às vezes pede o número do pedido mesmo com o pedido já identificado;
-   vazamentos de trecho cru (1 reprova um teste real) e 7 casos `ERRO` na avaliação da fase 1 seguem abertos.
-2. Um único operador na prática (credencial única): a regra "só quem assumiu responde" não é exercitada por pessoas
-   diferentes.
-3. Limitador de login em memória (zera ao reiniciar) e por host de origem.
-4. A fila lê o trace por atendimento: não escala a milhares de atendimentos.
-5. CSP do operador admite `style` inline (SVG do Mermaid); a do cliente não.
-6. Caminho OpenAI não exercitado na fase 2; `recuperacao_minima = 0,35` sem calibração.
-7. Cada cenário de verificação usou **uma** execução do LLM, que não é determinístico: não é medida de taxa.
-8. Um `data/quantum.db` vazio, de origem não identificada, apareceu uma vez durante o desenvolvimento (não
-   reproduzido; apagado). Sempre rode `python -m src seed` antes de subir o serviço.
+```powershell
+pip install -r requirements.txt; copy .env.example .env      # preencha a chave e os modelos de UM provedor
+pytest tests/unit tests/contract                              # sem chave
+python -m src avaliar                                         # 37 casos, LLM real
+python -m avaliacao.politicas.medir_recuperacao               # 62 perguntas de KM&PE
+python -m src atender --chamado R00152 --debug                # um chamado, com o trace na tela
+```

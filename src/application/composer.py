@@ -26,16 +26,27 @@ _PROPS = {
     "proximos_passos": {"type": "array", "items": {"type": "string"},
                         "description": ("O que o cliente precisa enviar/fazer ou o proximo passo possivel. "
                                         "Obrigatorio (ao menos um) quando o status nao e RESOLVIDO.")},
-    "avisos": {"type": "array", "items": {"type": "string"},
-               "description": "Uma frase simples por tipo de lacuna informada, explicando-a ao cliente."},
 }
 
 
-def responder_tool(escolhe_status: bool) -> ToolSpec:
+def _avisos_prop(tipos: list[str]) -> dict[str, Any]:
+    """Cada aviso declara QUAL lacuna explica; so os tipos presentes no caso sao oferecidos."""
+    return {"type": "array",
+            "items": {"type": "object", "required": ["lacuna", "texto"],
+                      "properties": {"lacuna": {"type": "string", "enum": tipos,
+                                                "description": "Tipo da lacuna que este aviso explica."},
+                                     "texto": {"type": "string",
+                                               "description": "Explicacao simples da lacuna ao cliente."}}},
+            "description": "Um aviso por tipo de lacuna listado no contexto, cada um explicando aquela lacuna."}
+
+
+def responder_tool(escolhe_status: bool, tipos_de_lacuna: list[str] | tuple[str, ...] = ()) -> ToolSpec:
     """O campo `status` so existe quando o dominio nao decidiu (caso sem rota): com status decidido a tool
-    nao oferece o que o modelo poderia contradizer."""
-    props = dict(_PROPS)
-    obrigatorios = ["mensagem", "proximos_passos", "avisos"]
+    nao oferece o que o modelo poderia contradizer. Do mesmo modo, `avisos` so aceita as lacunas reais."""
+    props, obrigatorios = dict(_PROPS), ["mensagem", "proximos_passos"]
+    if tipos_de_lacuna:      # sem lacunas o campo nem existe: nao ha o que o modelo explicar (nem inventar)
+        props["avisos"] = _avisos_prop(sorted(tipos_de_lacuna))
+        obrigatorios.append("avisos")
     if escolhe_status:       # primeiro e obrigatorio: e a decisao que cabe ao modelo neste caso
         props = {"status": {"type": "string", "enum": sorted(s.value for s in SEM_ROTA_STATUS),
                             "description": "Obrigatorio. Como seguir este atendimento sem area definida."}, **props}
@@ -58,9 +69,16 @@ Regras:
 - Se o status for A_DECIDIR, o classificador nao encontrou uma area: informe em 'status' a escolha entre
   AGUARDANDO_CLIENTE (peca esclarecimento), IMPOSSIVEL (fora do escopo) ou ESCALADO_HUMANO.
 - Nunca mude o status quando ele ja estiver definido, e nao prometa o que a conclusao nao sustenta.
-- Em 'avisos', explique ao cliente, em frase simples, cada TIPO de lacuna listado em lacunas (por exemplo:
-  faltou informacao, nao ficou claro o assunto, o parecer se baseia em casos parecidos e nao em regras
-  formais, houve uma falha). Nao esconda nenhuma.
+- Em 'avisos', explique ao cliente cada TIPO de lacuna listado no contexto (um aviso por tipo, indicando
+  em 'lacuna' qual tipo ele explica). Nao esconda nenhuma e nao invente lacuna que nao esteja no contexto.
+  Use a descricao da lacuna e este significado de cada tipo:
+  ausente = falta um dado que o cliente pode informar;
+  incompleto = a informacao disponivel e parcial, e a analise seguiu com essa ressalva;
+  conflitante = informacoes que nao batem entre si (por exemplo, o assunto indicado e o relato, ou casos
+    parecidos que apontam outro assunto);
+  recuperacao_fraca = nao havia casos parecidos o bastante para embasar a analise;
+  erro = uma parte do atendimento automatico realmente falhou.
+  So fale em falha, erro ou problema tecnico do atendimento quando houver lacuna do tipo erro.
 - Nao cite identificadores, nomes de arquivos, trechos de outros casos, notas de similaridade, nem termos
   tecnicos internos (RAG, ferramenta, subagente, prompt).
 {REGRA_DADOS}"""
@@ -97,7 +115,8 @@ class Composer:
         if status is None:
             contexto["mensagem_do_classificador"] = mensagem_modelo
         user = delimit_as_data("contexto_do_atendimento", json.dumps(contexto, ensure_ascii=False))
-        tool = responder_tool(status is None)
+        tipos = {g.tipo.value for p in pareceres for g in p.gaps} | {g.tipo.value for g in gaps_roteamento}
+        tool = responder_tool(status is None, sorted(tipos))
         recusadas: list[str] = []
         calls: list[ToolCall] = []
         for tentativa in range(1 + MAX_REPETICOES):
@@ -127,20 +146,15 @@ class Composer:
         mensagem = a.get("mensagem")
         if not isinstance(mensagem, str) or not mensagem.strip():
             raise ComposerError("mensagem ausente ou vazia")
-        for campo in ("proximos_passos", "avisos"):
-            if not isinstance(a.get(campo), list) or not all(isinstance(x, str) for x in a[campo]):
-                raise ComposerError(f"campo {campo} deve ser lista de textos")
+        if not isinstance(a.get("proximos_passos"), list) or not all(isinstance(x, str) for x in a["proximos_passos"]):
+            raise ComposerError("campo proximos_passos deve ser lista de textos")
 
         final = self._status_final(status, a.get("status"))
         if final is not TicketStatus.RESOLVIDO and not any(p.strip() for p in a["proximos_passos"]):
             raise ComposerError(f"proximos_passos vazio: com status {final.value} o cliente precisa de ao menos um "
                                 "proximo passo (o que enviar, o que fazer ou o caminho disponivel)")
-        todas = [g for p in pareceres for g in p.gaps] + gaps_roteamento
-        exigidos = len({g.tipo for g in todas})
-        explicados = [x for x in a["avisos"] if x.strip()]
-        if len(explicados) < exigidos:
-            raise ComposerError(
-                f"avisos insuficientes: {exigidos} tipo(s) de lacuna a explicar, {len(explicados)} explicado(s)")
+        presentes = {g.tipo.value for p in pareceres for g in p.gaps} | {g.tipo.value for g in gaps_roteamento}
+        explicados = self._avisos(a.get("avisos", []), presentes)
         if vazados := vazamentos_na_mensagem(
                 " ".join([mensagem, *a["proximos_passos"], *explicados]), pareceres,
                 " ".join(filter(None, [ticket.texto, ticket.produto, ticket.vendedor]))):
@@ -154,6 +168,24 @@ class Composer:
         except ValueError as e:
             raise ComposerError(f"resposta incoerente: {e}") from e
         return ComposerResult(resposta=resposta, tool_calls=resp.tool_calls, raw=resp.raw)
+
+    @staticmethod
+    def _avisos(avisos: Any, presentes: set[str]) -> list[str]:
+        """Cada aviso declara a lacuna que explica: ela tem de existir no caso (nada de 'falha' sem erro real)
+        e toda lacuna presente tem de ser explicada. Ao cliente seguem so os textos."""
+        if not isinstance(avisos, list) or not all(
+                isinstance(x, dict) and isinstance(x.get("lacuna"), str)
+                and isinstance(x.get("texto"), str) and x["texto"].strip() for x in avisos):
+            raise ComposerError("campo avisos deve ser lista de objetos {lacuna, texto} com texto preenchido")
+        if inexistentes := sorted({x["lacuna"] for x in avisos} - presentes):
+            existentes = ", ".join(sorted(presentes)) or "nenhuma"
+            raise ComposerError(f"avisos sobre lacuna que nao existe neste caso ({', '.join(inexistentes)}); "
+                                f"lacunas do caso: {existentes}")
+        if faltando := sorted(presentes - {x["lacuna"] for x in avisos}):
+            # lista TODAS as exigidas: so a faltante fazia a nova tentativa trocar uma omissao por outra (R00042)
+            raise ComposerError(f"avisos insuficientes: falta explicar a(s) lacuna(s) {', '.join(faltando)}; "
+                                f"a resposta precisa de um aviso para cada uma destas: {', '.join(sorted(presentes))}")
+        return [x["texto"].strip() for x in avisos]
 
     @staticmethod
     def _status_final(decidido: TicketStatus | None, do_modelo: Any) -> TicketStatus:
