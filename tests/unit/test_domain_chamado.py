@@ -10,9 +10,12 @@ def mk(**kw):
     return Chamado(**base)
 
 
-def test_conteudo_indexado_inclui_produto_e_texto_mas_nunca_o_rotulo():
+def test_conteudo_indexado_e_so_o_relato_sem_produto_e_sem_rotulo():
+    # Medido (leave-one-out, base inteira): cada produto aparece em 3 a 5 classes; com o nome do produto no
+    # indice, o vizinho mais proximo acertava a classe em 58% dos casos; so com o relato, em 93%.
     c = mk().conteudo_indexado()
-    assert "Mouse gamer" in c and "Meu mouse veio quebrado" in c
+    assert c == "Meu mouse veio quebrado"
+    assert "Mouse gamer" not in c and "game" not in c
     assert "divergente_defeito" not in c  # rotulo e metadado, nao entra no texto indexado
 
 

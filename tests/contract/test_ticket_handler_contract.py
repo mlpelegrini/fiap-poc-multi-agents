@@ -9,6 +9,7 @@ from src.domain.models import Ticket
 from tests.fakes.handler import FakeHandler
 from tests.fakes.llm import ScriptedLLM
 from tests.fakes.retriever import InMemoryRetriever
+from tests.fakes.politicas import POLITICA_TESTE
 from tests.fakes.trace import InMemoryTrace
 from tests.unit.test_process_ticket import BASE, LIMIARES_BAIXOS, final, parecer, rota
 
@@ -19,8 +20,9 @@ def _real():
     r = InMemoryRetriever()
     r.index(BASE)
     return ProcessTicket(Classifier(ScriptedLLM(rota("entrega"))),
-                         build_area_agents(ScriptedLLM(parecer()), r, k=3, limiares=LIMIARES_BAIXOS),
-                         Composer(ScriptedLLM(final())), InMemoryTrace())
+                         build_area_agents(ScriptedLLM(parecer(), parecer()), r, k=3, limiares=LIMIARES_BAIXOS,
+                                           politicas=POLITICA_TESTE),
+                         Composer(ScriptedLLM(final(avisos=["a", "b", "c", "d"]))), InMemoryTrace(), retriever=r, k=3)
 
 
 @pytest.fixture(params=["fake", "process_ticket"])

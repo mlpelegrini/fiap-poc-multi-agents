@@ -29,3 +29,10 @@ def test_baixa_confianca_usa_limiar_do_dominio_por_padrao():
         return RoutingDecision(escolhas=[AreaChoice(area=Area.ENTREGA, confianca=c, justificativa="j")])
     assert r(LIMIARES.confianca_minima - 0.01).baixa_confianca()
     assert not r(LIMIARES.confianca_minima + 0.01).baixa_confianca()
+
+
+def test_limiar_de_recuperacao_fraca_e_o_calibrado_com_embeddings_reais():
+    # C1 (leave-one-out na base inteira, busca filtrada por area, so o relato): com 0,55 o falso alarme na
+    # area certa foi 0,7% (Voyage) e 1,3% (OpenAI); fora de escopo detectado em 80% e 100%. 0,35 nao marcava
+    # quase nada (area errada detectada em 1,6% e 0,1%).
+    assert LIMIARES.recuperacao_minima == 0.55

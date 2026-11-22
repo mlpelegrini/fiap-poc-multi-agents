@@ -9,8 +9,9 @@ from tests.unit.test_seed_gravacao import CSV
 
 
 def cfg(tmp_path):
+    # RECUPERACAO_MINIMA: o HashEmbedding (sintetico) tem outra escala de cosseno; 0,55 e calibrado para os reais
     return Config.from_env({"LLM_MODEL": "m", "EMBEDDING_MODEL": "e", "OPENAI_API_KEY": "k",
-                            "TRACE_DIR": str(tmp_path / "traces")})
+                            "TRACE_DIR": str(tmp_path / "traces"), "RECUPERACAO_MINIMA": "0.35"})
 
 
 def roteiro():

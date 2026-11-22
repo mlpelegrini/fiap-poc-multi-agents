@@ -12,9 +12,7 @@ seu parecer chamando a ferramenta emitir_parecer.
 Como trabalhar:
 - Raciocine sobre o caso ATUAL. Os casos anteriores mostram padroes (o que clientes relataram e em qual
   classe foram registrados); nao sao respostas prontas e nao devem ser copiados.
-- Nao ha politica da empresa nem resolucao registrada na base. Nao invente prazos, valores, regras,
-  politicas ou promessas. Se a solucao depender de algo que voce nao tem, diga isso.
-- Cite em fontes_citadas apenas ids de casos de <casos_anteriores> que realmente embasaram o parecer.
+{politica}- Cite em fontes_citadas apenas ids de casos de <casos_anteriores> que realmente embasaram o parecer.
 - status_sugerido: RESOLVIDO (ha resposta fundamentada para o cliente), AGUARDANDO_CLIENTE (faltam dados
   ou documentos: liste em acoes_cliente exatamente o que enviar/fazer), IMPOSSIVEL (nao e possivel seguir;
   explique a razao e o proximo passo possivel), ESCALADO_HUMANO (precisa de atendente).
@@ -45,6 +43,23 @@ _UTEIS: dict[Area, str] = {
         "endereco de entrega e situacao atual do rastreio."),
 }
 
-AREA_PROMPTS: dict[Area, str] = {
-    a: _BASE.format(area=a.value, uteis=_UTEIS[a]) + REGRA_DADOS for a in Area
-}
+_SEM_POLITICA = """- Nao ha politica da empresa nem resolucao registrada na base. Nao invente prazos, valores, regras,
+  politicas ou promessas. Se a solucao depender de algo que voce nao tem, diga isso.
+"""
+
+_COM_POLITICA = """- <politica_da_area> traz as regras da empresa para esta area: elas sao o criterio de decisao.
+- Em regras_aplicadas cite SO as regras que determinam o seu status ou o que voce pede ao cliente, cada uma com
+  como_se_aplica (o fato do caso que a aciona). Regra apenas consultada, que nao muda nada no parecer, nao entra.
+  RESOLVIDO so com ao menos uma regra aplicada.
+- Prazos, valores e condicoes so podem vir dessas regras ou do proprio chamado. Nao invente prazos, valores,
+  regras ou promessas. Se nenhuma regra cobre o caso, diga isso e nao cite regra.
+- Se uma regra depende de um dado que o chamado nao traz (ex.: data de recebimento), peca esse dado ao cliente.
+"""
+
+
+def _prompt(area: Area, politica: str) -> str:
+    return _BASE.format(area=area.value, uteis=_UTEIS[area], politica=politica) + REGRA_DADOS
+
+
+AREA_PROMPTS: dict[Area, str] = {a: _prompt(a, _SEM_POLITICA) for a in Area}
+AREA_PROMPTS_COM_POLITICA: dict[Area, str] = {a: _prompt(a, _COM_POLITICA) for a in Area}

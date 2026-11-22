@@ -6,6 +6,7 @@ from src.domain.parecer import Parecer
 from src.domain.routing import AreaChoice, RoutingDecision
 from src.domain.state import TicketState, project_for_agent, project_for_composer
 from src.domain.status import TicketStatus as S
+from tests.fakes.politicas import APLICADA, REGRA
 
 T = Ticket(id="T1", texto="meu pedido nao chegou", produto="Mouse", tipo_cliente="premium",
            vendedor="Loja X", tipo_vendedor="vendedor", categoria_informada="entrega")
@@ -13,7 +14,7 @@ T = Ticket(id="T1", texto="meu pedido nao chegou", produto="Mouse", tipo_cliente
 
 def parecer(status=S.AGUARDANDO_CLIENTE, area=Area.ENTREGA):
     ev = [Evidence(chunk_id="R9", linha_csv=5, score=0.7, texto="TRECHO CRU", classe="entrega")]
-    return Parecer(area=area, conclusao="aguardar dados", status_sugerido=status, evidencias=ev)
+    return Parecer(area=area, conclusao="aguardar dados", status_sugerido=status, evidencias=ev, regras_aplicadas=[APLICADA])
 
 
 def test_estado_nasce_em_analise_e_isolado_por_ticket():

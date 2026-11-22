@@ -98,6 +98,13 @@ def _evento(m: _Montagem, e: TraceEvent) -> None:
         else:
             extra = ", baixa confiança" if d.get("baixa_confianca") else ""
             m.msg("Clas", "-->>", "Orq", f"áreas: {_lista(d.get('areas'))}{extra}")
+    elif etapa == "verificacao_base":
+        if e.erros:
+            m.nota(["Orq"], "falha ao conferir a rota na base: " + _lista(e.erros))
+        else:
+            lacunas = sorted({str(g.get("tipo", "?")) for g in e.gaps})
+            m.nota(["Orq"], f"rota conferida na base: {len(e.chunks)} casos"
+                   + (f", lacunas: {_lista(lacunas)}" if lacunas else ", sem conflito"))
     elif agente.startswith("subagente:") and etapa == "subagente":
         area = agente.split(":", 1)[1]
         sa = _sub(m, area)

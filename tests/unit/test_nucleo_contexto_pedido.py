@@ -80,11 +80,11 @@ def test_resultado_traz_sinais_do_estado_real():
     r = pt.handle(TICKET)
     assert r.sinais == SinaisFluxo(status=S.RESOLVIDO, confianca_minima=0.9, n_areas=1,
                                    tipos_de_lacuna=r.sinais.tipos_de_lacuna)
-    assert "incompleto" in r.sinais.tipos_de_lacuna      # a base nunca traz politica: lacuna sempre presente
+    assert "incompleto" not in r.sinais.tipos_de_lacuna  # regra da politica aplicada: sem lacuna de falta de regra
 
 
 def test_sinais_refletem_baixa_confianca_e_multiarea():
-    pt, *_ = sistema([rota("entrega", "divergente", conf=0.3)], [parecer(), parecer(fontes=("R3",))], [final()])
+    pt, *_ = sistema([rota("entrega", "divergente", conf=0.3)], [parecer(), parecer(), parecer(fontes=("R3",)), parecer(fontes=("R3",))], [final(avisos=["a", "b", "c", "d"])])
     s = pt.handle(TICKET).sinais
     assert (s.n_areas, s.confianca_minima) == (2, 0.3)
     assert json.loads(s.model_dump_json())["status"] == s.status.value

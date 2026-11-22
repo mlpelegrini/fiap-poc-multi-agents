@@ -47,7 +47,7 @@ class RespostaUsuario(BaseModel):
 
 _JARGAO = ("rag", "embedding", "embeddings", "tool_use", "subagente", "emitir_parecer", "responder_cliente",
            "ticket_data", "casos_anteriores", "lacunas_detectadas", "chunk", "prompt", "score")
-_SHINGLE = 6  # palavras consecutivas copiadas de um trecho cru
+_SHINGLE = 10  # palavras seguidas copiadas de um trecho cru (6 a 8 so coincidiam por fraseado comum; ver testes)
 
 
 def _norm(texto: str) -> str:
@@ -93,6 +93,8 @@ def vazamentos_na_mensagem(mensagem: str, pareceres: list[Parecer], texto_do_cli
                 problemas.append(f"trecho cru de caso anterior ({e.chunk_id})")
     if "chamados-200" in m:
         problemas.append("nome do arquivo da base")
+    if re.search(r"\bpol-[a-z]+-\d+\b", m) or "politicas/" in m:
+        problemas.append("identificador interno de regra da politica")
     for termo in _JARGAO:
         if re.search(rf"(?<!\w){re.escape(termo)}(?!\w)", m):
             problemas.append(f"jargao interno '{termo}'")

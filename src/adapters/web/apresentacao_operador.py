@@ -27,6 +27,7 @@ ETAPAS = {
     "entrega_resposta": "Enquadramento da resposta",
     "ticket_recebido": "Caso recebido pelo fluxo",
     "classificacao": "Classificação",
+    "verificacao_base": "Rota conferida na base",
     "subagente": "Parecer da área",
     "composicao": "Composição da resposta",
     "status_final": "Status final do fluxo",
@@ -63,6 +64,8 @@ def _resumo(e: TraceEvent) -> str:
         return "sem rota" if d.get("sem_rota") else "áreas: " + ", ".join(d.get("areas") or [])
     if e.etapa == "subagente":
         return _curto(d.get("conclusao"))
+    if e.etapa == "verificacao_base":
+        return "conflito com a rota" if e.gaps else ("falha" if e.erros else "sem conflito")
     if e.etapa == "composicao":
         return f"desfecho: {d.get('desfecho')}" if d.get("desfecho") else ""
     if e.etapa == "status_final":

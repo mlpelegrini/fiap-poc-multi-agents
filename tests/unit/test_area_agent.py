@@ -1,14 +1,16 @@
 import json
 
+import pytest
+
 from src.application.area_agent import AreaAgent
 from src.application.area_prompts import AREA_PROMPTS
 from src.domain.area import Area
-from src.domain.coherence import GAP_BASE_SEM_POLITICA
+from src.domain.coherence import GAP_SEM_REGRA_APLICADA
 from src.domain.models import Chamado, Ticket
 from src.domain.policy import Limiares
 from src.domain.status import TicketStatus as S
 from src.ports.llm import LLMResponse
-from tests.fakes.llm import ScriptedLLM, tool_call
+from tests.fakes.llm import ScriptedLLM, SempreResponde, tool_call
 from tests.fakes.retriever import InMemoryRetriever
 
 LIMIARES_BAIXOS = Limiares(recuperacao_minima=0.05, confianca_minima=0.5)  # fake usa Jaccard (escala menor)
@@ -49,7 +51,7 @@ def test_caminho_feliz_gera_parecer_fundamentado_nas_fontes_citadas():
     assert p.status_sugerido is S.AGUARDANDO_CLIENTE and p.acoes_cliente == ["Envie o numero do pedido"]
     assert [e.chunk_id for e in p.evidencias] == ["R1"]          # so o que o modelo citou
     assert p.evidencias[0].fonte == "chamados-200.csv:R1 (linha 2)"
-    assert GAP_BASE_SEM_POLITICA in p.gaps
+    assert GAP_SEM_REGRA_APLICADA in p.gaps
     assert len(res.recuperados) >= 1 and res.tool_calls[0].name == "emitir_parecer" and res.raw == {"fake": True}
 
 
@@ -74,7 +76,7 @@ def test_agente_recebe_somente_a_projecao_da_sua_area():
 
 def test_cada_area_usa_seu_proprio_prompt_de_sistema():
     for area in Area:
-        llm = ScriptedLLM(parecer_call())
+        llm = ScriptedLLM(parecer_call(fontes_citadas=[]))     # cada area recupera so os casos dela
         agente(llm, area).run(TICKET)
         assert llm.calls[0]["system"] == AREA_PROMPTS[area]
 
@@ -109,7 +111,7 @@ def test_recuperacao_fraca_vira_lacuna_no_parecer_e_o_modelo_e_avisado():
 
 def test_resolvido_com_lacuna_bloqueante_nao_passa_vira_erro_explicito_e_registrado():
     t = Ticket(id="T9", texto="quero saber como alterar a forma de pagamento do meu cartao", produto="Mouse")
-    llm = ScriptedLLM(parecer_call(status_sugerido="RESOLVIDO", acoes_cliente=[], fontes_citadas=["R1"]))
+    llm = SempreResponde(parecer_call(status_sugerido="RESOLVIDO", acoes_cliente=[], fontes_citadas=["R1"]))
     p = agente_padrao(llm).run(t).parecer
     assert p.status_sugerido is S.ERRO
     erro = [g for g in p.gaps if g.tipo is GapType.ERRO]
@@ -123,18 +125,39 @@ def test_dados_faltantes_informados_pelo_modelo_viram_lacuna_ausente_e_bloqueiam
     ausente = [g for g in p.gaps if g.tipo is GapType.AUSENTE]
     assert ausente and "numero do pedido" in ausente[0].descricao
 
-    llm = ScriptedLLM(parecer_call(status_sugerido="RESOLVIDO", acoes_cliente=[], dados_faltantes=["numero do pedido"]))
+    llm = SempreResponde(parecer_call(status_sugerido="RESOLVIDO", acoes_cliente=[], dados_faltantes=["numero do pedido"]))
     assert agente(llm).run(TICKET).parecer.status_sugerido is S.ERRO
 
 
-def test_conflito_entre_categoria_do_cliente_e_area_vira_lacuna_conflitante():
+def test_categoria_informada_nao_e_verificada_por_area_e_sim_no_roteamento():
+    # a comparacao com a categoria do cliente e feita uma vez, contra toda a rota (ProcessTicket)
     t = TICKET.model_copy(update={"categoria_informada": "devolucao_ressarcimento"})
     p = agente(ScriptedLLM(parecer_call())).run(t).parecer
-    assert GapType.CONFLITANTE in tipos(p)
+    assert GapType.CONFLITANTE not in tipos(p)
+
+
+class RetrieverEspiao(InMemoryRetriever):
+    def __init__(self):
+        super().__init__()
+        self.buscas = []
+
+    def search(self, query, k=5, classes=None, excluir_ids=frozenset()):
+        self.buscas.append(classes)
+        return super().search(query, k=k, classes=classes, excluir_ids=excluir_ids)
+
+
+@pytest.mark.parametrize("area,classes", [(Area.ENTREGA, {"entrega"}), (Area.DEFEITO, {"divergente_defeito"}),
+                                          (Area.DIVERGENTE, {"divergente_defeito"})])
+def test_cada_subagente_consulta_so_os_casos_da_sua_area(area, classes):
+    r = RetrieverEspiao()
+    r.index(BASE)
+    res = AreaAgent(area, ScriptedLLM(parecer_call(fontes_citadas=[])), r, k=3, limiares=LIMIARES_BAIXOS).run(TICKET)
+    assert r.buscas == [frozenset(classes)]
+    assert res.recuperados and all(e.classe in classes for e in res.recuperados)
 
 
 def test_aguardando_cliente_sem_acao_para_o_cliente_e_incoerente():
-    p = agente(ScriptedLLM(parecer_call(acoes_cliente=[]))).run(TICKET).parecer
+    p = agente(SempreResponde(parecer_call(acoes_cliente=[]))).run(TICKET).parecer
     assert p.status_sugerido is S.ERRO and any("acao" in g.descricao for g in p.gaps if g.tipo is GapType.ERRO)
 
 
@@ -194,10 +217,10 @@ def test_falha_do_llm_registra_erro_e_preserva_o_que_o_rag_trouxe():
                                        fontes_citadas="R1")]), "fontes_citadas"),
 ])
 def test_saida_invalida_do_modelo_vira_parecer_erro_com_a_causa(resp, trecho):
-    res = agente(ScriptedLLM(resp)).run(TICKET)
+    res = agente(SempreResponde(resp)).run(TICKET)
     assert res.parecer.status_sugerido is S.ERRO
     assert trecho in _erro(res.parecer)[0].descricao
-    assert res.tool_calls == resp.tool_calls   # tool_use original preservado no resultado
+    assert res.tool_calls == resp.tool_calls * 2   # tool_use original das duas tentativas preservado
 
 
 # ---------- ciclo 7: excluir_ids, isolamento entre chamados, fabrica ----------
@@ -231,3 +254,168 @@ def test_status_sugerido_vem_primeiro_no_esquema_do_parecer():
     # campo decisivo antes do texto longo: o modelo nao o esquece depois de redigir a conclusao
     from src.application.area_agent import PARECER_TOOL
     assert next(iter(PARECER_TOOL.parameters["properties"])) == "status_sugerido"
+
+
+# ---------- uma re-tentativa com feedback da validacao (nunca conserto silencioso) ----------
+def test_parecer_incoerente_ganha_uma_nova_tentativa_com_o_motivo_e_ambas_ficam_registradas():
+    ruim = parecer_call(acoes_cliente=[])                      # AGUARDANDO_CLIENTE sem acao: incoerente
+    boa = parecer_call(acoes_cliente=["Envie o numero do pedido"])
+    llm = ScriptedLLM(ruim, boa)
+    res = agente(llm).run(TICKET)
+    assert res.parecer.status_sugerido is S.AGUARDANDO_CLIENTE and res.parecer.acoes_cliente
+    assert len(llm.calls) == 2
+    assert "acao" in llm.calls[1]["user"] and "acao" not in llm.calls[0]["user"]   # o motivo chega so na 2a
+    assert len(res.tentativas_invalidas) == 1 and "acao" in res.tentativas_invalidas[0]
+    assert len(res.tool_calls) == 2                                              # a recusada continua no trace
+    assert not [g for g in res.parecer.gaps if g.tipo is GapType.ERRO]
+
+
+def test_saida_fora_do_contrato_tambem_ganha_uma_nova_tentativa():
+    llm = ScriptedLLM(LLMResponse(text="nao vou chamar a tool"), parecer_call())
+    res = agente(llm).run(TICKET)
+    assert res.parecer.status_sugerido is S.AGUARDANDO_CLIENTE and len(llm.calls) == 2
+    assert "emitir_parecer" in res.tentativas_invalidas[0]
+
+
+def test_o_retry_e_um_so_e_o_erro_da_segunda_tentativa_e_o_que_fica():
+    llm = SempreResponde(parecer_call(acoes_cliente=[]))
+    res = agente(llm).run(TICKET)
+    assert len(llm.calls) == 2 and res.parecer.status_sugerido is S.ERRO
+    assert len(res.tentativas_invalidas) == 1
+
+
+def test_falha_de_infraestrutura_do_llm_nao_e_repetida():
+    class Conta:
+        n = 0
+
+        def chat(self, *a, **k):
+            Conta.n += 1
+            raise LLMError("timeout")
+    r = InMemoryRetriever()
+    r.index(BASE)
+    AreaAgent(Area.ENTREGA, Conta(), r, limiares=LIMIARES_BAIXOS).run(TICKET)
+    assert Conta.n == 1
+
+
+def test_primeira_tentativa_boa_nao_gera_tentativas_invalidas_nem_feedback():
+    llm = ScriptedLLM(parecer_call())
+    res = agente(llm).run(TICKET)
+    assert res.tentativas_invalidas == [] and len(llm.calls) == 1
+
+
+def test_resolvido_sem_fonte_citada_vira_nova_tentativa_e_depois_erro_explicito_sem_excecao():
+    # antes: Parecer(RESOLVIDO, sem base) levantava ValidationError sem tratamento
+    llm = SempreResponde(parecer_call(status_sugerido="RESOLVIDO", acoes_cliente=[], fontes_citadas=[]))
+    res = agente(llm).run(TICKET)
+    assert len(llm.calls) == 2 and res.parecer.status_sugerido is S.ERRO
+    assert any("regra" in g.descricao for g in res.parecer.gaps if g.tipo is GapType.ERRO)
+
+
+def test_consulta_a_base_usa_so_o_relato_do_cliente():
+    from src.application.area_agent import consulta_do_ticket
+    assert consulta_do_ticket(TICKET) == TICKET.texto and "Mouse" not in consulta_do_ticket(TICKET)
+
+
+
+# ---------- politica da area ----------
+from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA  # noqa: E402
+from src.application.area_prompts import AREA_PROMPTS_COM_POLITICA  # noqa: E402
+from src.domain.coherence import GAP_SEM_REGRA_APLICADA  # noqa: E402
+
+
+def agente_pol(llm, area=Area.ENTREGA):
+    r = InMemoryRetriever()
+    r.index(BASE)
+    return AreaAgent(area, llm, r, k=3, limiares=LIMIARES_BAIXOS, politica=POLITICA_TESTE[area])
+
+
+def resolvido(**over):
+    args = dict(status_sugerido="RESOLVIDO", acoes_cliente=[], fontes_citadas=[],
+                regras_aplicadas=[CITACAO], conclusao="Atraso confirmado: reenvio ou reembolso.")
+    args.update(over)
+    return parecer_call(**args)
+
+
+def test_com_politica_o_subagente_recebe_as_regras_da_area_como_dado_e_o_campo_para_cita_las():
+    llm = ScriptedLLM(parecer_call())
+    agente_pol(llm).run(TICKET)
+    c = llm.calls[0]
+    assert c["system"] == AREA_PROMPTS_COM_POLITICA[Area.ENTREGA]
+    assert "<politica_da_area>" in c["user"] and "POL-TESTE-01" in c["user"] and REGRA.texto in c["user"]
+    assert "regras_aplicadas" in c["tools"][0].parameters["properties"]
+
+
+def test_sem_politica_nao_ha_bloco_nem_campo_de_regras():
+    llm = ScriptedLLM(parecer_call())
+    agente(llm).run(TICKET)
+    assert "<politica_da_area>" not in llm.calls[0]["user"]
+    assert "regras_aplicadas" not in llm.calls[0]["tools"][0].parameters["properties"]
+
+
+def test_resolvido_com_regra_aplicada_e_aceito_sem_caso_citado_e_sem_a_lacuna_de_falta_de_regra():
+    res = agente_pol(ScriptedLLM(resolvido())).run(TICKET)
+    p = res.parecer
+    assert p.status_sugerido is S.RESOLVIDO and [r.regra for r in p.regras_aplicadas] == [POLITICA_TESTE[Area.ENTREGA][0]]
+    assert p.regras_aplicadas[0].como_se_aplica == CITACAO["como_se_aplica"]
+    assert GAP_SEM_REGRA_APLICADA not in p.gaps
+
+
+def test_parecer_sem_regra_aplicada_carrega_a_lacuna_de_falta_de_regra():
+    p = agente_pol(ScriptedLLM(parecer_call())).run(TICKET).parecer
+    assert GAP_SEM_REGRA_APLICADA in p.gaps
+
+
+def test_regra_citada_que_nao_esta_na_politica_e_saida_invalida_com_nova_tentativa():
+    llm = ScriptedLLM(resolvido(regras_aplicadas=[{"id": "POL-INVENTADA-09", "como_se_aplica": "porque sim, aplica-se"}]),
+                      resolvido())
+    res = agente_pol(llm).run(TICKET)
+    assert len(llm.calls) == 2 and "POL-INVENTADA-09" in res.tentativas_invalidas[0]
+    assert res.parecer.status_sugerido is S.RESOLVIDO
+
+
+def test_prazo_que_nao_esta_na_politica_nem_no_chamado_e_recusado_com_o_motivo():
+    inventado = resolvido(conclusao="Voce recebe o reembolso em 15 dias uteis.")
+    llm = ScriptedLLM(inventado, resolvido(conclusao="Voce escolhe entre reenvio e reembolso em ate 7 dias."))
+    res = agente_pol(llm).run(TICKET)
+    assert len(llm.calls) == 2 and "15" in llm.calls[1]["user"]
+    assert res.parecer.status_sugerido is S.RESOLVIDO and "7 dias" in res.parecer.conclusao
+
+
+def test_prazo_da_politica_da_area_e_aceito_mesmo_sem_a_regra_citada():
+    # Medido (avaliacao real): o modelo cita o prazo de uma regra ao pedir um dado ("a data de recebimento
+    # define o prazo de 7 dias") ou ao dizer que ela NAO se aplica, sem cita-la como aplicada. O numero esta
+    # na politica entregue a ele: nao e inventado.
+    llm = ScriptedLLM(parecer_call(acoes_cliente=["Informe a data de recebimento: ela define o prazo de 7 dias."]))
+    res = agente_pol(llm).run(TICKET)
+    assert len(llm.calls) == 1 and res.parecer.status_sugerido is S.AGUARDANDO_CLIENTE
+
+
+def test_prazo_inventado_nas_acoes_persistente_vira_erro_explicito():
+    llm = SempreResponde(parecer_call(acoes_cliente=["Envie as fotos em 3 dias"]))
+    p = agente_pol(llm).run(TICKET).parecer
+    assert p.status_sugerido is S.ERRO and any("3" in g.descricao for g in p.gaps if g.tipo is GapType.ERRO)
+
+
+def test_fabrica_entrega_a_cada_agente_a_politica_da_sua_area():
+    ags = build_area_agents(ScriptedLLM(), InMemoryRetriever(), politicas=POLITICA_TESTE)
+    assert all(ags[a]._politica == POLITICA_TESTE[a] for a in Area)
+
+
+
+@pytest.mark.parametrize("citacao,trecho", [
+    ([{"id": "POL-TESTE-01", "como_se_aplica": "  "}], "como_se_aplica"),            # sem justificativa
+    ([{"id": "POL-TESTE-01"}], "como_se_aplica"),
+    (["POL-TESTE-01"], "regras_aplicadas"),                                          # formato antigo: so o id
+    ([CITACAO, CITACAO], "repetida"),
+])
+def test_citacao_de_regra_sem_justificativa_ou_fora_do_formato_e_saida_invalida_com_nova_tentativa(citacao, trecho):
+    llm = ScriptedLLM(resolvido(regras_aplicadas=citacao), resolvido())
+    res = agente_pol(llm).run(TICKET)
+    assert len(llm.calls) == 2 and trecho in res.tentativas_invalidas[0]
+    assert res.parecer.status_sugerido is S.RESOLVIDO
+
+
+def test_tool_pede_o_id_e_como_a_regra_se_aplica():
+    from src.application.area_agent import parecer_tool
+    item = parecer_tool(False, com_politica=True).parameters["properties"]["regras_aplicadas"]["items"]
+    assert item["type"] == "object" and set(item["required"]) == {"id", "como_se_aplica"}

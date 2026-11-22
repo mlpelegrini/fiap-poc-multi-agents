@@ -1,7 +1,7 @@
 """Raiz de composicao: unico lugar que le a configuracao, instancia adaptadores e injeta dependencias."""
 import os
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -13,6 +13,7 @@ from src.adapters.embedding_openai import OpenAIEmbedding
 from src.adapters.embedding_voyage import VoyageEmbedding
 from src.adapters.hybrid_retriever import ChromaHybridRetriever
 from src.adapters.jsonl_trace import JsonlTrace
+from src.adapters.politicas_md import MarkdownPoliticas
 from src.adapters.seed_csv import ler_linhas_seed
 from src.adapters.sqlite_eventos import SqliteEventos
 from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
@@ -33,7 +34,10 @@ from src.application.composer import Composer
 from src.application.process_ticket import ProcessTicket
 from src.application.seed import construir_seed, gravar_seed
 from src.domain.errors import ConfigurationError
+from src.domain.area import Area
 from src.domain.models import Chamado
+from src.domain.policy import LIMIARES, Limiares
+from src.domain.politica import RegraPolitica
 from src.ports.embedding import EmbeddingPort
 from src.ports.eventos import EventosPort
 from src.ports.llm import LLMPort
@@ -87,6 +91,9 @@ class Config(BaseModel):
     voyage_api_key: SecretStr | None = None
     openai_reasoning_effort: str | None = None
     data_path: Path = RAIZ / "data" / "chamados-200.csv"
+    politicas_path: Path = RAIZ / "data" / "politicas"
+    # Calibrado para os embeddings reais (ver src/domain/policy.py); recalibre se trocar o embedding.
+    recuperacao_minima: float = LIMIARES.recuperacao_minima
     trace_dir: Path = RAIZ / "traces"
     k: int = 5
 
@@ -138,6 +145,14 @@ class Config(BaseModel):
                     raise ValueError
             except ValueError:
                 problemas.append(f"RETRIEVAL_K inválido ({get('RETRIEVAL_K')!r}); use um inteiro >= 1")
+        recuperacao = LIMIARES.recuperacao_minima
+        if get("RECUPERACAO_MINIMA"):
+            try:
+                recuperacao = float(get("RECUPERACAO_MINIMA"))
+                if not 0 < recuperacao < 1:
+                    raise ValueError
+            except ValueError:
+                problemas.append(f"RECUPERACAO_MINIMA inválido ({get('RECUPERACAO_MINIMA')!r}); use um número entre 0 e 1")
         if problemas:
             raise ConfigurationError(
                 "Configuração incompleta ou inválida:\n  - " + "\n  - ".join(problemas)
@@ -148,6 +163,7 @@ class Config(BaseModel):
         if get("TRACE_DIR"):
             extras["trace_dir"] = Path(get("TRACE_DIR"))
         return cls(llm_provider=provider, llm_model=llm_model, embedding_model=emb_model, k=k,
+                   recuperacao_minima=recuperacao,
                    openai_api_key=get("OPENAI_API_KEY") or None,
                    anthropic_api_key=get("ANTHROPIC_API_KEY") or None,
                    voyage_api_key=get("VOYAGE_API_KEY") or None,
@@ -159,6 +175,7 @@ class Sistema:
     handler: TicketHandlerPort
     trace: TracePort
     chamados: list[Chamado]
+    politicas: dict[Area, list[RegraPolitica]] = field(default_factory=dict)
 
 
 def montar(config: Config, llm: LLMPort, embedding: EmbeddingPort, trace: TracePort | None = None) -> Sistema:
@@ -167,8 +184,11 @@ def montar(config: Config, llm: LLMPort, embedding: EmbeddingPort, trace: TraceP
     retriever = ChromaHybridRetriever(embedding)
     retriever.index(chamados)
     trace = trace or JsonlTrace(config.trace_dir)
-    handler = ProcessTicket(Classifier(llm), build_area_agents(llm, retriever, k=config.k), Composer(llm), trace)
-    return Sistema(handler=handler, trace=trace, chamados=chamados)
+    politicas = MarkdownPoliticas(config.politicas_path).load()
+    handler = ProcessTicket(Classifier(llm), build_area_agents(llm, retriever, k=config.k, politicas=politicas, limiares=Limiares(
+        recuperacao_minima=config.recuperacao_minima, confianca_minima=LIMIARES.confianca_minima)),
+                            Composer(llm), trace, retriever=retriever, k=config.k)
+    return Sistema(handler=handler, trace=trace, chamados=chamados, politicas=politicas)
 
 
 @dataclass

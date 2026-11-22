@@ -4,11 +4,12 @@ O status NAO e inventado aqui: vem do dominio (pareceres + regras). So quando o 
 chamou nenhuma tool o compositor escolhe, entre status permitidos, como seguir.
 """
 import json
+import re
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-from src.application.prompting import REGRA_DADOS, delimit_as_data
+from src.application.prompting import REGRA_DADOS, delimit_as_data, feedback_de_validacao
 from src.domain.errors import ComposerError, LLMError
 from src.domain.models import Gap, Ticket
 from src.domain.parecer import Parecer
@@ -18,10 +19,13 @@ from src.domain.state import SEM_ROTA_STATUS, project_for_composer
 from src.domain.status import TicketStatus
 from src.ports.llm import LLMPort, ToolCall, ToolSpec
 
+MAX_REPETICOES = 1  # uma nova tentativa com feedback da validacao; a segunda falha vira ComposerError
+
 _PROPS = {
     "mensagem": {"type": "string", "description": "Resposta ao cliente em linguagem simples."},
     "proximos_passos": {"type": "array", "items": {"type": "string"},
-                        "description": "O que o cliente precisa enviar/fazer ou o proximo passo possivel."},
+                        "description": ("O que o cliente precisa enviar/fazer ou o proximo passo possivel. "
+                                        "Obrigatorio (ao menos um) quando o status nao e RESOLVIDO.")},
     "avisos": {"type": "array", "items": {"type": "string"},
                "description": "Uma frase simples por tipo de lacuna informada, explicando-a ao cliente."},
 }
@@ -66,6 +70,19 @@ class ComposerResult(BaseModel):
     resposta: RespostaUsuario
     tool_calls: list[ToolCall] = Field(default_factory=list)
     raw: dict[str, Any] = Field(default_factory=dict)
+    tentativas_invalidas: list[str] = Field(default_factory=list)  # motivos das tentativas recusadas (auditoria)
+
+
+_ID_DE_CASO = re.compile(r"\bR\d{3,}\b")
+
+
+def _motivo_sem_dado_interno(erro: ComposerError) -> str:
+    """O feedback diz o que foi violado, mas nunca devolve ao modelo o id/trecho interno que ele vazou."""
+    msg = _ID_DE_CASO.sub("outro caso", str(erro))
+    if "vazamento" in msg:
+        return ("a resposta contem dado interno ou reproduz trecho de outro caso; reescreva com suas proprias "
+                "palavras, sem identificadores, sem copiar trechos e sem termos tecnicos")
+    return msg
 
 
 class Composer:
@@ -80,17 +97,27 @@ class Composer:
         if status is None:
             contexto["mensagem_do_classificador"] = mensagem_modelo
         user = delimit_as_data("contexto_do_atendimento", json.dumps(contexto, ensure_ascii=False))
-        try:
-            resp = self._llm.chat(com_contexto(_SYSTEM, ticket), user, [responder_tool(status is None)], tool_choice=RESPONDER_TOOL.name)
-        except LLMError as e:
-            raise ComposerError(f"falha ao consultar o modelo: {e}") from e
-
-        try:
-            return self._validar(resp, ticket, pareceres, status, gaps_roteamento)
-        except ComposerError as e:
-            if not e.tool_calls:          # a auditoria precisa ver o que o modelo devolveu e foi recusado
-                e.tool_calls = list(resp.tool_calls)
-            raise
+        tool = responder_tool(status is None)
+        recusadas: list[str] = []
+        calls: list[ToolCall] = []
+        for tentativa in range(1 + MAX_REPETICOES):
+            pedido = user + (feedback_de_validacao(recusadas[-1], RESPONDER_TOOL.name) if recusadas else "")
+            try:
+                resp = self._llm.chat(com_contexto(_SYSTEM, ticket), pedido, [tool],
+                                      tool_choice=RESPONDER_TOOL.name)
+            except LLMError as e:  # falha de infraestrutura: nao se repete
+                raise ComposerError(f"falha ao consultar o modelo: {e}", calls) from e
+            calls += resp.tool_calls
+            try:
+                r = self._validar(resp, ticket, pareceres, status, gaps_roteamento)
+            except ComposerError as e:
+                if tentativa == MAX_REPETICOES:
+                    anteriores = f" (tentativa anterior recusada: {recusadas[0]})" if recusadas else ""
+                    raise ComposerError(f"{e}{anteriores}", calls) from e
+                recusadas.append(_motivo_sem_dado_interno(e))
+                continue
+            return r.model_copy(update={"tool_calls": calls, "tentativas_invalidas": recusadas})
+        raise AssertionError("inalcancavel")  # o laco sempre retorna ou levanta na ultima tentativa
 
     def _validar(self, resp: Any, ticket: Ticket, pareceres: list[Parecer], status: TicketStatus | None,
                  gaps_roteamento: list[Gap]) -> ComposerResult:
@@ -105,6 +132,9 @@ class Composer:
                 raise ComposerError(f"campo {campo} deve ser lista de textos")
 
         final = self._status_final(status, a.get("status"))
+        if final is not TicketStatus.RESOLVIDO and not any(p.strip() for p in a["proximos_passos"]):
+            raise ComposerError(f"proximos_passos vazio: com status {final.value} o cliente precisa de ao menos um "
+                                "proximo passo (o que enviar, o que fazer ou o caminho disponivel)")
         todas = [g for p in pareceres for g in p.gaps] + gaps_roteamento
         exigidos = len({g.tipo for g in todas})
         explicados = [x for x in a["avisos"] if x.strip()]
@@ -119,7 +149,8 @@ class Composer:
             resposta = RespostaUsuario(
                 status=final, desfecho=desfecho_para(final), mensagem=mensagem.strip(),
                 proximos_passos=a["proximos_passos"], avisos=explicados,
-                fontes=list(dict.fromkeys(e.fonte for p in pareceres for e in p.evidencias)))
+                fontes=list(dict.fromkeys([*(e.fonte for p in pareceres for e in p.evidencias),
+                                           *(r.fonte for p in pareceres for r in p.regras_aplicadas)])))
         except ValueError as e:
             raise ComposerError(f"resposta incoerente: {e}") from e
         return ComposerResult(resposta=resposta, tool_calls=resp.tool_calls, raw=resp.raw)

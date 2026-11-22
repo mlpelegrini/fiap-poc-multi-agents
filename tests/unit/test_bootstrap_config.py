@@ -125,3 +125,12 @@ def test_reasoning_effort_chega_ao_adaptador_openai():
     from src.bootstrap import criar_llm
     llm = criar_llm(Config.from_env({**OPEN, "OPENAI_REASONING_EFFORT": "none"}))
     assert llm._reasoning_effort == "none"
+
+
+def test_limiar_de_recuperacao_fraca_vem_do_dominio_e_pode_ser_recalibrado_por_ambiente():
+    from src.domain.policy import LIMIARES
+    assert Config.from_env(OK).recuperacao_minima == LIMIARES.recuperacao_minima
+    assert Config.from_env({**OK, "RECUPERACAO_MINIMA": "0.4"}).recuperacao_minima == 0.4
+    for ruim in ("abc", "1.5", "0"):
+        with pytest.raises(ConfigurationError, match="RECUPERACAO_MINIMA"):
+            Config.from_env({**OK, "RECUPERACAO_MINIMA": ruim})

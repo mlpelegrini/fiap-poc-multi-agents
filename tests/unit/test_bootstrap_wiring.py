@@ -107,3 +107,17 @@ def test_montar_web_sem_nenhum_provedor_valido_falha_listando_o_que_falta(tmp_pa
     from src.bootstrap import montar_web
     with pytest.raises(ConfigurationError, match="OPENAI_API_KEY"):
         montar_web({"TRACE_DIR": str(tmp_path / "t")})
+
+
+
+def test_montar_carrega_a_politica_das_cinco_areas_e_entrega_aos_subagentes(tmp_path):
+    from src.domain.area import Area
+    s = montar(config(tmp_path), roteiro(), HashEmbedding())
+    assert set(s.politicas) == set(Area) and all(s.politicas[a] for a in Area)
+
+
+def test_montar_entrega_aos_subagentes_o_limiar_configurado(tmp_path):
+    from src.domain.area import Area
+    c = config(tmp_path).model_copy(update={"recuperacao_minima": 0.42})
+    s = montar(c, roteiro(), HashEmbedding())
+    assert all(s.handler._agents[a]._limiares.recuperacao_minima == 0.42 for a in Area)

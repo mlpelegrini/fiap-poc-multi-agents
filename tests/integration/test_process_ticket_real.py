@@ -32,7 +32,7 @@ def caso_de_uso(tmp_path_factory):
     chamados = CsvKnowledgeSource(CSV).load()
     retriever.index(chamados)
     trace = JsonlTrace(tmp_path_factory.mktemp("traces"))
-    pt = ProcessTicket(Classifier(llm), build_area_agents(llm, retriever), Composer(llm), trace)
+    pt = ProcessTicket(Classifier(llm), build_area_agents(llm, retriever), Composer(llm), trace, retriever=retriever)
     return pt, chamados, trace
 
 

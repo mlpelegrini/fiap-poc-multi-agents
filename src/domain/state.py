@@ -4,7 +4,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from src.domain.area import Area
-from src.domain.coherence import GAP_CLASSIFICACAO_INCERTA
+from src.domain.coherence import GAP_CLASSIFICACAO_INCERTA, gaps_bloqueantes
 from src.domain.models import Gap, Ticket
 from src.domain.parecer import Parecer
 from src.domain.routing import RoutingDecision
@@ -23,6 +23,7 @@ class TicketState(BaseModel):
     routing: RoutingDecision | None = None
     pareceres: list[Parecer] = Field(default_factory=list)
     erros: list[str] = Field(default_factory=list)
+    alertas_roteamento: list[Gap] = Field(default_factory=list)  # rota x categoria do cliente x base
 
     def _exigir_aberto(self) -> None:
         if self.status.is_final:
@@ -36,10 +37,13 @@ class TicketState(BaseModel):
         self._exigir_aberto()
         self.pareceres.append(parecer)
 
+    def set_alertas_roteamento(self, gaps: list[Gap]) -> None:
+        self._exigir_aberto()
+        self.alertas_roteamento = list(gaps)
+
     def gaps_roteamento(self) -> list[Gap]:
-        if self.routing is not None and self.routing.baixa_confianca():
-            return [GAP_CLASSIFICACAO_INCERTA]
-        return []
+        incerta = [GAP_CLASSIFICACAO_INCERTA] if self.routing is not None and self.routing.baixa_confianca() else []
+        return [*incerta, *self.alertas_roteamento]
 
     def proposed_status(self) -> TicketStatus | None:
         """Status que o estado atual implica (funcao pura). None = sem rota: decidido com o compositor."""
@@ -49,7 +53,8 @@ class TicketState(BaseModel):
         if self.routing is not None:
             if self.routing.precisa_escalar and status is not TicketStatus.ERRO:
                 status = pior_de(status, TicketStatus.ESCALADO_HUMANO)
-            if self.routing.baixa_confianca() and status is TicketStatus.RESOLVIDO:
+            rota_incerta = self.routing.baixa_confianca() or gaps_bloqueantes(self.alertas_roteamento)
+            if rota_incerta and status is TicketStatus.RESOLVIDO:
                 status = TicketStatus.AGUARDANDO_CLIENTE
         return status
 

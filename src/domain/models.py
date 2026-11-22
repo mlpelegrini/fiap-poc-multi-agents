@@ -71,7 +71,10 @@ class Chamado(BaseModel):
     categoria_informada: str
 
     def conteudo_indexado(self) -> str:
-        return f"Produto: {self.produto} ({self.categoria_produto}). {self.texto}"
+        """So o relato. O nome do produto agrupava por produto (cada um aparece em 3 a 5 classes), nao por
+        tipo de problema: medido em leave-one-out, o vizinho mais proximo acertava a classe em 58% com ele e
+        em 93% sem ele. Nomes de produto citados no relato continuam no texto."""
+        return self.texto
 
     def como_evidencia(self, score: float) -> Evidence:
         return Evidence(chunk_id=self.id, linha_csv=self.linha_csv, score=score,

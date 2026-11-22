@@ -2,18 +2,19 @@ import pytest
 
 from src.domain.area import Area
 from src.domain.coherence import GAP_CLASSIFICACAO_INCERTA
-from src.domain.models import Evidence, GapType, Ticket
+from src.domain.models import Evidence, Gap, GapType, Ticket
 from src.domain.parecer import Parecer
 from src.domain.routing import AreaChoice, RoutingDecision
 from src.domain.state import SEM_ROTA_STATUS, TicketState
 from src.domain.status import TicketStatus as S
+from tests.fakes.politicas import APLICADA, REGRA
 
 T = Ticket(id="T1", texto="x")
 EV = [Evidence(chunk_id="R1", linha_csv=2, score=0.7, texto="t", classe="entrega")]
 
 
 def parecer(status, area=Area.ENTREGA):
-    return Parecer(area=area, conclusao="c", status_sugerido=status, evidencias=EV,
+    return Parecer(area=area, conclusao="c", status_sugerido=status, evidencias=EV, regras_aplicadas=[APLICADA],
                    acoes_cliente=["acao"] if status is S.AGUARDANDO_CLIENTE else [])
 
 
@@ -72,3 +73,27 @@ def test_finalizar_com_status_diferente_do_proposto_e_recusado():
 
 def test_finalizar_sem_argumento_usa_o_proposto():
     assert estado(S.IMPOSSIVEL).finalize() is S.IMPOSSIVEL
+
+
+CONFLITO_ROTA = Gap(tipo=GapType.CONFLITANTE, descricao="O cliente indicou 'entrega', mas a analise apontou 'defeito'.")
+
+
+def test_alerta_de_roteamento_entra_nas_lacunas_do_roteamento_junto_da_baixa_confianca():
+    s = estado(S.RESOLVIDO, conf=0.2)
+    s.set_alertas_roteamento([CONFLITO_ROTA])
+    assert s.gaps_roteamento() == [GAP_CLASSIFICACAO_INCERTA, CONFLITO_ROTA]
+
+
+def test_conflito_do_roteamento_impede_resolvido_como_a_baixa_confianca():
+    s = estado(S.RESOLVIDO)
+    s.set_alertas_roteamento([CONFLITO_ROTA])
+    assert s.proposed_status() is S.AGUARDANDO_CLIENTE
+    s2 = estado(S.IMPOSSIVEL)
+    s2.set_alertas_roteamento([CONFLITO_ROTA])
+    assert s2.proposed_status() is S.IMPOSSIVEL       # nao rebaixa nem promove outros status
+
+
+def test_alerta_nao_bloqueante_no_roteamento_nao_impede_resolvido():
+    s = estado(S.RESOLVIDO)
+    s.set_alertas_roteamento([Gap(tipo=GapType.INCOMPLETO, descricao="so informativo")])
+    assert s.proposed_status() is S.RESOLVIDO

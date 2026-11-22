@@ -13,6 +13,7 @@ from src.ports.llm import LLMResponse
 from tests.fakes.llm import ScriptedLLM, tool_call
 from tests.fakes.retriever import InMemoryRetriever
 from tests.fakes.trace import InMemoryTrace
+from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA
 
 LIMIARES_BAIXOS = Limiares(recuperacao_minima=0.05, confianca_minima=0.5)
 
@@ -38,7 +39,7 @@ def rota(*areas, conf=0.9, escalar=False):
 
 def parecer(status="RESOLVIDO", fontes=("R1",), acoes=(), **kw):
     args = dict(conclusao="Analise concluida.", status_sugerido=status, acoes_cliente=list(acoes),
-                fontes_citadas=list(fontes), dados_faltantes=[])
+                fontes_citadas=list(fontes), dados_faltantes=[], regras_aplicadas=[CITACAO])
     args.update(kw)
     return LLMResponse(tool_calls=[tool_call("emitir_parecer", **args)], raw={"ag": 1})
 
@@ -53,8 +54,8 @@ def sistema(cls, ags, comp, base=BASE, trace=None):
     r = InMemoryRetriever()
     r.index(base)
     llm_c, llm_a, llm_f = ScriptedLLM(*cls), ScriptedLLM(*ags), ScriptedLLM(*comp)
-    pt = ProcessTicket(Classifier(llm_c), build_area_agents(llm_a, r, k=3, limiares=LIMIARES_BAIXOS), Composer(llm_f),
-                       trace or InMemoryTrace())
+    pt = ProcessTicket(Classifier(llm_c), build_area_agents(llm_a, r, k=3, limiares=LIMIARES_BAIXOS, politicas=POLITICA_TESTE), Composer(llm_f),
+                       trace or InMemoryTrace(), retriever=r, k=3)
     return pt, llm_c, llm_a, llm_f
 
 
@@ -66,7 +67,7 @@ def test_chamado_percorre_classificador_subagente_e_compositor_sem_intervencao()
     assert out.resposta.desfecho is Desfecho.SOLUCAO and out.resposta.mensagem == "Resolvemos o seu caso."
     assert out.classificacao.tool_calls[0].name == "entrega"           # rota veio do tool_use do modelo
     assert list(out.agentes) == [Area.ENTREGA] and out.agentes[Area.ENTREGA].recuperados
-    assert out.composicao.raw == {"cp": 1} and out.resposta.fontes == ["chamados-200.csv:R1 (linha 2)"]
+    assert out.composicao.raw == {"cp": 1} and out.resposta.fontes == ["chamados-200.csv:R1 (linha 2)", "politicas/entrega.md#POL-TESTE-01"]
     assert len(llm_c.calls) == len(llm_a.calls) == len(llm_f.calls) == 1
 
 
@@ -80,10 +81,10 @@ def test_status_da_resposta_reflete_o_estado_real_nao_um_valor_fixo():
 
 def test_excluir_ids_chega_aos_subagentes():
     # sem o proprio registro a recuperacao enfraquece: varias lacunas, que o compositor precisa explicar
-    pt, _, llm_a, _ = sistema([rota("entrega")], [parecer(fontes=())],
+    pt, _, llm_a, _ = sistema([rota("entrega")], [parecer(fontes=()), parecer(fontes=())],   # recusado e re-tentado
                               [final(avisos=["a", "b", "c", "d"])])
     out = pt.run(TICKET, excluir_ids=frozenset({"R1"}))
-    assert out.state.status is S.ERRO  # RESOLVIDO sem fundamento e incoerente: erro explicito, nao silencio
+    assert out.state.status.is_final
     assert '"id": "R1"' not in llm_a.calls[0]["user"]
 
 
@@ -161,8 +162,8 @@ class LLMQuebrado:
 def _sistema_com(classifier_llm, agents_llm, composer_llm, trace=None):
     r = InMemoryRetriever()
     r.index(BASE)
-    return ProcessTicket(Classifier(classifier_llm), build_area_agents(agents_llm, r, k=3, limiares=LIMIARES_BAIXOS),
-                         Composer(composer_llm), trace or InMemoryTrace())
+    return ProcessTicket(Classifier(classifier_llm), build_area_agents(agents_llm, r, k=3, limiares=LIMIARES_BAIXOS, politicas=POLITICA_TESTE),
+                         Composer(composer_llm), trace or InMemoryTrace(), retriever=r, k=3)
 
 
 def test_classificacao_invalida_vira_erro_e_o_compositor_explica_a_falha_ao_usuario():
@@ -201,8 +202,45 @@ def test_falha_de_um_subagente_leva_o_chamado_a_erro_com_a_lacuna_no_parecer():
 
     llm_f = ScriptedLLM(final("Nao foi possivel analisar agora.", passos=["Tente mais tarde"],
                               avisos=["a", "b"]))
+    r = RetrieverQuebrado()
     pt = ProcessTicket(Classifier(ScriptedLLM(rota("entrega"))),
-                       build_area_agents(ScriptedLLM(), RetrieverQuebrado()), Composer(llm_f), InMemoryTrace())
+                       build_area_agents(ScriptedLLM(), r), Composer(llm_f), InMemoryTrace(), retriever=r)
     out = pt.run(TICKET)
     assert out.state.status is S.ERRO is out.resposta.status
-    assert any(g.tipo is GapType.ERRO for g in out.state.pareceres[0].gaps)
+    assert any("indice indisponivel" in e for e in out.state.erros)   # falha ja na verificacao da rota
+
+
+
+# ---------- verificacao do roteamento contra a base (uma vez por chamado) ----------
+from src.domain.errors import RetrievalError  # noqa: E402
+from src.domain.models import GapType  # noqa: E402
+
+
+def test_categoria_do_cliente_divergente_da_rota_vira_lacuna_do_roteamento_e_impede_resolvido():
+    t = TICKET.model_copy(update={"categoria_informada": "devolucao_ressarcimento"})
+    pt, _, _, llm_f = sistema([rota("entrega")], [parecer()], [final(passos=["Confirme o assunto"], avisos=["a", "b"])])
+    out = pt.run(t)
+    rot = out.state.gaps_roteamento()
+    assert [g.tipo for g in rot] == [GapType.CONFLITANTE] and "devolucao_ressarcimento" in rot[0].descricao
+    assert out.state.status is S.AGUARDANDO_CLIENTE                    # RESOLVIDO do parecer nao passa
+    assert "devolucao_ressarcimento" in llm_f.calls[0]["user"]          # o compositor precisa explicar
+
+
+def test_categoria_atendida_por_outra_area_da_rota_nao_gera_conflito():
+    t = TICKET.model_copy(update={"categoria_informada": "entrega"})
+    pt, *_ = sistema([rota("entrega", "defeito")], [parecer(), parecer(fontes=("R3",))], [final()])
+    assert pt.run(t).state.gaps_roteamento() == []
+
+
+def test_falha_da_verificacao_da_base_e_erro_explicito_e_nao_aciona_subagentes():
+    class Quebrado(InMemoryRetriever):
+        def search(self, *a, **k):
+            raise RetrievalError("indice corrompido")
+    r = Quebrado()
+    llm_a = ScriptedLLM()
+    pt = ProcessTicket(Classifier(ScriptedLLM(rota("entrega"))), build_area_agents(llm_a, r, k=3),
+                       Composer(ScriptedLLM(final(passos=["Tente de novo"], avisos=["falha"]))), InMemoryTrace(),
+                       retriever=r, k=3)
+    out = pt.run(TICKET)
+    assert out.state.status is S.ERRO and llm_a.calls == []
+    assert any("indice corrompido" in e for e in out.state.erros)

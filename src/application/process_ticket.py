@@ -9,18 +9,20 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from src.application.area_agent import AgentResult, AreaAgent
+from src.application.area_agent import AgentResult, AreaAgent, consulta_do_ticket
 from src.application.classifier import ClassificationResult, Classifier
 from src.application.composer import Composer, ComposerResult
 from src.domain.area import Area
 from src.domain.hitl import SinaisFluxo
-from src.domain.errors import ClassificationError, ComposerError, LLMError
+from src.domain.errors import ClassificationError, ComposerError, LLMError, RetrievalError
+from src.domain.gaps import conflitos_do_roteamento
 from src.domain.models import Gap, GapType, Ticket
 from src.domain.resposta import Desfecho, RespostaUsuario
 from src.domain.state import TicketState, project_for_agent, project_for_classifier, project_for_composer
 from src.domain.status import TicketStatus
 from src.ports.llm import ToolCall
 from src.ports.ticket_handler import TicketResult
+from src.ports.retriever import RetrieverPort
 from src.ports.trace import ChunkTrace, TraceEvent, TracePort
 
 
@@ -53,8 +55,9 @@ def _gaps(gaps: list[Gap]) -> list[dict[str, str]]:
 
 class ProcessTicket:
     def __init__(self, classifier: Classifier, agents: dict[Area, AreaAgent], composer: Composer,
-                 trace: TracePort):
+                 trace: TracePort, retriever: RetrieverPort, k: int = 5):
         self._classifier, self._agents, self._composer, self._trace = classifier, agents, composer, trace
+        self._retriever, self._k = retriever, k  # so para verificar a rota contra a base (sem filtro de area)
 
     # ---- trace ----
     def _emit(self, state: TicketState, execucao: str, agente: str, etapa: str, **campos: Any) -> None:
@@ -95,6 +98,15 @@ class ProcessTicket:
                       "precisa_escalar": d.precisa_escalar,
                       "escolhas": [e.model_dump(mode="json") for e in d.escolhas]})
 
+        if d.areas:
+            try:
+                self._verificar_rota(state, emit, excluir_ids)
+            except RetrievalError as e:
+                state.fail(f"verificacao da rota contra a base falhou: {e}")
+                emit("orquestrador", "verificacao_base", erros=[str(e)], status=state.status.value,
+                     decisao={"areas": [a.value for a in d.areas]})
+                return self._encerrar_com_erro(state, execucao, emit, [Gap(tipo=GapType.ERRO, descricao=str(e))])
+
         resultados: dict[Area, AgentResult] = {}
         for area in d.areas:
             r = resultados[area] = self._agents[area].run(ticket, excluir_ids)
@@ -105,7 +117,10 @@ class ProcessTicket:
                  chunks=[ChunkTrace(id=e.chunk_id, score=e.score, texto=e.texto, linha_csv=e.linha_csv,
                                     classe=e.classe, usado=e.chunk_id in citados) for e in r.recuperados],
                  decisao={"status_sugerido": p.status_sugerido.value, "conclusao": p.conclusao,
-                          "acoes_cliente": p.acoes_cliente, "fontes_citadas": sorted(citados)},
+                          "acoes_cliente": p.acoes_cliente, "fontes_citadas": sorted(citados),
+                          "regras_aplicadas": [{"id": r.regra.id, "como_se_aplica": r.como_se_aplica}
+                                               for r in p.regras_aplicadas],
+                          "tentativas_invalidas": r.tentativas_invalidas},
                  erros=[g.descricao for g in p.gaps if g.tipo is GapType.ERRO])
 
         proposto = state.proposed_status()
@@ -125,10 +140,23 @@ class ProcessTicket:
         emit("compositor", "composicao", entrada_projetada=entrada_comp, tool_calls=composicao.tool_calls,
              status=composicao.resposta.status.value,
              decisao={"status_proposto": proposto.value if proposto else None,
-                      "desfecho": composicao.resposta.desfecho.value})
+                      "desfecho": composicao.resposta.desfecho.value,
+                      "tentativas_invalidas": composicao.tentativas_invalidas})
         self._emit_final(emit, state, composicao.resposta)
         return TicketOutcome(execucao=execucao, state=state, resposta=composicao.resposta, classificacao=classificacao,
                              agentes=resultados, composicao=composicao)
+
+    def _verificar_rota(self, state: TicketState, emit, excluir_ids: frozenset[str]) -> None:
+        """Compara a rota com a categoria do cliente e com os casos mais parecidos de TODA a base (uma vez)."""
+        ticket, areas = state.ticket, state.routing.areas
+        evs = self._retriever.search(consulta_do_ticket(ticket), k=self._k, excluir_ids=excluir_ids)
+        gaps = conflitos_do_roteamento(ticket, areas, evs)
+        state.set_alertas_roteamento(gaps)
+        emit("orquestrador", "verificacao_base", gaps=_gaps(gaps), status=state.status.value,
+             chunks=[ChunkTrace(id=e.chunk_id, score=e.score, texto=e.texto, linha_csv=e.linha_csv,
+                                classe=e.classe, usado=False) for e in evs],
+             decisao={"areas": [a.value for a in areas], "categoria_informada": ticket.categoria_informada,
+                      "classes_recuperadas": [e.classe for e in evs]})
 
     def _emit_final(self, emit, state: TicketState, resposta: RespostaUsuario) -> None:
         emit("orquestrador", "status_final", status=state.status.value, erros=list(state.erros),
@@ -147,6 +175,7 @@ class ProcessTicket:
             self._emit_final(emit, state, resposta)
             return TicketOutcome(execucao=execucao, state=state, resposta=resposta)
         emit("compositor", "composicao", entrada_projetada=entrada, tool_calls=comp.tool_calls, status="ERRO",
-             decisao={"status_proposto": "ERRO", "desfecho": comp.resposta.desfecho.value})
+             decisao={"status_proposto": "ERRO", "desfecho": comp.resposta.desfecho.value,
+                      "tentativas_invalidas": comp.tentativas_invalidas})
         self._emit_final(emit, state, comp.resposta)
         return TicketOutcome(execucao=execucao, state=state, resposta=comp.resposta, composicao=comp)

@@ -185,3 +185,12 @@ def test_area_hostil_no_nome_do_agente_nao_vira_identificador_perigoso():
 def test_rotulos_longos_sao_truncados():
     d = diagrama_de_sequencia([ev("compositor", "composicao", erros=["e" * 5000])])
     assert max(len(l) for l in linhas(d)) < 300
+
+
+def test_verificacao_da_rota_na_base_mostra_casos_e_conflitos_ou_erro():
+    ok = ev("orquestrador", "verificacao_base", chunks=[chunk(1, False), chunk(2, False)],
+            gaps=[{"tipo": "conflitante", "descricao": "x"}], decisao={"areas": ["entrega"]})
+    d = diagrama_de_sequencia([ok])
+    assert "rota conferida na base: 2 casos" in d and "conflitante" in d
+    falha = ev("orquestrador", "verificacao_base", erros=["indice corrompido"], decisao={"areas": ["entrega"]})
+    assert "indice corrompido" in diagrama_de_sequencia([falha])

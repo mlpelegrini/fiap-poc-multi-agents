@@ -22,8 +22,8 @@ def test_caminho_feliz_gera_um_evento_por_passo_na_ordem_do_fluxo():
     tr = InMemoryTrace()
     sistema([rota("entrega")], [parecer()], [final()], trace=tr)[0].run(TICKET)
     assert etapas(tr) == [("ticket_recebido", "orquestrador"), ("classificacao", "classificador"),
-                          ("subagente", "subagente:entrega"), ("composicao", "compositor"),
-                          ("status_final", "orquestrador")]
+                          ("verificacao_base", "orquestrador"), ("subagente", "subagente:entrega"),
+                          ("composicao", "compositor"), ("status_final", "orquestrador")]
     assert len({e.execucao for e in tr.all}) == 1 and all(e.ticket_id == "T1" for e in tr.all)
 
 
@@ -45,7 +45,7 @@ def test_evento_do_subagente_traz_chunks_com_id_score_e_conteudo_e_marca_os_cita
     assert {c.id for c in e.chunks if c.usado} == {"R1"}
     assert e.tool_calls[0].name == "emitir_parecer" and e.decisao["status_sugerido"] == "RESOLVIDO"
     assert "tipo_cliente" not in e.entrada_projetada and "vendedor" in e.entrada_projetada
-    assert {g["tipo"] for g in e.gaps} >= {"incompleto"}
+    assert "incompleto" not in {g["tipo"] for g in e.gaps}   # regra aplicada: sem lacuna de falta de regra
 
 
 def test_status_final_do_trace_e_o_mesmo_do_estado_e_da_resposta():
@@ -127,7 +127,7 @@ def test_fluxo_completo_grava_jsonl_valido_em_disco_e_nunca_a_chave_de_api(tmp_p
     arquivo = tmp_path / "traces" / "T1.jsonl"
     linhas = arquivo.read_text(encoding="utf-8").splitlines()
     assert [json.loads(x)["etapa"] for x in linhas] == [
-        "ticket_recebido", "classificacao", "subagente", "composicao", "status_final"]
+        "ticket_recebido", "classificacao", "verificacao_base", "subagente", "composicao", "status_final"]
     assert "SEGREDO-NAO-VAZAR" not in arquivo.read_text(encoding="utf-8")
     assert tr.read("T1")[-1].status == out.state.status.value
 
@@ -135,7 +135,55 @@ def test_fluxo_completo_grava_jsonl_valido_em_disco_e_nunca_a_chave_de_api(tmp_p
 def test_saida_rejeitada_do_compositor_fica_no_trace_para_auditoria():
     tr = InMemoryTrace()
     ruim = final(proximos_passos="texto solto em vez de lista")
-    _sistema_com(ScriptedLLM(rota("entrega")), ScriptedLLM(parecer()), ScriptedLLM(ruim), trace=tr).run(TICKET)
+    _sistema_com(ScriptedLLM(rota("entrega")), ScriptedLLM(parecer()), ScriptedLLM(ruim, ruim), trace=tr).run(TICKET)
     e = por_etapa(tr, "composicao")[0]
-    assert e.erros and e.tool_calls[0].name == "responder_cliente"
+    assert e.erros and e.tool_calls[0].name == "responder_cliente" and len(e.tool_calls) == 2
     assert e.tool_calls[0].arguments["proximos_passos"] == "texto solto em vez de lista"
+
+
+def test_tentativa_recusada_e_re_tentada_fica_no_trace_com_o_motivo_e_o_tool_use_de_cada_tentativa():
+    tr = InMemoryTrace()
+    ruim = parecer("AGUARDANDO_CLIENTE", acoes=[])                  # incoerente: sem acao para o cliente
+    boa = parecer("AGUARDANDO_CLIENTE", acoes=["Envie o pedido"])
+    comp_ruim = final(proximos_passos="solto")                      # fora do contrato
+    out = sistema([rota("entrega")], [ruim, boa], [comp_ruim, final(passos=["Envie o pedido"])],
+                  trace=tr)[0].run(TICKET)
+    sub = por_etapa(tr, "subagente")[0]
+    assert len(sub.tool_calls) == 2 and len(sub.decisao["tentativas_invalidas"]) == 1
+    assert "acao" in sub.decisao["tentativas_invalidas"][0]
+    comp = por_etapa(tr, "composicao")[0]
+    assert len(comp.tool_calls) == 2 and "proximos_passos" in comp.decisao["tentativas_invalidas"][0]
+    assert out.state.status is not None and out.resposta.status.value == "AGUARDANDO_CLIENTE"
+
+
+def test_sem_retentativa_o_trace_registra_lista_vazia_e_nao_omite_o_campo():
+    tr = InMemoryTrace()
+    sistema([rota("entrega")], [parecer()], [final()], trace=tr)[0].run(TICKET)
+    assert por_etapa(tr, "subagente")[0].decisao["tentativas_invalidas"] == []
+    assert por_etapa(tr, "composicao")[0].decisao["tentativas_invalidas"] == []
+
+
+
+def test_verificacao_da_base_fica_no_trace_com_os_casos_consultados_e_as_lacunas():
+    tr = InMemoryTrace()
+    t = TICKET.model_copy(update={"categoria_informada": "devolucao_ressarcimento"})
+    sistema([rota("entrega")], [parecer()], [final(passos=["x"], avisos=["a", "b"])], trace=tr)[0].run(t)
+    e = por_etapa(tr, "verificacao_base")[0]
+    assert e.chunks and all(c.id and c.classe and c.texto for c in e.chunks)
+    assert e.decisao["areas"] == ["entrega"] and e.decisao["classes_recuperadas"]
+    assert [g["tipo"] for g in e.gaps] == ["conflitante"]
+
+
+def test_sem_rota_nao_ha_verificacao_da_base():
+    tr = InMemoryTrace()
+    sistema([LLMResponse(text="Qual produto?")], [],
+            [final(status="AGUARDANDO_CLIENTE", passos=["Informe o produto"], avisos=[])], trace=tr)[0].run(TICKET)
+    assert por_etapa(tr, "verificacao_base") == []
+
+
+
+def test_evento_do_subagente_registra_as_regras_aplicadas():
+    tr = InMemoryTrace()
+    sistema([rota("entrega")], [parecer()], [final()], trace=tr)[0].run(TICKET)
+    from tests.fakes.politicas import CITACAO
+    assert por_etapa(tr, "subagente")[0].decisao["regras_aplicadas"] == [CITACAO]   # id e justificativa auditaveis
