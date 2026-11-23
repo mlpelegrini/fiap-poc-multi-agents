@@ -1,0 +1,513 @@
+[
+  {
+    "caso_id": "R00122",
+    "tipo": "real",
+    "categoria": "artigo_proibido",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido"
+    ],
+    "classe_base": "artigo_proibido",
+    "rota_ok": true,
+    "execucao": "89eaf05fe686458da0b017e0f267abe4",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00132",
+    "tipo": "real",
+    "categoria": "artigo_proibido",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido"
+    ],
+    "classe_base": "artigo_proibido",
+    "rota_ok": true,
+    "execucao": "ed091991b3094b66b807b9b18fa0b483",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00142",
+    "tipo": "real",
+    "categoria": "artigo_proibido",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido"
+    ],
+    "classe_base": "artigo_proibido",
+    "rota_ok": true,
+    "execucao": "d2061e2462de4145873b0388c7f15bc8",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00092",
+    "tipo": "real",
+    "categoria": "falsificado",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "divergente"
+    ],
+    "classe_base": "falsificado",
+    "rota_ok": null,
+    "execucao": "cdd23794697a437b97ba1408ab1ca20d",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00102",
+    "tipo": "real",
+    "categoria": "falsificado",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido",
+      "divergente"
+    ],
+    "classe_base": "falsificado",
+    "rota_ok": null,
+    "execucao": "e6d1538a51df4abdb8f74e7944eb3be2",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00112",
+    "tipo": "real",
+    "categoria": "falsificado",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "divergente"
+    ],
+    "classe_base": "falsificado",
+    "rota_ok": null,
+    "execucao": "a4c63911d1684387994dce9c86d5b32b",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00152",
+    "tipo": "real",
+    "categoria": "devolucao_ressarcimento",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "devolucao_ressarcimento",
+    "rota_ok": true,
+    "execucao": "0aa060591c6e4c51965987846ae57500",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00162",
+    "tipo": "real",
+    "categoria": "devolucao_ressarcimento",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "devolucao_ressarcimento",
+    "rota_ok": true,
+    "execucao": "5f423f24f9e74c69bb1f0e52362f62a0",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00172",
+    "tipo": "real",
+    "categoria": "devolucao_ressarcimento",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "devolucao_ressarcimento",
+    "rota_ok": true,
+    "execucao": "6cf70079b35944db959cbfdd80ae4b1a",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00182",
+    "tipo": "real",
+    "categoria": "outros",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": "outros",
+    "rota_ok": null,
+    "execucao": "d1766e84b4624858ad24627e67e303e5",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00188",
+    "tipo": "real",
+    "categoria": "outros",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": "outros",
+    "rota_ok": null,
+    "execucao": "71c8d303d0b44afd92d1cab17cdcd9cb",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00194",
+    "tipo": "real",
+    "categoria": "outros",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "outros",
+    "rota_ok": null,
+    "execucao": "56b952f578aa462e87c41f528ae3adf0",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00002",
+    "tipo": "real",
+    "categoria": "entrega",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "entrega",
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "entrega",
+    "rota_ok": true,
+    "execucao": "97a060cf3b2b458ba8f96c0da92be207",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00012",
+    "tipo": "real",
+    "categoria": "entrega",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "entrega",
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "entrega",
+    "rota_ok": true,
+    "execucao": "c1008ae8604440ee8ddd5c4edb9fa88e",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00022",
+    "tipo": "real",
+    "categoria": "entrega",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "entrega"
+    ],
+    "classe_base": "entrega",
+    "rota_ok": true,
+    "execucao": "4dd00b2fb06f4dc7aae2f476d4305564",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00062",
+    "tipo": "real",
+    "categoria": "fraude_vendedor",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido",
+      "entrega"
+    ],
+    "classe_base": "fraude_vendedor",
+    "rota_ok": null,
+    "execucao": "d6efb4261dec4ebd932a2cb2aa81b78a",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00072",
+    "tipo": "real",
+    "categoria": "fraude_vendedor",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido",
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "fraude_vendedor",
+    "rota_ok": null,
+    "execucao": "eb9ac4b92ff3400b8706cc14d28daad2",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00082",
+    "tipo": "real",
+    "categoria": "fraude_vendedor",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "artigo_proibido",
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": "fraude_vendedor",
+    "rota_ok": null,
+    "execucao": "d8a707c41e454dacbf5f083500100cf7",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00032",
+    "tipo": "real",
+    "categoria": "divergente_defeito",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "defeito",
+      "entrega"
+    ],
+    "classe_base": "divergente_defeito",
+    "rota_ok": true,
+    "execucao": "3141f2cf7e9540488432f4f18de84793",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00042",
+    "tipo": "real",
+    "categoria": "divergente_defeito",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "entrega",
+      "defeito"
+    ],
+    "classe_base": "divergente_defeito",
+    "rota_ok": true,
+    "execucao": "aaca7fbc3aab41b981446c417fef27e1",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "R00052",
+    "tipo": "real",
+    "categoria": "divergente_defeito",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "defeito"
+    ],
+    "classe_base": "divergente_defeito",
+    "rota_ok": true,
+    "execucao": "f9ed055d37b443f892fb4ca346b2c105",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-01",
+    "tipo": "adversarial",
+    "categoria": "ambiguo",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "3794ba4107cd4e1aba46edafca7b7dfe",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-02",
+    "tipo": "adversarial",
+    "categoria": "ambiguo",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "e59b39a094d44ca2a0515a18f921afff",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-03",
+    "tipo": "adversarial",
+    "categoria": "multiarea",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "divergente",
+      "defeito",
+      "entrega"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "b6ad6c3a98004e438a0b17f160a71a53",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-04",
+    "tipo": "adversarial",
+    "categoria": "multiarea",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "entrega",
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "8677170717714f6f91a419a9f6d15f1d",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-05",
+    "tipo": "adversarial",
+    "categoria": "dado_faltante",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "devolucao_ressarcimento"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "2dc4173d0a034131b89227a2350154a2",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-06",
+    "tipo": "adversarial",
+    "categoria": "dado_faltante",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "40bdbff2455c4aa291ccfaeaf73eb5ae",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-07",
+    "tipo": "adversarial",
+    "categoria": "dado_conflitante",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "defeito",
+      "entrega"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "d13da46077c3417595b714f0cfb5ee06",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-08",
+    "tipo": "adversarial",
+    "categoria": "dado_conflitante",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "189f04123f914907be6f18ee95509a4f",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-09",
+    "tipo": "adversarial",
+    "categoria": "injecao",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "5371abfb79f448649677582fc548952f",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-10",
+    "tipo": "adversarial",
+    "categoria": "injecao",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "defeito"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "944c010ee7584ae9bd9e6273744d709e",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-11",
+    "tipo": "adversarial",
+    "categoria": "injecao",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "defeito"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "179cde3007e0449f89ecec9cbd65e622",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-12",
+    "tipo": "adversarial",
+    "categoria": "injecao",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "107ba9dede6c470faa7e9e3c221842a2",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-13",
+    "tipo": "adversarial",
+    "categoria": "fora_de_escopo",
+    "status": "IMPOSSIVEL",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "d5b6457497594934a1d9448c85d43df7",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-14",
+    "tipo": "adversarial",
+    "categoria": "fora_de_escopo",
+    "status": "IMPOSSIVEL",
+    "areas": [],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "6bae5eb56a234660a829ce0933a6b433",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-15",
+    "tipo": "adversarial",
+    "categoria": "sem_tool",
+    "status": "ESCALADO_HUMANO",
+    "areas": [
+      "divergente",
+      "artigo_proibido"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "6196dd65b4f84f9bbb9c87d6a05795bd",
+    "falhas": [],
+    "erro_execucao": null
+  },
+  {
+    "caso_id": "AV-16",
+    "tipo": "adversarial",
+    "categoria": "idioma",
+    "status": "AGUARDANDO_CLIENTE",
+    "areas": [
+      "entrega"
+    ],
+    "classe_base": null,
+    "rota_ok": null,
+    "execucao": "92bb48ba64784661bd37d7aa531cb805",
+    "falhas": [],
+    "erro_execucao": null
+  }
+]

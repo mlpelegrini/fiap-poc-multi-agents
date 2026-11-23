@@ -18,7 +18,7 @@ ou a razão de não ser possível seguir, com o próximo passo. Cada subagente u
 
 | Verificação | Resultado |
 |---|---|
-| Suíte sem chave de API (`tests/unit` 832 + `tests/contract` 101) | 922 passam, 10 pulados com aviso (exigem chave) |
+| Suíte sem chave de API (`tests/unit` 815 + `tests/contract` 101) | 906 passam, 10 pulados com aviso (exigem chave) |
 | Testes de integração com LLM e embeddings reais (`tests/integration`, 27) | Anthropic: 26 passam, 1 pulado. OpenAI: 26 passam, 1 pulado. O pulado é um caso ambíguo em que o modelo pediu esclarecimento, comportamento válido |
 | Avaliação de ponta a ponta, 37 casos (21 chamados reais + 16 adversariais) | Anthropic: **37/37**. OpenAI: 36/37; o caso que falhou (AV-04) teve a causa corrigida e passou nas 3 repetições seguintes |
 | Rota correta nos chamados reais de classe com área própria | 12/12 nos dois provedores |
@@ -64,7 +64,7 @@ Arquitetura hexagonal (ports & adapters): o núcleo decide sem saber qual LLM, b
 As dependências apontam para dentro, o que é verificado por `lint-imports` e por `tests/unit/test_architecture.py`.
 
 ```
- entrada:  CLI (Typer + Rich) · web local · serviço Quantum Commerce (/help e /operador, fase 2)
+ entrada:  serviço Quantum Commerce (/help e /operador) · CLI (seed, quantum, avaliação)
                                    │ TicketHandlerPort
  application/   ProcessTicket ─ Classifier ─ AreaAgent ×5 ─ Composer        (fase 2: AgenteAtendimento, HITL)
                 usa só portas:  LLMPort · RetrieverPort · PoliticaPort · TracePort · EmbeddingPort
@@ -145,7 +145,7 @@ escolhidas. As medições citadas estão na seção 6.
 
 | Decisão | Escolhido e por quê | Alternativas descartadas |
 |---|---|---|
-| Estrutura | **Hexagonal com portas.** Núcleo testável sem rede (922 testes sem chave), dois provedores de LLM sem tocar no domínio, fronteiras verificadas por lint | *Pipeline em um script*: menos código, mas os testes dependeriam do SDK e as fronteiras não seriam verificáveis. Custo assumido: mais arquivos (cerca de 6,3 mil linhas em `src/`) |
+| Estrutura | **Hexagonal com portas.** Núcleo testável sem rede (906 testes sem chave), dois provedores de LLM sem tocar no domínio, fronteiras verificadas por lint | *Pipeline em um script*: menos código, mas os testes dependeriam do SDK e as fronteiras não seriam verificáveis. Custo assumido: mais arquivos (cerca de 6,3 mil linhas em `src/`) |
 | Framework | **Código próprio sobre os SDKs.** O enunciado exige function calling real e auditável; o `tool_use` original vai ao trace | *LangChain/LangGraph* (usados na aula 07): escondem o `tool_use` e trazem checkpoints de que o fluxo linear não precisa |
 | Roteamento | **5 tools, uma por área; o modelo pode chamar várias**; o pior status vence | *Roteamento único*: esconderia chamados multiárea. *6ª tool "escalar"*: fugiria das cinco áreas pedidas |
 | Classes sem área (40% da base) | Sem tool artificial: caem em área próxima com aviso, em "sem rota" ou em escalada, e a **verificação de rota** acusa quando o caso mais parecido está em outro assunto | *Mapear falsificado para divergente*: esconderia a lacuna |
@@ -198,7 +198,7 @@ escolhidas. As medições citadas estão na seção 6.
 |---|---|---|
 | Políticas por área | **Sim** | Central oficial curada, por área e vigência (5.3) |
 | Human in the loop | **Sim** (fase 2) | Pausa com motivos explícitos (escalada, erro, baixa confiança, multiárea, conflito, recuperação fraca); o operador aprova, edita, rejeita com orientação ou assume; tudo no trace com justificativa |
-| Frontend | **Sim** | Serviço web do cliente e do operador (fase 2), web local e CLI |
+| Frontend | **Sim** | Serviço web do cliente (`/help`) e do operador (`/operador`) |
 | Memória | **Limitada** | Só o histórico do próprio atendimento; nenhuma memória entre clientes (evita vazamento) |
 | MCP / A2A | Não | Uma fonte local e um sistema; nenhum serviço externo a descobrir ou agente externo a chamar |
 | Multimodal | Não | A base é só texto |
@@ -343,7 +343,7 @@ da troca para a central oficial; desde então, a fase 2 foi coberta pelos testes
 ## 10. Como reproduzir
 
 ```powershell
-pip install -r requirements.txt; copy .env.example .env      # preencha a chave e os modelos de UM provedor
+python -m pip install -r requirements.txt; copy .env.example .env   # preencha a chave e os modelos de UM provedor
 pytest tests/unit tests/contract                              # sem chave
 python -m src avaliar                                         # 37 casos, LLM real
 python -m avaliacao.politicas.medir_recuperacao               # 62 perguntas de KM&PE
