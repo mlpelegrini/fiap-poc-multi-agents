@@ -44,7 +44,7 @@ jobs:
           --cov=src --cov=agente --cov-report=term --cov-report=xml:cobertura.xml
           --junitxml=junit.xml
       - name: Resumo da cobertura
-        if: always()
+        if: always() && hashFiles('cobertura.xml') != ''
         run: |
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import xml.etree.ElementTree as ET
@@ -64,6 +64,9 @@ jobs:
     name: Segredos, dependências e SAST
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read # o gitleaks lista os commits do PR
     env:
       # Exceções justificadas em docs/seguranca/excecoes.md; vencida a data, o job reprova até alguém revisar.
       EXCECOES_REVISAR_EM: "2027-01-31"
