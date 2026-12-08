@@ -166,7 +166,8 @@ continuar.
 ### 4. Instale as dependências
 
 ```powershell
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt        # só para rodar a aplicação
+python -m pip install -r requirements-dev.txt    # para rodar também os testes, o ruff e o import-linter
 ```
 
 Use `python -m pip` (e não só `pip`): assim a instalação vai para o Python do ambiente virtual ativo. O comando `pip`
@@ -308,10 +309,22 @@ Deixe `/help` e `/operador` abertos em duas janelas para ver as duas pontas ao m
 ### 12. (Opcional) Rode os testes automatizados
 
 ```powershell
-pytest tests/unit tests/contract
+pytest tests/unit tests/contract agente/tests
 ```
 
-Não precisam de chave: 906 testes em cerca de 3 minutos. Veja [Testes automatizados](#testes-automatizados).
+Não precisam de chave: 938 testes em cerca de 3 a 5 minutos. Veja [Testes automatizados](#testes-automatizados).
+
+### Alternativa: rodar em container (fase 3)
+
+Com o Docker instalado e o `.env` preenchido (no container, `LLM_PROVIDER` é obrigatório):
+
+```powershell
+docker compose --profile tarefas run --rm seed   # base fictícia no volume "dados" (uma vez)
+docker compose up app                            # http://localhost:8080/help  e  /operador
+```
+
+A imagem é a mesma que a esteira publica: usuário sem privilégios, sistema de arquivos somente leitura e sondas
+`/health/live` e `/health/ready`. O `docker compose down -v` apaga o volume com a base.
 
 ### Problemas comuns
 
@@ -408,14 +421,16 @@ primeira, e a outra recebe um aviso.
 ## Testes automatizados
 
 ```powershell
-pytest tests/unit tests/contract      # sem chave: 906 passam, 10 pulados com aviso
+pytest tests/unit tests/contract agente/tests   # sem chave: 938 passam, 10 pulados com aviso
 pytest tests/integration              # LLM e embeddings reais (exige chave; sem ela, pulados com aviso)
 lint-imports                          # regra da arquitetura: domínio e aplicação não dependem de adaptadores
+ruff check .                          # lint (o mesmo do CI)
 ```
 
 | Camada | Testes | O que cobre |
 |---|---|---|
-| `tests/unit` | 815 | Domínio e aplicação, sem rede, com dublês das portas (que existem **só** em `tests/`) |
+| `tests/unit` | 841 | Domínio e aplicação, sem rede, com dublês das portas (que existem **só** em `tests/`) |
+| `agente/tests` | 6 | Regra do agent gate (piso e regressão por categoria) |
 | `tests/contract` | 101 | O mesmo teste contra o dublê e contra o adaptador real de cada porta |
 | `tests/integration` | 27 | Fluxo completo com o LLM real. Última execução: 26 passam e 1 pulado nos dois provedores |
 

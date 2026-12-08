@@ -1,0 +1,9 @@
+# Só entra na imagem o que o serviço usa: src/, data/ (sem banco) e o lock de dependências.
+*
+!src/
+!data/chamados-200.csv
+!data/central-documentos/
+!data/curadoria-central.json
+!requirements.lock
+**/__pycache__
+**/*.pyc
