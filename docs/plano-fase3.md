@@ -72,7 +72,7 @@ Esses links vão para o portal reunidos num PPT, PDF ou texto: o `ENTREGA.md` se
 | 009 | Gate: provedor de produção no gate de qualidade; Ollama só no smoke | gate inteiro em Ollama (não mede o sistema calibrado) |
 | 010 | Rollout: shadow → canário sticky por atendimento com HITL forçado + blue/green do ECS | canário por requisição |
 | 011 | Observabilidade: ADOT/OpenTelemetry (GenAI semconv) + EMF + dashboards | X-Ray SDK direto |
-| 012 | Rede de staging sem VPC endpoints de interface (só endpoint gateway S3, grátis) para cortar custo; prod com endpoints | endpoints em todos os ambientes (~US$ 58/mês por ambiente) |
+| 012 | NAT Gateway (1 por VPC, decidido); sem VPC endpoints de interface nos dois ambientes (só o endpoint gateway do S3, grátis) para caber em US$ 100/mês | endpoints de interface (~US$ 30–58/mês por ambiente); NAT instance (descartada) |
 
 Todas as afirmações sobre serviços AWS (blue/green/canário nativo do ECS, Express Mode, S3 lockfile do Terraform) serão conferidas na documentação oficial atual ao escrever cada ADR.
 
@@ -137,29 +137,38 @@ Sugestão de calendário: etapas 0–2 até 18/12; 3 até 23/12; 4–5 até 30/1
 ## 8. Custo mensal estimado (us-east-1, 24/7, sem LLM; a confirmar na calculadora AWS)
 | Item | Staging | Prod |
 |---|---|---|
-| Fargate (0,5 vCPU / 1 GB) | 1 task ≈ US$ 18 | 2 tasks ≈ US$ 36 |
+| Fargate (0,5 vCPU / 1 GB) | 1 task ≈ US$ 18 | 1 task ≈ US$ 18 (máx. 2) |
 | ALB | ≈ 20 | ≈ 20 |
 | NAT Gateway (1) | ≈ 35 | ≈ 35 (1 só, justificado) |
-| VPC endpoints de interface (4) | 0 (ADR 012) | ≈ 30 (1 AZ) |
+| VPC endpoints de interface (4) | 0 (ADR 012) | 0 (ADR 012) |
 | RDS `db.t4g.micro` + 20 GB | ≈ 15 | ≈ 15 (Multi-AZ seria ≈ 30) |
 | WAF (ACL + ~4 regras) | ≈ 10 | ≈ 10 |
 | CloudFront, S3, ECR, Secrets, Logs, KMS, SSM | ≈ 8 | ≈ 10 |
-| **Total** | **≈ US$ 105** | **≈ US$ 155** |
+| **Total** | **≈ US$ 100** | **≈ US$ 100** |
 
 LLM: gate de PR ≈ poucos US$ por execução; base completa ≈ US$ 5–15 (medir). O LLM é cobrado pela Anthropic e pela Voyage, fora do Budget da AWS.
 
-### 8.1 Ajuste ao teto decidido: **US$ 100/mês**
-A arquitetura padrão, com os dois ambientes ligados o mês inteiro (≈ US$ 260), estoura o teto. Para caber nele, proponho:
+### 8.1 Teto decidido: **US$ 100/mês**, NAT Gateway mantido
+O NAT Gateway fica como no padrão (decisão de 08/12/2026), um por VPC. Os outros cortes de custo continuam:
 | Medida | Economia/mês | Onde |
 |---|---|---|
-| NAT **instance** `t4g.nano` (ex.: fck-nat) no lugar do NAT Gateway, um por VPC | ≈ 60 | ADR 012 |
-| Sem VPC endpoints de interface também em prod; S3 via endpoint gateway (grátis) | ≈ 30 | ADR 012 |
+| Sem VPC endpoints de interface; S3 pelo endpoint gateway (grátis) | ≈ 30 | ADR 012 |
 | Prod com **1 task** (mínimo 1, máximo 2), justificado pelo custo | ≈ 18 | ADR 003 |
-| WAF: só as regras gerenciadas essenciais + rate limit | ≈ 5 | ADR 012 |
-| Ambientes ligados só quando preciso: staging a partir da etapa 3, prod a partir da etapa 4; `destroy` após a correção | proporcional | `destroy.yml` |
-Com isso: staging ≈ US$ 50 e prod ≈ US$ 70 por mês de uso contínuo. Na janela real (staging ~20 dias e prod ~12 dias até 09/01), o gasto fica em **≈ US$ 60–75**.
+| WAF só com as regras gerenciadas essenciais + rate limit | ≈ 5 | ADR 012 |
+| Ambientes ligados só quando preciso: staging a partir da etapa 3, prod a partir da etapa 4 | proporcional | `destroy.yml` |
+
+Com isso, cada ambiente custa ≈ US$ 100 por mês ligado o tempo todo (≈ US$ 3,30 por dia). Os dois juntos dão ≈ US$ 6,70 por dia. O Budget é **por mês do calendário**, então:
+- dezembro: staging ~11 dias + prod ~4 dias ≈ **US$ 50**;
+- janeiro, até 09/01 com os dois ligados ≈ **US$ 60**, e daí em diante ≈ US$ 6,70 por dia até a destruição.
+
 Alertas do Budget: 50% (US$ 50), 80% (US$ 80) e 100% (US$ 100), real e previsto. O e-mail do alerta entra como variável do Terraform vinda de uma *variable* do GitHub e não fica gravado no repositório.
-❓ Prazo da correção: se os ambientes precisarem ficar no ar depois de 09/01, cada mês extra custa ≈ US$ 120 com os dois ligados, ou ≈ US$ 70 só com prod.
+
+### 8.2 Destruição ao final dos experimentos (decisão de 08/12/2026)
+- `destroy.yml` (manual): entradas `ambiente` (`staging`, `prod`, `todos`) e `confirmacao` (é preciso digitar o nome do ambiente). Roda `terraform destroy` pela mesma role OIDC do ambiente. Prod exige a aprovação do GitHub Environment.
+- **Flag de destruição agendada:** a *variable* do repositório `DESTRUIR_EM` (data `AAAA-MM-DD`, uma por ambiente: `DESTRUIR_EM_STAGING`, `DESTRUIR_EM_PROD`). Um agendamento diário no `destroy.yml` destrói o ambiente quando a data chega. Vazia = nada acontece.
+- O que sobrevive ao destroy: o bucket do estado do Terraform e a role OIDC (bootstrap, centavos por mês) e o Budget. Ficam documentados no README com o comando de remoção manual.
+- Os dados (RDS) não têm *snapshot* final em staging. Em prod, o snapshot final é opcional por entrada do workflow.
+❓ Prazo da correção: definir `DESTRUIR_EM_*` com a data em que a correção termina.
 
 ---
 
@@ -181,7 +190,7 @@ Alertas do Budget: 50% (US$ 50), 80% (US$ 80) e 100% (US$ 100), real e previsto.
 1. Repositório: **opção (b)**, registrada no ADR 001.
 2. Enunciado: entregáveis do portal resumidos no topo deste plano. O documento de GitOps, rollout e métricas vai em **PDF ou PPT**. O enunciado completo com os tutoriais está pendente ❓.
 3. Conta AWS: **uma conta só** (ainda a criar), com os ambientes isolados em **duas VPCs** e dois estados do Terraform.
-4. Budget: **US$ 100/mês**, com alerta para o e-mail do usuário. O ajuste de arquitetura está na §8.1 ❓ (confirmar a NAT instance).
+4. Budget: **US$ 100/mês**, com alerta para o e-mail do usuário. **NAT Gateway mantido** (padrão). Destruição pelo `destroy.yml`, com uma flag de data por ambiente (§8.2). A conta AWS será criada na etapa 3.
 5. Provedor do gate e de produção: **Anthropic + Voyage**.
 6. GitOps: **SSM Parameter Store**.
 7. Mudanças ⚠️ no núcleo: decididas na etapa 5. Até lá, coletamos dados (ex.: o que o trace já grava, onde os prompts são montados) para embasar a decisão.

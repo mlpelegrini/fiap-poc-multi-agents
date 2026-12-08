@@ -16,4 +16,4 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | 009 | LLM do agent gate | Proposto (etapa 2) |
 | 010 | Estratégia de rollout | Proposto (etapa 4) |
 | 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |
-| 012 | Rede de baixo custo (NAT, VPC endpoints) | Proposto (etapa 3) |
+| 012 | Rede: NAT Gateway e VPC endpoints | Proposto (etapa 3) |
