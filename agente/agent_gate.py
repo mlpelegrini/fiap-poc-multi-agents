@@ -82,10 +82,10 @@ def main() -> None:
     parser.add_argument("--salvar-baseline", action="store_true")
     args = parser.parse_args()
 
-    limites = yaml.safe_load((PASTA / "limites.yaml").read_text())
+    limites = yaml.safe_load((PASTA / "limites.yaml").read_text(encoding="utf-8"))
     caminho_baseline = PASTA / "baseline.json"
-    baseline = json.loads(caminho_baseline.read_text()) if caminho_baseline.exists() else {}
-    taxas = taxas_por_categoria(json.loads(Path(args.resultado).read_text()))
+    baseline = json.loads(caminho_baseline.read_text(encoding="utf-8")) if caminho_baseline.exists() else {}
+    taxas = taxas_por_categoria(json.loads(Path(args.resultado).read_text(encoding="utf-8")))
     motivos = avaliar(taxas, baseline, limites)
     override = os.environ.get("OVERRIDE_AGENT_GATE", "").strip()
 

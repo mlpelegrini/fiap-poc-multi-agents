@@ -4,8 +4,8 @@ version = "0.1.0"
 requires-python = ">=3.11"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
+testpaths = ["tests", "agente/tests"]
+pythonpath = [".", "agente"]
 addopts = "-ra"
 markers = [
   "integration: exige chave de API e rede (LLM real); pulado sem chave",
@@ -25,3 +25,12 @@ name = "Aplicacao nao depende de adaptadores"
 type = "forbidden"
 source_modules = ["src.application", "src.ports"]
 forbidden_modules = ["src.adapters", "src.bootstrap"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = [".", "agente"]
+extend-exclude = ["Aula_07"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]

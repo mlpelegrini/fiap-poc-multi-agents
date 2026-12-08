@@ -4,7 +4,7 @@ import yaml
 
 import agent_gate
 
-LIMITES = yaml.safe_load((agent_gate.PASTA / "limites.yaml").read_text())
+LIMITES = yaml.safe_load((agent_gate.PASTA / "limites.yaml").read_text(encoding="utf-8"))
 
 
 def categoria(rot, rec, res):
