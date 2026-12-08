@@ -81,3 +81,18 @@ def migrar(caminho: Path | str) -> None:
         raise
     finally:
         con.close()
+
+
+def banco_acessivel(caminho: Path | str) -> bool:
+    """Sonda de prontidao: o arquivo existe (nunca o cria), abre e ja tem o schema na versao mais recente."""
+    try:
+        uri = Path(caminho).resolve().as_uri() + "?mode=rw"
+        con = sqlite3.connect(uri, uri=True, timeout=2)
+        try:
+            versao = con.execute("select coalesce(max(versao), 0) from schema_versao").fetchone()[0]
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return False
+    return versao == MIGRACOES[-1][0]
+
