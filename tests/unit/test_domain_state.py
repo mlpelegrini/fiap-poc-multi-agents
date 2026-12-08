@@ -6,7 +6,7 @@ from src.domain.parecer import Parecer
 from src.domain.routing import AreaChoice, RoutingDecision
 from src.domain.state import TicketState, project_for_agent, project_for_composer
 from src.domain.status import TicketStatus as S
-from tests.fakes.politicas import APLICADA, REGRA
+from tests.fakes.politicas import APLICADA
 
 T = Ticket(id="T1", texto="meu pedido nao chegou", produto="Mouse", tipo_cliente="premium",
            vendedor="Loja X", tipo_vendedor="vendedor", categoria_informada="entrega")

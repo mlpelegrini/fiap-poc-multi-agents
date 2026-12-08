@@ -7,11 +7,11 @@ from src.domain.models import Ticket
 from src.domain.status import TicketStatus as S
 from src.ports.llm import LLMResponse
 from tests.fakes.embedding import HashEmbedding
-from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
+from tests.fakes.llm import ScriptedLLM, responde_cliente, tool_call
 
 
 def config(tmp_path):
-    return Config.from_env({"LLM_MODEL": "m", "EMBEDDING_MODEL": "e", "OPENAI_API_KEY": "k", "TRACE_DIR": str(tmp_path / "traces")})
+    return Config.from_env({"LLM_MODEL": "m", "EMBEDDING_MODEL": "e", "OPENAI_API_KEY": "k", "TRACE_DIR": str(tmp_path / "traces")})  # noqa: E501
 
 
 def roteiro():

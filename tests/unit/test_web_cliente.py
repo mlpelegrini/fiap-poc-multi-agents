@@ -1,7 +1,6 @@
 """Camada web do cliente (/help, /help/pedidos): login, isolamento, fluxo de mensagens, SSE e o que o cliente nunca ve.
 Sem rede: LLM nao participa (agente dobrado); SQLite real so no teste ponta a ponta."""
 import asyncio
-import json
 import pathlib
 import re
 
@@ -10,7 +9,8 @@ from fastapi.testclient import TestClient
 
 from src.adapters.web.quantum import criar_app_quantum
 from src.application.agente_atendimento import ResultadoTurno
-from src.domain.atendimento import Autor, Mensagem, StatusAtendimento as SA
+from src.domain.atendimento import Autor, Mensagem
+from src.domain.atendimento import StatusAtendimento as SA
 from tests.fakes.servico import servico_fake
 from tests.unit.test_enviar_mensagem import AgenteFake
 
@@ -66,7 +66,7 @@ def test_entrar_define_cookie_assinado_httponly_samesite_strict_restrito_ao_help
     c = cliente_web(s, quem=None)
     r = c.post("/help/entrar", data={"cliente_id": "C1"}, headers=H)
     cookie = r.headers["set-cookie"].lower()
-    assert "httponly" in cookie and "samesite=strict" in cookie and "path=/help" in cookie and "c1" not in cookie.split(";")[0].split("=", 1)[1][:2]
+    assert "httponly" in cookie and "samesite=strict" in cookie and "path=/help" in cookie and "c1" not in cookie.split(";")[0].split("=", 1)[1][:2]  # noqa: E501
 
 
 def test_entrar_com_cliente_inexistente_e_recusado_sem_sessao(s):
@@ -256,7 +256,7 @@ def test_cliente_nao_acessa_atendimento_nem_pedido_de_outro_e_a_resposta_e_ident
     aid = abrir(bruno, "P9")
     bruno.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "segredo do bruno"}, headers=H)
     inexistente = "QC-00000000-AAAAAA"
-    for metodo, url, dados in (("get", f"/help?atendimento={{}}", None), ("get", "/help/atendimentos/{}/conversa", None),
+    for metodo, url, dados in (("get", "/help?atendimento={}", None), ("get", "/help/atendimentos/{}/conversa", None),
                                ("post", "/help/atendimentos/{}/mensagens", {"texto": "invadindo"}),
                                ("post", "/help/atendimentos/{}/reabrir", {}), ("get", "/help/atendimentos/{}/eventos", None)):
         roubado = getattr(ana, metodo)(url.format(aid), **({"data": dados, "headers": H} if metodo == "post" else {}))
@@ -331,7 +331,7 @@ def test_cliente_nunca_ve_trace_chunks_scores_nem_nomes_de_agentes_internos(s):
     c = cliente_web(s)
     aid = abrir(c, "P1")
     paginas = [c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "oi"}, headers=H).text,
-               c.get(f"/help?atendimento={aid}").text, c.get("/help/pedidos").text, c.get(f"/help/atendimentos/{aid}/conversa").text]
+               c.get(f"/help?atendimento={aid}").text, c.get("/help/pedidos").text, c.get(f"/help/atendimentos/{aid}/conversa").text]  # noqa: E501
     for t in paginas:
         for proibido in ("segredo-interno", "R00001", "classificador", "subagente", "compositor", "orquestrador", "score",
                          "chunk", "trace", "execucao", "mensagem_do_fluxo", "AGUARDANDO_CLIENTE", "operador_id"):
@@ -356,8 +356,8 @@ def test_post_sem_origin_ou_de_outro_site_e_recusado(s):
     c = cliente_web(s)
     aid = abrir(c, "P1")
     assert c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "oi"}).status_code == 403
-    assert c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "oi"}, headers={"Origin": "https://evil.example"}).status_code == 403
-    assert c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "oi"}, headers={"Referer": "http://localhost/help"}).status_code == 200
+    assert c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "oi"}, headers={"Origin": "https://evil.example"}).status_code == 403  # noqa: E501
+    assert c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "oi"}, headers={"Referer": "http://localhost/help"}).status_code == 200  # noqa: E501
     assert s.repos.atendimentos.mensagens(aid)[0].texto == "oi"
 
 

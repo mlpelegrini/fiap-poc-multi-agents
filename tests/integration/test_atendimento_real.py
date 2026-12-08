@@ -8,12 +8,11 @@ from pathlib import Path
 import pytest
 
 from src.adapters.seed_csv import ler_linhas_seed
-from src.application.seed import construir_seed
-from src.bootstrap import criar_embedding, criar_llm, montar_servico
 from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
-from src.application.seed import gravar_seed
-from src.domain.atendimento import Autor, StatusAtendimento as SA, StatusPedido
-from src.domain.hitl import motivos_de_pausa
+from src.application.seed import construir_seed, gravar_seed
+from src.bootstrap import criar_embedding, criar_llm, montar_servico
+from src.domain.atendimento import Autor, StatusPedido
+from src.domain.atendimento import StatusAtendimento as SA
 from tests.real_config import config_real
 
 pytestmark = pytest.mark.integration

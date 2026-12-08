@@ -15,8 +15,18 @@ import uuid
 from typing import Any
 
 from src.application.agente_atendimento import ContextoTurno, ResultadoTurno
-from src.domain.atendimento import (AcaoOperador, Atendimento, Autor, EstadoProposta, Mensagem, Modo, Proposta,
-                                    StatusAtendimento as SA, TipoAcao, TransicaoInvalida)
+from src.domain.atendimento import (
+    AcaoOperador,
+    Atendimento,
+    Autor,
+    EstadoProposta,
+    Mensagem,
+    Modo,
+    Proposta,
+    TipoAcao,
+    TransicaoInvalida,
+)
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import AcaoNaoPermitida, AtendimentoNaoEncontrado, ConflitoDeVersao, SemPropostaPendente
 from src.ports.eventos import EventosPort
 from src.ports.repositorios import AtendimentoRepository, ClienteRepository, PedidoRepository
@@ -67,7 +77,8 @@ class AcoesDoOperador:
     @staticmethod
     def _acao(aid: str, operador: str, tipo: TipoAcao, justificativa: str, **kw: Any) -> AcaoOperador:
         try:
-            return AcaoOperador(atendimento_id=aid, operador=operador, tipo=tipo, justificativa=(justificativa or "").strip(), **kw)
+            return AcaoOperador(atendimento_id=aid, operador=operador, tipo=tipo,
+                                justificativa=(justificativa or "").strip(), **kw)
         except ValueError as e:
             txt = str(e).lower()
             if "justificativa" in txt:

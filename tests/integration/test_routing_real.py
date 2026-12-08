@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from tests.real_config import config_real
 from src.adapters.csv_source import CsvKnowledgeSource
 from src.application.classifier import Classifier
 from src.domain.area import Area
 from src.domain.models import Ticket
+from tests.real_config import config_real
 
 pytestmark = pytest.mark.integration
 

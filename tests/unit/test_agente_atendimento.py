@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from src.application.agente_atendimento import (TOOLS, AgenteAtendimento, AgenteFalhou, ContextoTurno)
+from src.application.agente_atendimento import TOOLS, AgenteAtendimento, AgenteFalhou, ContextoTurno
 from src.application.prompting import REGRA_DADOS
-from src.domain.atendimento import (Atendimento, Autor, Cliente, Mensagem, Pedido, StatusPedido)
+from src.domain.atendimento import Atendimento, Autor, Cliente, Mensagem, Pedido, StatusPedido
 from src.domain.errors import LLMError
 from src.domain.hitl import SinaisFluxo
 from src.domain.models import Ticket
@@ -276,7 +276,7 @@ def test_modelo_que_insiste_em_consultar_sem_ter_a_ferramenta_falha_explicitamen
 # ---------- saidas invalidas e injecao ----------
 @pytest.mark.parametrize("resp", [
     LLMResponse(text="so texto, sem tool"),
-    LLMResponse(tool_calls=[tool_call("responder_ao_cliente", mensagem="a"), tool_call("abrir_analise_do_caso", resumo_do_problema="b")]),
+    LLMResponse(tool_calls=[tool_call("responder_ao_cliente", mensagem="a"), tool_call("abrir_analise_do_caso", resumo_do_problema="b")]),  # noqa: E501
     LLMResponse(tool_calls=[tool_call("entrega", confianca=0.9)]),
     LLMResponse(tool_calls=[tool_call("responder_ao_cliente", mensagem="  ")]),
     LLMResponse(tool_calls=[tool_call("abrir_analise_do_caso")]),

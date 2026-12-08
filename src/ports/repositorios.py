@@ -3,8 +3,18 @@ exigem o `cliente_id` e devolvem o mesmo resultado para "inexistente" e "de outr
 from collections.abc import Callable
 from typing import Protocol
 
-from src.domain.atendimento import (AcaoOperador, Atendimento, Cliente, EstadoProposta, EventoRastreio, Mensagem, Pedido,
-                                    Proposta, StatusAtendimento, StatusPedido)
+from src.domain.atendimento import (
+    AcaoOperador,
+    Atendimento,
+    Cliente,
+    EstadoProposta,
+    EventoRastreio,
+    Mensagem,
+    Pedido,
+    Proposta,
+    StatusAtendimento,
+    StatusPedido,
+)
 
 
 class ClienteRepository(Protocol):

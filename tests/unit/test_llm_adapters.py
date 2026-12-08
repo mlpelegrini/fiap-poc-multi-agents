@@ -163,9 +163,9 @@ def test_openai_envia_reasoning_effort_so_quando_configurado():
 @pytest.fixture
 def sem_memoria_de_esforco():
     from src.adapters import llm_openai
-    llm_openai._APRENDIDO.clear(); llm_openai._AVISADOS.clear()
+    llm_openai._APRENDIDO.clear(); llm_openai._AVISADOS.clear()  # noqa: E702
     yield
-    llm_openai._APRENDIDO.clear(); llm_openai._AVISADOS.clear()
+    llm_openai._APRENDIDO.clear(); llm_openai._AVISADOS.clear()  # noqa: E702
 
 
 class OpenAIQueRejeitaTools(FakeOpenAIClient):
@@ -179,7 +179,7 @@ class OpenAIQueRejeitaTools(FakeOpenAIClient):
         self.chamadas.append(kw)
         if kw.get("tools") and kw.get("reasoning_effort") != "none":
             raise RuntimeError("Error code: 400 - Function tools with reasoning_effort are not supported for gpt-5.6-luna "
-                               "in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'.")
+                               "in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'.")  # noqa: E501
         return self._create(**kw)
 
 

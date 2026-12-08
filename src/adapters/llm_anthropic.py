@@ -6,7 +6,6 @@ import anthropic
 from src.domain.errors import ConfigurationError, LLMError
 from src.ports.llm import QUALQUER_TOOL, LLMResponse, ToolCall, ToolSpec
 
-
 # restricoes que o modo strict da API recusa (400); o dominio revalida os valores recebidos
 _NAO_SUPORTADAS = {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
                    "minLength", "maxLength", "minItems", "maxItems"}

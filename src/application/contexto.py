@@ -3,7 +3,7 @@ from src.domain.models import Ticket
 
 _NOTA_PEDIDO = (
     "\n\nCampos opcionais do pedido: `pedido_status` e `data_compra` sao dados do sistema sobre o pedido do "
-    "cliente. Se o relato do cliente contradisser esses dados, nao esconda: liste cada divergencia em `dados_conflitantes` e nao a resolva por conta propria. "
+    "cliente. Se o relato do cliente contradisser esses dados, nao esconda: liste cada divergencia em `dados_conflitantes` e nao a resolva por conta propria. "  # noqa: E501
     "A propria reclamacao nao e divergencia, e o que falta vai em `dados_faltantes`. "
     "O pedido ja esta identificado pelo sistema: nao peca o numero do pedido.")
 _NOTA_ORIENTACAO = (

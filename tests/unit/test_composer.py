@@ -3,7 +3,7 @@ import pytest
 from src.application.composer import Composer
 from src.application.prompting import REGRA_DADOS
 from src.domain.area import Area
-from src.domain.coherence import GAP_SEM_REGRA_APLICADA, GAP_CLASSIFICACAO_INCERTA
+from src.domain.coherence import GAP_CLASSIFICACAO_INCERTA, GAP_SEM_REGRA_APLICADA
 from src.domain.errors import ComposerError, LLMError
 from src.domain.models import Evidence, Gap, GapType, Ticket
 from src.domain.parecer import Parecer

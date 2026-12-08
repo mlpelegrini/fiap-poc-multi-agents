@@ -3,8 +3,7 @@ e o trace completo; as acoes de decisao (HITL) ficam em casos de uso proprios (M
 from pydantic import BaseModel, ConfigDict
 
 from src.application.diagrama import diagrama_de_sequencia
-from src.domain.atendimento import (AcaoOperador, Atendimento, Cliente, Mensagem, Modo, Pedido, Proposta,
-                                    StatusAtendimento)
+from src.domain.atendimento import AcaoOperador, Atendimento, Cliente, Mensagem, Modo, Pedido, Proposta, StatusAtendimento
 from src.domain.errors import AtendimentoNaoEncontrado
 from src.ports.repositorios import AtendimentoRepository, ClienteRepository, PedidoRepository
 from src.ports.trace import TraceEvent, TracePort

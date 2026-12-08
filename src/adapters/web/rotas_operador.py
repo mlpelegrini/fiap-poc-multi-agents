@@ -25,7 +25,8 @@ CAMINHO = "/operador"
 VALIDADE_SESSAO_S = 4 * 3600
 ACOES = frozenset({"aprovar", "editar", "rejeitar", "assumir", "responder", "devolver", "encerrar"})
 AVISO_INDISPONIVEL = ("O painel do operador não está configurado. Defina OPERADOR_USUARIO e OPERADOR_SENHA "
-                      "(senha com ao menos 8 caracteres) no ambiente ou no arquivo .env e reinicie o serviço (veja .env.example).")
+                      "(senha com ao menos 8 caracteres) no ambiente ou no arquivo .env e reinicie o serviço "
+                      "(veja .env.example).")
 
 
 class OperadorNaoAutenticado(Exception):
@@ -223,7 +224,8 @@ def registrar_rotas_operador(app: FastAPI, servico: Any, assinador: Assinador, c
         except AcaoNaoPermitida as e:
             return erro_acao(request, str(e))
         except ConflitoDeVersao:
-            return erro_acao(request, "O atendimento foi alterado por outra pessoa ou pelo sistema. O painel foi atualizado; confira e tente de novo.")
+            return erro_acao(request, "O atendimento foi alterado por outra pessoa ou pelo sistema. "
+                                      "O painel foi atualizado; confira e tente de novo.")
         if "hx-request" in request.headers:
             return render(request, "_op_painel.html", **await run_in_threadpool(contexto_detalhe, atendimento_id, quem))
         return RedirectResponse(f"{CAMINHO}/atendimentos/{atendimento_id}", status_code=303)

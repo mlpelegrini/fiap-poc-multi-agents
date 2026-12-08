@@ -69,7 +69,7 @@ def test_operador_ve_o_diagrama_gerado_do_trace_real_gravado_no_sqlite(tmp_path)
     c.post("/help/entrar", data={"cliente_id": cliente.id}, headers=H)
     r = c.post("/help/atendimentos", data={"pedido_id": pedido.id, "atalho": "produto-com-defeito"}, headers=H)
     aid = re.search(r"QC-[\w-]+", r.headers["location"]).group(0)
-    c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "O produto chegou com defeito.", "atalho": "produto-com-defeito"}, headers=H)
+    c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "O produto chegou com defeito.", "atalho": "produto-com-defeito"}, headers=H)  # noqa: E501
 
     # o operador entra por outra sessao e ve o mesmo atendimento
     op = TestClient(c.app, base_url="http://localhost", follow_redirects=False)
@@ -104,7 +104,8 @@ def test_banco_ausente_e_erro_claro(tmp_path):
 # ---------- HITL de ponta a ponta (SQLite real + fluxo real da fase 1) ----------
 def _atendimento_pausado_no_banco(c, db):
     """Cliente abre um atendimento pelo /help; o teste o leva ao estado de pausa com proposta retida no SQLite real."""
-    from src.domain.atendimento import Autor, Mensagem, Proposta, StatusAtendimento as SA
+    from src.domain.atendimento import Autor, Mensagem, Proposta
+    from src.domain.atendimento import StatusAtendimento as SA
     repos = criar_repositorios_sqlite(db)
     cliente = repos.clientes.listar()[0]
     pedido = next(p for p in repos.pedidos.listar(cliente.id) if p.origem_chamado_id)
@@ -146,7 +147,7 @@ def test_operador_aprova_no_sqlite_real_e_tudo_fica_registrado(tmp_path):
 def test_rejeitar_com_fluxo_real_leva_a_orientacao_ao_llm_como_dado_e_retem_o_resultado(tmp_path):
     from src.domain.atendimento import EstadoProposta
     from src.ports.llm import LLMResponse
-    from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
+    from tests.fakes.llm import ScriptedLLM, responde_cliente, tool_call
     db = tmp_path / "q.db"
     semear(db, csv=CSV)
     llm = ScriptedLLM(
@@ -166,7 +167,7 @@ def test_rejeitar_com_fluxo_real_leva_a_orientacao_ao_llm_como_dado_e_retem_o_re
     prompts = " ".join(x["user"] for x in llm.calls)
     assert "ORIENTACAO-DO-OPERADOR" in prompts and "orientacao_operador" in prompts          # como dado de apoio do contexto
     import sqlite3
-    estados = [x[0] for x in sqlite3.connect(db).execute("select estado from propostas where atendimento_id=? order by id", (aid,))]
+    estados = [x[0] for x in sqlite3.connect(db).execute("select estado from propostas where atendimento_id=? order by id", (aid,))]  # noqa: E501
     assert estados == [EstadoProposta.REJEITADA.value, EstadoProposta.PENDENTE.value]
     nova = repos.atendimentos.proposta_pendente(aid)
     assert nova.conteudo["resposta"]["mensagem"] == "Reanalisado com a orientacao." and nova.conteudo["reanalise"] is True

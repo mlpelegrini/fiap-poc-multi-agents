@@ -1,7 +1,7 @@
 """Regras puras de deteccao de lacunas e conflitos."""
 from src.domain.area import CLASSES_DA_BASE, Area, areas_da_classe
-from src.domain.policy import LIMIARES
 from src.domain.models import Evidence, Gap, GapType, Ticket
+from src.domain.policy import LIMIARES
 
 
 def detect_retrieval_gaps(evidencias: list[Evidence], limiar: float = LIMIARES.recuperacao_minima) -> list[Gap]:

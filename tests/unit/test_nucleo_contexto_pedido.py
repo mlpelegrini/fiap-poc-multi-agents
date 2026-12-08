@@ -84,7 +84,7 @@ def test_resultado_traz_sinais_do_estado_real():
 
 
 def test_sinais_refletem_baixa_confianca_e_multiarea():
-    pt, *_ = sistema([rota("entrega", "divergente", conf=0.3)], [parecer(), parecer(), parecer(fontes=("R3",)), parecer(fontes=("R3",))], [final(avisos=["a", "b", "c", "d"])])
+    pt, *_ = sistema([rota("entrega", "divergente", conf=0.3)], [parecer(), parecer(), parecer(fontes=("R3",)), parecer(fontes=("R3",))], [final(avisos=["a", "b", "c", "d"])])  # noqa: E501
     s = pt.handle(TICKET).sinais
     assert (s.n_areas, s.confianca_minima) == (2, 0.3)
     assert json.loads(s.model_dump_json())["status"] == s.status.value
@@ -93,6 +93,6 @@ def test_sinais_refletem_baixa_confianca_e_multiarea():
 def test_sem_rota_tem_confianca_nula_e_zero_areas():
     from src.ports.llm import LLMResponse
     sem_tool = LLMResponse(text="Qual e o problema com o pedido?")
-    pt, *_ = sistema([sem_tool], [], [final(status="AGUARDANDO_CLIENTE", mensagem="Pode nos contar mais?", passos=["Informe o produto"], avisos=[])])
+    pt, *_ = sistema([sem_tool], [], [final(status="AGUARDANDO_CLIENTE", mensagem="Pode nos contar mais?", passos=["Informe o produto"], avisos=[])])  # noqa: E501
     s = pt.handle(TICKET).sinais
     assert (s.n_areas, s.confianca_minima) == (0, None)

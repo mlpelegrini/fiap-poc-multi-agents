@@ -13,8 +13,13 @@ from src.adapters.sse import parse_last_event_id, stream_eventos
 from src.adapters.web import apresentacao as ap
 from src.adapters.web.sessao import Assinador
 from src.domain.atendimento import Cliente, StatusAtendimento, StatusPedido, TransicaoInvalida
-from src.domain.errors import (AtendimentoNaoEncontrado, AtendimentoOcupado, ClienteNaoEncontrado, ConflitoDeVersao,
-                               PedidoNaoEncontrado)
+from src.domain.errors import (
+    AtendimentoNaoEncontrado,
+    AtendimentoOcupado,
+    ClienteNaoEncontrado,
+    ConflitoDeVersao,
+    PedidoNaoEncontrado,
+)
 from src.ports.eventos import TIPOS_DO_CLIENTE
 
 log = logging.getLogger(__name__)

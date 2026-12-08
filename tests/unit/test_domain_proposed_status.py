@@ -7,7 +7,7 @@ from src.domain.parecer import Parecer
 from src.domain.routing import AreaChoice, RoutingDecision
 from src.domain.state import SEM_ROTA_STATUS, TicketState
 from src.domain.status import TicketStatus as S
-from tests.fakes.politicas import APLICADA, REGRA
+from tests.fakes.politicas import APLICADA
 
 T = Ticket(id="T1", texto="x")
 EV = [Evidence(chunk_id="R1", linha_csv=2, score=0.7, texto="t", classe="entrega")]

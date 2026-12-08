@@ -7,8 +7,8 @@ import pytest
 from src.application.acoes_operador import AcoesDoOperador, resposta_aprovavel
 from src.application.agente_atendimento import AgenteFalhou, ResultadoTurno
 from src.application.atendimento_casos import ReabrirAtendimento
-from src.domain.atendimento import (Autor, Cliente, EstadoProposta, Mensagem, Modo, Pedido, Proposta,
-                                    StatusAtendimento as SA, StatusPedido, TipoAcao)
+from src.domain.atendimento import Autor, Cliente, EstadoProposta, Mensagem, Modo, Pedido, Proposta, StatusPedido, TipoAcao
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import AcaoNaoPermitida, AtendimentoNaoEncontrado, ConflitoDeVersao, SemPropostaPendente
 from tests.fakes.eventos import EventosFake
 from tests.fakes.repositorios import criar_repositorios_fake
@@ -34,13 +34,13 @@ class Mundo:
 
     @staticmethod
     def _reanalise_padrao(ctx):
-        nova = {**PROPOSTA, "resposta": {**RESPOSTA, "mensagem": "Texto reanalisado."}, "motivos": ["reanalise_pedida_pelo_operador"],
+        nova = {**PROPOSTA, "resposta": {**RESPOSTA, "mensagem": "Texto reanalisado."}, "motivos": ["reanalise_pedida_pelo_operador"],  # noqa: E501
                 "reanalise": True}
         return ResultadoTurno(proposta=nova, motivos_pausa=nova["motivos"])
 
     def pausado(self, conteudo=None, status=SA.AGUARDANDO_OPERADOR):
         a = self.r.atendimentos.criar("C1", "P1")
-        self.r.atendimentos.adicionar_mensagem(Mensagem(atendimento_id=a.id, autor=Autor.CLIENTE, texto="Meu mouse chegou com defeito"))
+        self.r.atendimentos.adicionar_mensagem(Mensagem(atendimento_id=a.id, autor=Autor.CLIENTE, texto="Meu mouse chegou com defeito"))  # noqa: E501
         for s in (SA.EM_PROCESSAMENTO, status):
             n = a.transitar(s)
             self.r.atendimentos.salvar(n, a.versao)
@@ -91,7 +91,7 @@ def test_aprovar_sem_justificativa_ou_fora_do_estado_nao_grava_nada(m):
 def test_aprovar_sem_proposta_pendente_e_erro(m):
     a = m.r.atendimentos.criar("C1", "P1")
     for s in (SA.EM_PROCESSAMENTO, SA.AGUARDANDO_OPERADOR):
-        n = a.transitar(s); m.r.atendimentos.salvar(n, a.versao); a = n
+        n = a.transitar(s); m.r.atendimentos.salvar(n, a.versao); a = n  # noqa: E702
     with pytest.raises(SemPropostaPendente):
         m.acoes.aprovar("maria", a.id, "x")
 
@@ -304,6 +304,6 @@ def test_duas_aprovacoes_simultaneas_so_uma_vence(m):
         except (ConflitoDeVersao, AcaoNaoPermitida) as e:
             erros.append(e)
     ts = [threading.Thread(target=tenta, args=(o,)) for o in ("maria", "joao")]
-    [t.start() for t in ts]; [t.join() for t in ts]
+    [t.start() for t in ts]; [t.join() for t in ts]  # noqa: E702
     assert len(ok) == 1 and len(erros) == 1
     assert [x.autor for x in m.msgs(a.id)].count(Autor.ATENDIMENTO) == 1               # a resposta foi entregue uma vez so

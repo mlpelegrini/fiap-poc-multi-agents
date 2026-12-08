@@ -81,7 +81,8 @@ def _evento(m: _Montagem, e: TraceEvent) -> None:
         if e.erros:
             m.nota(["Atend"], "FALHA: " + _lista(e.erros))
         elif acao == "consultar_pedido":
-            m.msg("Atend", "->>", "Atend", "consultar pedido (" + ("encontrado" if d.get("encontrado") else "não encontrado") + ")")
+            achado = "encontrado" if d.get("encontrado") else "não encontrado"
+            m.msg("Atend", "->>", "Atend", "consultar pedido (" + achado + ")")
         elif acao == "responder_ao_cliente":
             falta = d.get("dado_faltante")
             m.msg("Atend", "-->>", "Cliente", "responde" + (f" (dado faltante: {_r(falta, 50)})" if falta else ""))

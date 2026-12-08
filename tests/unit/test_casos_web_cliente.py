@@ -3,7 +3,8 @@ import pytest
 
 from src.application.atendimento_casos import IniciarAtendimento, ListarAtendimentos
 from src.application.identificacao import IdentificarCliente, ListarClientes
-from src.domain.atendimento import Autor, Cliente, Mensagem, Pedido, StatusAtendimento as SA, StatusPedido
+from src.domain.atendimento import Autor, Cliente, Mensagem, Pedido, StatusPedido
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import ClienteNaoEncontrado, PedidoNaoEncontrado
 from tests.fakes.repositorios import criar_repositorios_fake
 from tests.fakes.trace import InMemoryTrace

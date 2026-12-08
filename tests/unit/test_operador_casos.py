@@ -2,8 +2,8 @@
 import pytest
 
 from src.application.operador import DetalharAtendimento, ListarFila
-from src.domain.atendimento import (AcaoOperador, Autor, Cliente, Mensagem, Modo, Pedido, Proposta, StatusAtendimento as SA,
-                                    StatusPedido, TipoAcao)
+from src.domain.atendimento import AcaoOperador, Autor, Cliente, Mensagem, Modo, Pedido, Proposta, StatusPedido, TipoAcao
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import AtendimentoNaoEncontrado
 from src.ports.trace import TraceEvent
 from tests.fakes.repositorios import criar_repositorios_fake

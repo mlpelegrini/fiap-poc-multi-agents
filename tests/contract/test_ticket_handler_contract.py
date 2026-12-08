@@ -8,8 +8,8 @@ from src.application.process_ticket import ProcessTicket
 from src.domain.models import Ticket
 from tests.fakes.handler import FakeHandler
 from tests.fakes.llm import ScriptedLLM
-from tests.fakes.retriever import InMemoryRetriever
 from tests.fakes.politicas import POLITICA_TESTE
+from tests.fakes.retriever import InMemoryRetriever
 from tests.fakes.trace import InMemoryTrace
 from tests.unit.test_process_ticket import BASE, LIMIARES_BAIXOS, final, parecer, rota
 

@@ -10,10 +10,10 @@ from src.domain.policy import Limiares
 from src.domain.resposta import Desfecho
 from src.domain.status import TicketStatus as S
 from src.ports.llm import LLMResponse
-from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
+from tests.fakes.llm import ScriptedLLM, responde_cliente, tool_call
+from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA
 from tests.fakes.retriever import InMemoryRetriever
 from tests.fakes.trace import InMemoryTrace
-from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA
 
 LIMIARES_BAIXOS = Limiares(recuperacao_minima=0.05, confianca_minima=0.5)
 
@@ -54,7 +54,7 @@ def sistema(cls, ags, comp, base=BASE, trace=None):
     r = InMemoryRetriever()
     r.index(base)
     llm_c, llm_a, llm_f = ScriptedLLM(*cls), ScriptedLLM(*ags), ScriptedLLM(*comp)
-    pt = ProcessTicket(Classifier(llm_c), build_area_agents(llm_a, r, k=3, limiares=LIMIARES_BAIXOS, politicas=POLITICA_TESTE), Composer(llm_f),
+    pt = ProcessTicket(Classifier(llm_c), build_area_agents(llm_a, r, k=3, limiares=LIMIARES_BAIXOS, politicas=POLITICA_TESTE), Composer(llm_f),  # noqa: E501
                        trace or InMemoryTrace(), retriever=r, k=3)
     return pt, llm_c, llm_a, llm_f
 
@@ -163,7 +163,7 @@ class LLMQuebrado:
 def _sistema_com(classifier_llm, agents_llm, composer_llm, trace=None):
     r = InMemoryRetriever()
     r.index(BASE)
-    return ProcessTicket(Classifier(classifier_llm), build_area_agents(agents_llm, r, k=3, limiares=LIMIARES_BAIXOS, politicas=POLITICA_TESTE),
+    return ProcessTicket(Classifier(classifier_llm), build_area_agents(agents_llm, r, k=3, limiares=LIMIARES_BAIXOS, politicas=POLITICA_TESTE),  # noqa: E501
                          Composer(composer_llm), trace or InMemoryTrace(), retriever=r, k=3)
 
 
@@ -214,7 +214,6 @@ def test_falha_de_um_subagente_leva_o_chamado_a_erro_com_a_lacuna_no_parecer():
 
 # ---------- verificacao do roteamento contra a base (uma vez por chamado) ----------
 from src.domain.errors import RetrievalError  # noqa: E402
-from src.domain.models import GapType  # noqa: E402
 
 
 def test_categoria_do_cliente_divergente_da_rota_vira_lacuna_do_roteamento_e_impede_resolvido():
