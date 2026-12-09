@@ -1,10 +1,15 @@
-# Execução local em container, igual à imagem que vai para a nuvem.
+# Execução local em container, igual à imagem que vai para a nuvem (app + PostgreSQL, como o RDS).
 #
-#   docker compose run --rm seed       # base fictícia no volume (uma vez)
+#   docker compose up -d postgres
+#   docker compose run --rm seed       # migra e grava a base fictícia (idempotente: pode rodar de novo)
 #   docker compose up app              # http://localhost:8080/help  e  /operador
 #
+# Testes de contrato contra este Postgres (cada teste cria e apaga o próprio schema):
+#   TEST_DATABASE_URL=postgresql://quantum:quantum-local@localhost:5432/quantum pytest tests/contract
+#
 # Chaves e modelos vêm do .env (nunca versionado). LLM_PROVIDER é obrigatório no container.
-# O Postgres (etapa 1b) e o LocalStack (plano B da etapa 3) entram como serviços opcionais por profile.
+# A senha do Postgres aqui é só de desenvolvimento local; na nuvem ela vem do Secrets Manager (PGPASSWORD).
+# O LocalStack (plano B da etapa 3) entra como serviço opcional por profile.
 name: quantum
 
 x-imagem: &imagem
@@ -16,12 +21,34 @@ x-imagem: &imagem
   volumes: [dados:/dados]
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-banco: &banco
+  DATABASE_URL: postgresql://quantum@postgres:5432/quantum
+  PGPASSWORD: ${POSTGRES_SENHA:-quantum-local}
 
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: quantum
+      POSTGRES_DB: quantum
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA:-quantum-local}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdados:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quantum -d quantum"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   app:
     <<: *imagem
     command: ["quantum"]
     environment:
+      <<: *banco
       AMBIENTE: local
       HOST: 0.0.0.0
       PORT: "8080"
@@ -32,7 +59,10 @@ services:
   seed:
     <<: *imagem
     command: ["seed"]
+    environment:
+      <<: *banco
     profiles: [tarefas]
 
 volumes:
   dados:
+  pgdados:

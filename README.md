@@ -251,9 +251,9 @@ Sem `SESSAO_SEGREDO` a aplicação funciona, mas as sessões caem sempre que ela
 python -m src seed
 ```
 
-Saída esperada: `Seed gravada em ...quantum.db: 98 clientes, 298 pedidos.` A base é gerada a partir do CSV, que
-**não é alterado**. Para recomeçar do zero mais tarde (apaga os atendimentos já feitos):
-`python -m src seed --recriar`.
+Saída esperada: `Seed aplicada em ...quantum.db: 98 clientes, 298 pedidos.` A base é gerada a partir do CSV, que
+**não é alterado**. Rodar o `seed` de novo não duplica nada e preserva os atendimentos. Para recomeçar do zero
+(apaga os atendimentos já feitos): `python -m src seed --recriar`. Com `AMBIENTE=prod`, o `--recriar` é recusado.
 
 ### 9. Inicie a aplicação
 
@@ -312,19 +312,29 @@ Deixe `/help` e `/operador` abertos em duas janelas para ver as duas pontas ao m
 pytest tests/unit tests/contract agente/tests
 ```
 
-Não precisam de chave: 938 testes em cerca de 3 a 5 minutos. Veja [Testes automatizados](#testes-automatizados).
+Não precisam de chave: 1000 testes em cerca de 4 a 6 minutos (os casos PostgreSQL só rodam com `TEST_DATABASE_URL`, abaixo). Veja [Testes automatizados](#testes-automatizados).
 
 ### Alternativa: rodar em container (fase 3)
 
 Com o Docker instalado e o `.env` preenchido (no container, `LLM_PROVIDER` é obrigatório):
 
 ```powershell
-docker compose --profile tarefas run --rm seed   # base fictícia no volume "dados" (uma vez)
+docker compose --profile tarefas run --rm seed   # sobe o PostgreSQL, migra e grava a base fictícia
 docker compose up app                            # http://localhost:8080/help  e  /operador
 ```
 
-A imagem é a mesma que a esteira publica: usuário sem privilégios, sistema de arquivos somente leitura e sondas
-`/health/live` e `/health/ready`. O `docker compose down -v` apaga o volume com a base.
+No container, o banco é PostgreSQL, como na nuvem (RDS). A imagem é a mesma que a esteira publica: usuário sem
+privilégios, sistema de arquivos somente leitura e sondas `/health/live` e `/health/ready`, que só responde 200
+com o banco acessível e o schema migrado. O `docker compose down -v` apaga os volumes com a base.
+
+Para rodar também os testes de contrato contra esse PostgreSQL (cada teste cria e apaga o próprio schema):
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://quantum:quantum-local@localhost:5432/quantum"
+pytest tests/contract tests/unit/test_postgres_db.py
+```
+
+Sem `TEST_DATABASE_URL`, os casos PostgreSQL são pulados. No CI eles sempre rodam.
 
 ### Problemas comuns
 
@@ -332,7 +342,6 @@ A imagem é a mesma que a esteira publica: usuário sem privilégios, sistema de
 |---|---|
 | `Configuração incompleta ou inválida` seguida de uma lista | Falta alguma variável do passo 6. A mensagem diz exatamente qual (nunca exibe chaves) |
 | `banco ... não encontrado; gere a base fictícia` | Rode o passo 8 (`python -m src seed`) |
-| `o banco ... já existe; use --recriar` | A base já foi gerada. Siga para o passo 9, ou use `--recriar` para recomeçar |
 | `/operador` responde que o painel está indisponível | `OPERADOR_USUARIO` e `OPERADOR_SENHA` não foram definidos (passo 7). Reinicie a aplicação depois de preencher |
 | `Defina OPERADOR_USUARIO e OPERADOR_SENHA juntas` ou senha recusada | Preencha as duas; a senha precisa de 8 caracteres ou mais |
 | O terminal mostra um menu de provedores | Há chaves dos dois provedores. Digite 1 ou 2, ou defina `LLM_PROVIDER` para não ver o menu |
@@ -377,7 +386,8 @@ arquivo. Nunca versione nem envie o `.env`: ele contém as suas chaves.
 |---|---|---|
 | `RETRIEVAL_K` | `5` | Casos anteriores recuperados por consulta |
 | `RECUPERACAO_MINIMA` | `0.55` | Similaridade mínima: abaixo dela, a recuperação vira lacuna "recuperação fraca". Calibrado para os embeddings testados; recalibre se trocar o modelo |
-| `DB_PATH` | `data/quantum.db` | Banco SQLite dos clientes, pedidos e atendimentos (criado pelo `seed`) |
+| `DB_PATH` | `data/quantum.db` | Banco SQLite dos clientes, pedidos e atendimentos (criado pelo `seed`). Ignorado com `DATABASE_URL` |
+| `DATABASE_URL` | (vazio) | `postgresql://usuario@host:5432/banco`: usa PostgreSQL em vez de SQLite. A senha vem de `PGPASSWORD`, fora da URL |
 | `DATA_PATH` | `data/chamados-200.csv` | CSV da base de casos |
 | `TRACE_DIR` | `traces` | Pasta onde os traces também são gravados em JSONL |
 | `ENV_FILE` | `.env` | Caminho alternativo para o arquivo de configuração |
@@ -447,7 +457,7 @@ src/
   application/   classificador, 5 subagentes de área, compositor, prompts; Agente de Atendimento,
                  casos de uso do cliente e do operador (HITL), diagrama de sequência
   adapters/      OpenAI e Anthropic, busca híbrida (Chroma + BM25), central de documentos, embeddings
-                 OpenAI e Voyage, SQLite, trace, interface web (FastAPI) e linha de comando
+                 OpenAI e Voyage, SQLite e PostgreSQL, trace, interface web (FastAPI) e linha de comando
   bootstrap.py   montagem única: configuração e ligação das peças
 tests/           unit/ contract/ integration/ fakes/
 data/
