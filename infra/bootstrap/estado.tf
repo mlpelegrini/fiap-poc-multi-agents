@@ -56,13 +56,18 @@ resource "aws_s3_bucket_lifecycle_configuration" "estado" {
   }
 }
 
-# Política do bucket: só TLS; cada role de ambiente lê e grava só a própria chave e não altera o bucket.
-# As roles têm PowerUserAccess (s3:* em tudo), então os limites ficam aqui, como negação explícita.
+# Política do bucket: só TLS. As roles da esteira só têm, na própria política, ListBucket no bucket e
+# Get/Put/DeleteObject em <amb>/* (politicas_esteira.tf): não leem o estado do outro ambiente nem alteram o bucket.
+# A negação lista as actions por extenso (regra de 09/12/2026: nenhuma action com curinga).
 data "aws_iam_policy_document" "estado" {
   statement {
-    sid     = "SomenteTLS"
-    effect  = "Deny"
-    actions = ["s3:*"]
+    sid    = "SomenteTLS"
+    effect = "Deny"
+    actions = [
+      "s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:GetObjectVersion", "s3:DeleteObjectVersion",
+      "s3:ListBucket", "s3:ListBucketVersions", "s3:GetBucketPolicy", "s3:PutBucketPolicy",
+      "s3:DeleteBucketPolicy", "s3:DeleteBucket",
+    ]
     resources = [
       aws_s3_bucket.estado.arn,
       "${aws_s3_bucket.estado.arn}/*",
@@ -75,44 +80,6 @@ data "aws_iam_policy_document" "estado" {
       test     = "Bool"
       variable = "aws:SecureTransport"
       values   = ["false"]
-    }
-  }
-
-  statement {
-    sid    = "EsteiraNaoAlteraOBucket"
-    effect = "Deny"
-    actions = [
-      "s3:DeleteBucket",
-      "s3:PutBucketPolicy",
-      "s3:DeleteBucketPolicy",
-      "s3:PutBucketVersioning",
-      "s3:PutLifecycleConfiguration",
-      "s3:PutEncryptionConfiguration",
-      "s3:PutBucketPublicAccessBlock",
-      "s3:PutBucketOwnershipControls",
-      "s3:DeleteObjectVersion",
-    ]
-    resources = [
-      aws_s3_bucket.estado.arn,
-      "${aws_s3_bucket.estado.arn}/*",
-    ]
-    principals {
-      type        = "AWS"
-      identifiers = [for r in aws_iam_role.esteira : r.arn]
-    }
-  }
-
-  dynamic "statement" {
-    for_each = var.ambientes
-    content {
-      sid     = "SoAPropriaChave${title(statement.value)}"
-      effect  = "Deny"
-      actions = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-      principals {
-        type        = "AWS"
-        identifiers = [aws_iam_role.esteira[statement.value].arn]
-      }
-      not_resources = ["${aws_s3_bucket.estado.arn}/${statement.value}/*"]
     }
   }
 }

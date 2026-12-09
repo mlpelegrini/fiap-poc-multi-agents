@@ -2,10 +2,10 @@
 
 | Pasta | O que é | Quem aplica |
 |---|---|---|
-| `bootstrap/` | Bucket do estado, provedor OIDC do GitHub, roles da esteira (`quantum-github-staging`, `quantum-github-prod`) e Budget de US$ 100/mês | Um administrador, uma vez, à mão |
-| `ambientes/` *(etapa 3b)* | VPC, ECS Fargate, ALB, RDS, ECR, segredos, por ambiente | A esteira (`infra.yml`), pela role OIDC |
+| `bootstrap/` | O que sobrevive ao destroy: estado, OIDC, roles e limites da esteira, service-linked roles, ECR, segredo da aplicação e Budget de US$ 100/mês | Um administrador, uma vez (e a cada ajuste de permissão), à mão |
+| `ambientes/` *(etapa 3b)* | VPC, ECS Fargate, ALB, RDS, CloudFront e WAF, por ambiente; efêmeros, destruídos todo dia às 23h | A esteira (`infra.yml`/`destroy.yml`), pela role OIDC |
 
-Decisões: [ADR 002](../docs/adr/002-conta-regiao-ambientes.md) (conta, região e isolamento) e [ADR 013](../docs/adr/013-oidc-github-aws.md) (OIDC).
+Decisões: [ADR 002](../docs/adr/002-conta-regiao-ambientes.md) (conta, região e isolamento), [ADR 013](../docs/adr/013-oidc-github-aws.md) (OIDC e permissões por extenso) e [ADR 014](../docs/adr/014-ambientes-efemeros.md) (ambientes efêmeros). Inventário: [docs/infra-inventario.md](../docs/infra-inventario.md).
 
 ## 1. Bootstrap (uma vez)
 Pré-requisitos: AWS CLI v2, Terraform ≥ 1.10 e um perfil SSO de administrador da conta.
@@ -20,7 +20,7 @@ export TF_VAR_alerta_email='seu-email@dominio'   # alertas do Budget; não fica 
 Na primeira execução o estado começa local e, depois do `apply`, é migrado para `s3://quantum-tfstate-<conta>/bootstrap/terraform.tfstate`. Rodar de novo é um `plan`/`apply` normal.
 A AWS manda um e-mail de confirmação da inscrição nos alertas do Budget.
 
-Custo: centavos por mês. Os dois primeiros Budgets da conta não são cobrados.
+Custo: ≈ US$ 1 por mês (os dois segredos, o ECR e o S3). Os dois primeiros Budgets da conta não são cobrados.
 
 ## 2. Ligar o GitHub à conta
 Saídas do bootstrap → configuração do GitHub (nada disso é segredo):
@@ -30,15 +30,27 @@ Saídas do bootstrap → configuração do GitHub (nada disso é segredo):
 | `roles_esteira.staging` | Environment `staging` → variable | `AWS_ROLE_ARN` |
 | `roles_esteira.prod` | Environment `prod` → variable | `AWS_ROLE_ARN` |
 | `bucket_estado` | Repositório → variable | `TF_STATE_BUCKET` |
+| `repositorio_imagens` | Repositório → variable | `ECR_REPOSITORIO` |
 
 O Environment `prod` tem aprovação manual (required reviewers) e só aceita deploy da `main`.
 
+O valor dos segredos `quantum-<amb>-app` é gravado por você, nunca pela esteira nem pelo chat. O roteiro, com um script que lê do seu `.env` local sem mostrar os valores, entra na etapa 3b.
+
+## Permissões da esteira
+Toda action é escrita por extenso (ADR 013). Se o `apply` da esteira falhar com `AccessDenied`, acrescente a action no grupo certo de `bootstrap/politicas_esteira.tf` e reaplique o bootstrap. Antes do PR:
+
+```bash
+python -m infra.verificar_politicas                     # nenhuma action com curinga (também roda no CI)
+AWS_PROFILE=fiap-amai python -m infra.verificar_politicas --access-analyzer   # as actions existem
+```
+
 ## 3. O que sobrevive ao `destroy.yml`
-O bootstrap: o bucket do estado (`prevent_destroy`), o provedor OIDC, as roles e o Budget. Para remover tudo ao fim da disciplina, depois de destruir os ambientes:
+O bootstrap: o bucket do estado (`prevent_destroy`), o provedor OIDC, as roles, o ECR, os segredos e o Budget. Para remover tudo ao fim da disciplina, depois de destruir os ambientes:
 
 1. Trazer o estado do bootstrap para local: em `infra/bootstrap/`, criar um `local_override.tf` com `terraform { backend "local" {} }` (ignorado pelo git) e rodar `terraform init -migrate-state -force-copy`.
 2. Em `estado.tf`, sem versionar a alteração: trocar `prevent_destroy = true` por `false` e acrescentar `force_destroy = true` ao bucket.
 3. Rodar `terraform apply -target=aws_s3_bucket.estado`, que grava o `force_destroy`, e depois `terraform destroy`.
 
 ## Verificação no CI
-O job "Segredos, dependências e SAST" roda `terraform fmt -check`, `terraform validate` e o Trivy em modo IaC (configuração HIGH/CRITICAL) em `infra/`.
+- "Segredos, dependências e SAST": `terraform fmt -check`, `terraform validate` e o Trivy em modo IaC (HIGH/CRITICAL) em `infra/`.
+- "Lint, arquitetura e testes": `tests/unit/test_politicas_iam.py` reprova action com curinga e `NotAction`.

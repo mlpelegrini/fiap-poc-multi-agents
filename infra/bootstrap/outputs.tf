@@ -8,6 +8,21 @@ output "roles_esteira" {
   value       = { for amb, r in aws_iam_role.esteira : amb => r.arn }
 }
 
+output "repositorio_imagens" {
+  description = "URL do ECR: vai na variable ECR_REPOSITORIO do repositório."
+  value       = aws_ecr_repository.app.repository_url
+}
+
+output "segredos_app" {
+  description = "Nome do segredo de cada ambiente (o valor é gravado à mão; ver infra/README.md)."
+  value       = { for amb, s in aws_secretsmanager_secret.app : amb => s.name }
+}
+
+output "limites" {
+  description = "Limite de permissões obrigatório das roles criadas pela esteira em cada ambiente."
+  value       = { for amb, p in aws_iam_policy.limite : amb => p.arn }
+}
+
 output "regiao" {
   value = var.regiao
 }

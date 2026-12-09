@@ -17,4 +17,5 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | 010 | Estratégia de rollout | Proposto (etapa 4) |
 | 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |
 | 012 | Rede: NAT Gateway e VPC endpoints | Proposto (etapa 3) |
-| [013](013-oidc-github-aws.md) | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment | Aceito |
+| [013](013-oidc-github-aws.md) | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment, actions por extenso | Aceito |
+| [014](014-ambientes-efemeros.md) | Ambientes efêmeros com desligamento diário | Aceito |

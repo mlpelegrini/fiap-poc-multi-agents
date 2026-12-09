@@ -16,13 +16,13 @@ Seguimos a **(a)**, na região **`us-east-1`**.
 - Cada ambiente tem uma role da esteira própria (`quantum-github-staging`, `quantum-github-prod`), assumida por OIDC só por jobs do GitHub Environment de mesmo nome (ADR 013).
 - A política do bucket do estado impede que a role de um ambiente leia ou grave o estado do outro.
 - Os nomes dos recursos começam com `quantum-<amb>-`, e a role da esteira só cria e altera roles do IAM com esse prefixo.
-- Uma política de negação na role da esteira bloqueia qualquer ação fora de `us-east-1`, exceto serviços globais (IAM, Budgets, CloudFront, WAF global, Route 53).
+- Toda permissão da esteira exige `aws:RequestedRegion = us-east-1`. Os serviços globais usados (IAM, CloudFront, WAF de CloudFront) também respondem como `us-east-1`.
 - Escolhemos `us-east-1` porque é a região com todos os serviços do plano e com os menores preços, e porque é a região obrigatória do certificado do CloudFront e do WAF global.
 
 ## Consequências
 - Um erro de IAM numa role de ambiente poderia afetar o outro ambiente. A mitigação está nos prefixos de nome, no limite de permissões das roles criadas e na política do bucket. Se o projeto continuar depois da disciplina, a evolução é a opção (b), e os módulos do Terraform já são parametrizados por ambiente.
 - O Budget é da conta inteira e cobre os dois ambientes.
-- O bucket do estado, o provedor OIDC, as roles e o Budget ficam no `infra/bootstrap` e sobrevivem ao `destroy.yml`. A remoção manual está no `infra/README.md`.
+- Ficam no `infra/bootstrap` e sobrevivem ao `destroy.yml` (ADR 014): o bucket do estado, o provedor OIDC, as roles, o Budget, o ECR e o segredo da aplicação de cada ambiente. A remoção manual está no `infra/README.md`.
 
 ## Custo estimado
-Bootstrap: centavos por mês (S3 do estado). O Budget não cobra pelos dois primeiros orçamentos da conta.
+Bootstrap: ≈ US$ 1 por mês (US$ 0,40 por segredo, ECR e S3 por uso). O Budget não cobra pelos dois primeiros orçamentos da conta.
