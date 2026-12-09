@@ -1,6 +1,7 @@
 # CI da fase 3: qualidade, segurança e imagem a cada pull request e a cada push na main.
 # Actions de terceiros fixadas por SHA (o comentário traz a versão). Permissões mínimas por job.
-# Contratos de persistência rodam contra SQLite e PostgreSQL (service container). Smoke do atender() na etapa 2.
+# Contratos de persistência rodam contra SQLite e PostgreSQL (service container). Smoke do contrato atender()
+# com modelo local (Ollama), sem segredo: mede a esteira e o contrato; a qualidade é do agent-gate.yml.
 name: ci
 
 on:
@@ -173,3 +174,56 @@ jobs:
           name: sbom
           path: sbom.spdx.json
           retention-days: 30
+
+  smoke:
+    name: Smoke do contrato atender() (Ollama)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # o mesmo adaptador OpenAI fala com o Ollama (API compatível); nenhum segredo, roda até em PR de fork
+      OLLAMA_IMAGEM: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+      OLLAMA_LLM: llama3.2:3b
+      OLLAMA_EMBEDDING: nomic-embed-text
+      LLM_PROVIDER: openai
+      OPENAI_API_KEY: ollama   # o Ollama ignora a chave; o cliente exige alguma
+      OPENAI_BASE_URL: http://localhost:11434/v1
+      OPENAI_LLM_MODEL: llama3.2:3b
+      OPENAI_EMBEDDING_MODEL: nomic-embed-text
+      TRACE_DIR: smoke/traces
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Cache dos modelos do Ollama
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ollama
+          key: ollama-${{ env.OLLAMA_LLM }}-${{ env.OLLAMA_EMBEDDING }}
+      - name: Subir o Ollama e baixar os modelos
+        run: |
+          mkdir -p ~/.ollama
+          docker run -d --name ollama -p 11434:11434 -v ~/.ollama:/root/.ollama "$OLLAMA_IMAGEM"
+          for _ in $(seq 30); do curl -sf http://localhost:11434/api/version >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull "$OLLAMA_LLM"
+          docker exec ollama ollama pull "$OLLAMA_EMBEDDING"
+          # o volume é do root (container): o cache precisa conseguir ler os arquivos
+          sudo chown -R "$(id -u):$(id -g)" ~/.ollama
+      - name: Smoke do contrato atender()
+        run: |
+          inicio=$(date +%s)
+          python agente/smoke_atender.py | tee smoke.txt
+          { echo "### Smoke do contrato atender() (Ollama, $OLLAMA_LLM)"; echo '```'; cat smoke.txt; echo '```';
+            echo "Duração: $(( ($(date +%s) - inicio) / 60 )) min"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Log do Ollama
+        if: failure()
+        run: docker logs ollama 2>&1 | tail -50
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: smoke-traces
+          path: smoke/
+          if-no-files-found: ignore

@@ -1,7 +1,7 @@
 """Raiz de composicao: unico lugar que le a configuracao, instancia adaptadores e injeta dependencias."""
 import os
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -245,6 +245,7 @@ class Servico:
     trace: TracePort
     eventos: EventosPort
     sistema: Sistema
+    versoes: dict[str, str] = field(default_factory=dict)   # o que esta ativo (vai em cada resposta da API)
 
 
 @dataclass
@@ -306,7 +307,26 @@ def montar_servico(config: Config, llm: LLMPort, embedding: EmbeddingPort, db: "
         fila=ListarFila(repos.atendimentos, repos.clientes, repos.pedidos, trace),
         acoes=AcoesDoOperador(repos.clientes, repos.pedidos, repos.atendimentos, agente, trace, eventos),
         detalhar=DetalharAtendimento(repos.atendimentos, repos.clientes, repos.pedidos, trace),
-        repos=repos, trace=trace, eventos=eventos, sistema=sistema)
+        repos=repos, trace=trace, eventos=eventos, sistema=sistema, versoes=versoes_ativas(config))
+
+
+def versoes_ativas(config: Config) -> dict[str, str]:
+    """Provedor e modelos em uso. Os hashes de prompt e corpus entram com o GitOps (etapa 5)."""
+    return {"provedor": config.llm_provider, "modelo": config.llm_model, "embeddings": config.embedding_model}
+
+
+MIN_API_TOKEN = 32
+
+
+def token_da_api(env: Mapping[str, str]) -> str | None:
+    """API_ATENDER_TOKEN (Secrets Manager na nuvem). Ausente: a API fica indisponivel. Nunca ecoa o valor."""
+    token = (env.get("API_ATENDER_TOKEN") or "").strip()
+    if not token:
+        return None
+    if len(token) < MIN_API_TOKEN:
+        raise ConfigurationError(f"API_ATENDER_TOKEN precisa de pelo menos {MIN_API_TOKEN} caracteres "
+                                 "(gere com: python -c \"import secrets; print(secrets.token_urlsafe(32))\").")
+    return token
 
 
 def criar_llm(config: Config) -> LLMPort:
@@ -411,13 +431,14 @@ def montar_quantum(env: Mapping[str, str], llm: LLMPort, embedding: EmbeddingPor
         segredo = secrets.token_urlsafe(32)          # aleatorio por processo: as sessoes caem ao reiniciar
         print("Aviso: SESSAO_SEGREDO não definido; usando segredo temporário (as sessões expiram ao reiniciar).")
     operador = credenciais_do_operador(env)
+    api_token = token_da_api(env)                  # valida antes da indexacao (cara): falha rapido
     if operador is None:
         print("Aviso: OPERADOR_USUARIO/OPERADOR_SENHA não definidos; o painel /operador ficará indisponível.")
     extra = frozenset(h.strip().lower() for h in (env.get("HOSTS_PERMITIDOS") or "").split(",") if h.strip())
     return criar_app_quantum(montar_servico(config, llm, embedding, persistencia), segredo,
                              hosts_permitidos=HOSTS_LOCAIS | extra,
                              cookie_seguro=(env.get("COOKIE_SEGURO") or "").strip().lower() in {"1", "true", "sim"},
-                             operador=operador, prontidao=persistencia.pronto)
+                             operador=operador, prontidao=persistencia.pronto, api_token=api_token)
 
 
 def servir_quantum(porta: int) -> None:

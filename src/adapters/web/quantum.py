@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
 from src.adapters.web.credencial_operador import CredenciaisOperador
+from src.adapters.web.rotas_api import registrar_rotas_api
 from src.adapters.web.rotas_cliente import registrar_rotas_cliente
 from src.adapters.web.rotas_operador import registrar_rotas_operador
 from src.adapters.web.seguranca import HOSTS_LOCAIS, SegurancaMiddleware
@@ -21,7 +22,7 @@ _AQUI = Path(__file__).resolve().parent
 def criar_app_quantum(servico: Any, segredo: str, *, hosts_permitidos: frozenset[str] = HOSTS_LOCAIS,
                       cookie_seguro: bool = False, sse_espera: float = 15.0,
                       operador: CredenciaisOperador | None = None,
-                      prontidao: Callable[[], bool] = lambda: True) -> FastAPI:
+                      prontidao: Callable[[], bool] = lambda: True, api_token: str | None = None) -> FastAPI:
     """`servico` expoe os casos de uso (ver `bootstrap.Servico`); a web nao conhece repositorios nem agentes.
     `operador=None` deixa /operador indisponivel (503 com a instrucao de configurar); nunca ha credencial padrao.
     `prontidao` diz se o servico pode receber trafego (banco acessivel); o indice ja foi carregado antes de a app
@@ -34,6 +35,7 @@ def criar_app_quantum(servico: Any, segredo: str, *, hosts_permitidos: frozenset
                             sse_espera=sse_espera)
     registrar_rotas_operador(app, servico, Assinador(segredo, "operador"), operador, templates,
                              cookie_seguro=cookie_seguro, sse_espera=sse_espera)
+    registrar_rotas_api(app, servico, api_token)
     registrar_sondas(app, prontidao)
     return app
 

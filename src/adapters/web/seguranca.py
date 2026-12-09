@@ -10,6 +10,7 @@ HOSTS_LOCAIS = frozenset({"localhost", "127.0.0.1", "[::1]", "::1"})
 METODOS_QUE_ALTERAM = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 # Sondas do load balancer: chegam com Host = IP da task. So GET/HEAD e sem dados, entao ficam fora da lista de hosts.
 SONDAS = frozenset({"/health/live", "/health/ready"})
+PREFIXO_API = "/api/"
 CDN_HTMX = "https://unpkg.com"
 CDN_MERMAID = "https://cdn.jsdelivr.net"        # so o painel do operador; o cliente nunca carrega o Mermaid
 
@@ -55,7 +56,8 @@ class SegurancaMiddleware:
         host = self._cabecalho(scope, b"host")
         if host_sem_porta(host) not in self._hosts:
             return "host não permitido"
-        if scope["method"] in METODOS_QUE_ALTERAM:
+        # /api/* autentica por token Bearer, nunca por cookie: sem CSRF possivel, entao sem checagem de origem
+        if scope["method"] in METODOS_QUE_ALTERAM and not scope["path"].startswith(PREFIXO_API):
             origem = self._cabecalho(scope, b"origin") or self._cabecalho(scope, b"referer")
             if not origem or urlparse(origem).netloc.lower() != host.lower():
                 return "origem da requisição não permitida"
