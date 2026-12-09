@@ -1,4 +1,4 @@
-"""Mesmo conjunto de testes contra os fakes e contra os repositorios SQLite reais."""
+"""Mesmo conjunto de testes contra os fakes e contra os repositorios SQLite e PostgreSQL reais."""
 import threading
 
 import pytest
@@ -10,10 +10,13 @@ from src.domain.errors import AtendimentoInexistente, ConflitoDeVersao
 from tests.fakes.repositorios import criar_repositorios_fake
 
 
-@pytest.fixture(params=["fake", "sqlite"])
+@pytest.fixture(params=["fake", "sqlite", "postgres"])
 def repos(request, tmp_path):
     if request.param == "fake":
         return criar_repositorios_fake()
+    if request.param == "postgres":
+        from src.adapters.postgres_repositorios import criar_repositorios_postgres
+        return criar_repositorios_postgres(request.getfixturevalue("banco_pg"))
     return criar_repositorios_sqlite(tmp_path / "qc.db")
 
 
@@ -165,6 +168,28 @@ def test_proposta_pendente_e_a_ultima_e_resolver_a_tira_da_fila(base):
     assert base.atendimentos.proposta_pendente(a.id).conteudo == {"mensagem": "B"}
     base.atendimentos.resolver_proposta(p2.id, EstadoProposta.APROVADA)
     assert base.atendimentos.proposta_pendente(a.id).conteudo == {"mensagem": "A"}
+
+
+def test_salvar_rastreio_de_novo_nao_duplica(base):
+    eventos = [EventoRastreio(pedido_id="P1", data="2026-05-01", descricao="Confirmado")]
+    base.pedidos.salvar_rastreio(eventos)
+    base.pedidos.salvar_rastreio(eventos)
+    assert len(base.pedidos.rastreio("P1", "C1")) == 1
+
+
+def test_salvar_cliente_e_pedido_existentes_atualiza_sem_apagar_atendimentos(base):
+    a = base.atendimentos.criar("C1", "P1")
+    base.clientes.salvar(Cliente(id="C1", nome="Outro nome"))
+    base.pedidos.salvar(pedido("P1", "C1", "2026-05-01", StatusPedido.AGUARDANDO_ENTREGA))
+    assert base.clientes.obter("C1").nome == "Outro nome"
+    assert base.pedidos.obter("P1", "C1").status is StatusPedido.AGUARDANDO_ENTREGA
+    assert base.atendimentos.obter(a.id) == a
+
+
+def test_busca_trata_curinga_como_texto(base):
+    a = base.atendimentos.criar("C1", "P1")
+    assert base.atendimentos.listar(busca="%") == [] and base.atendimentos.listar(busca="_") == []
+    assert [x.id for x in base.atendimentos.listar(busca=a.id.upper())] == [a.id]
 
 
 def test_proposta_em_atendimento_inexistente_e_erro(base):

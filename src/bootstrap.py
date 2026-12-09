@@ -234,12 +234,52 @@ class Servico:
     sistema: Sistema
 
 
-def montar_servico(config: Config, llm: LLMPort, embedding: EmbeddingPort, db: Path) -> Servico:
-    """Fase 2: repositorios SQLite + Agente de Atendimento sobre o fluxo da fase 1 (injetado por porta)."""
-    repos = criar_repositorios_sqlite(db)                      # tambem aplica as migracoes (schema versionado)
-    eventos = SqliteEventos(db)
-    # trace: SQLite (fonte do operador) + JSONL (auditoria em arquivo, como na fase 1) + aviso em tempo real
-    trace = TraceComEventos(TraceComposto(SqliteTrace(db), JsonlTrace(config.trace_dir)), eventos)
+@dataclass
+class Persistencia:
+    """Repositorios, eventos e trace de um mesmo banco, mais a sonda de prontidao e um nome para mensagens."""
+    repos: object
+    eventos: EventosPort
+    trace: TracePort
+    pronto: Callable[[], bool]
+    nome: str
+
+
+def persistencia_sqlite(caminho: Path | str) -> Persistencia:
+    repos = criar_repositorios_sqlite(caminho)                 # tambem aplica as migracoes (schema versionado)
+    return Persistencia(repos, SqliteEventos(caminho), SqliteTrace(caminho), lambda: banco_acessivel(caminho),
+                        f"SQLite {caminho}")
+
+
+def persistencia_postgres(banco) -> Persistencia:
+    from src.adapters.postgres_eventos import PostgresEventos
+    from src.adapters.postgres_repositorios import criar_repositorios_postgres
+    from src.adapters.postgres_trace import PostgresTrace
+    repos = criar_repositorios_postgres(banco)                 # migra (advisory lock: varias tasks podem subir juntas)
+    return Persistencia(repos, PostgresEventos(banco), PostgresTrace(banco), banco.acessivel, "PostgreSQL")
+
+
+def _banco_postgres(env: Mapping[str, str]):
+    """DATABASE_URL=postgresql://... escolhe o Postgres; sem ela, SQLite em DB_PATH. A senha pode vir de PGPASSWORD."""
+    from src.adapters.postgres_db import PostgresBanco, e_url_postgres
+    url = (env.get("DATABASE_URL") or "").strip()
+    if not url:
+        return None
+    if not e_url_postgres(url):
+        raise ConfigurationError("DATABASE_URL precisa começar com postgresql:// (para SQLite, use DB_PATH).")
+    return PostgresBanco(url)
+
+
+def _caminho_sqlite(env: Mapping[str, str]) -> Path:
+    return Path(env.get("DB_PATH") or RAIZ / "data" / "quantum.db")
+
+
+def montar_servico(config: Config, llm: LLMPort, embedding: EmbeddingPort, db: "Path | Persistencia") -> Servico:
+    """Fase 2: repositorios + Agente de Atendimento sobre o fluxo da fase 1 (injetado por porta).
+    `db` e a persistencia ja aberta, ou o caminho de um SQLite (atalho usado pelos testes e pela execucao local)."""
+    p = db if isinstance(db, Persistencia) else persistencia_sqlite(db)
+    repos, eventos = p.repos, p.eventos
+    # trace: banco (fonte do operador) + JSONL (auditoria em arquivo, como na fase 1) + aviso em tempo real
+    trace = TraceComEventos(TraceComposto(p.trace, JsonlTrace(config.trace_dir)), eventos)
     sistema = montar(config, llm, embedding, trace)
     agente = AgenteAtendimento(llm, sistema.handler, repos.pedidos, trace)
     return Servico(
@@ -340,9 +380,14 @@ def montar_quantum(env: Mapping[str, str], llm: LLMPort, embedding: EmbeddingPor
 
     from src.adapters.web.quantum import criar_app_quantum
     from src.adapters.web.seguranca import HOSTS_LOCAIS
-    db = Path(env.get("DB_PATH") or RAIZ / "data" / "quantum.db")
-    if not db.is_file():
-        raise ConfigurationError(f"banco {db} não encontrado; gere a base fictícia com: python -m src seed")
+    banco = _banco_postgres(env)
+    if banco is not None:
+        persistencia = persistencia_postgres(banco)
+    else:
+        db = _caminho_sqlite(env)
+        if not db.is_file():
+            raise ConfigurationError(f"banco {db} não encontrado; gere a base fictícia com: python -m src seed")
+        persistencia = persistencia_sqlite(db)
     segredo = (env.get("SESSAO_SEGREDO") or "").strip()
     if not segredo:
         segredo = secrets.token_urlsafe(32)          # aleatorio por processo: as sessoes caem ao reiniciar
@@ -351,9 +396,10 @@ def montar_quantum(env: Mapping[str, str], llm: LLMPort, embedding: EmbeddingPor
     if operador is None:
         print("Aviso: OPERADOR_USUARIO/OPERADOR_SENHA não definidos; o painel /operador ficará indisponível.")
     extra = frozenset(h.strip().lower() for h in (env.get("HOSTS_PERMITIDOS") or "").split(",") if h.strip())
-    return criar_app_quantum(montar_servico(config, llm, embedding, db), segredo, hosts_permitidos=HOSTS_LOCAIS | extra,
+    return criar_app_quantum(montar_servico(config, llm, embedding, persistencia), segredo,
+                             hosts_permitidos=HOSTS_LOCAIS | extra,
                              cookie_seguro=(env.get("COOKIE_SEGURO") or "").strip().lower() in {"1", "true", "sim"},
-                             operador=operador, prontidao=lambda: banco_acessivel(db))
+                             operador=operador, prontidao=persistencia.pronto)
 
 
 def servir_quantum(porta: int) -> None:
@@ -370,21 +416,33 @@ def servir_quantum(porta: int) -> None:
     rodar_uvicorn(app, params)
 
 
-def semear(db: Path | None = None, recriar: bool = False, csv: Path | None = None) -> str:
-    """Gera a seed ficticia no SQLite. Nunca sobrescreve um banco existente sem `recriar` (perderia atendimentos)."""
-    env = carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env")
-    db = Path(db or env.get("DB_PATH") or RAIZ / "data" / "quantum.db")
+def semear(db: Path | None = None, recriar: bool = False, csv: Path | None = None,
+           env: Mapping[str, str] | None = None) -> str:
+    """Migra o schema e grava a seed ficticia. Idempotente: rodar de novo (ex.: a task de cada deploy) regrava os
+    mesmos clientes, pedidos e rastreio e preserva os atendimentos. `recriar` apaga tudo antes, e e recusado em prod.
+    `--db` (SQLite) prevalece sobre DATABASE_URL."""
+    env = carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env") if env is None else env
     origem = Path(csv or env.get("DATA_PATH") or RAIZ / "data" / "chamados-200.csv")
-    if db.exists():
-        if not recriar:
-            raise ConfigurationError(f"o banco {db} já existe; use --recriar para apagá-lo e gerar de novo "
-                                     "(os atendimentos existentes serão perdidos)")
-        for sufixo in ("", "-wal", "-shm"):
-            Path(str(db) + sufixo).unlink(missing_ok=True)
-    dados = construir_seed(ler_linhas_seed(origem))
-    r = criar_repositorios_sqlite(db)
-    gravar_seed(dados, r.clientes, r.pedidos)
-    return f"Seed gravada em {db}: {len(dados.clientes)} clientes, {len(dados.pedidos)} pedidos."
+    if recriar and (env.get("AMBIENTE") or "").strip().lower() == "prod":
+        raise ConfigurationError("--recriar apaga os atendimentos e é recusado com AMBIENTE=prod.")
+    dados = construir_seed(ler_linhas_seed(origem))          # le e valida o CSV antes de tocar no banco
+    banco = None if db is not None else _banco_postgres(env)
+    if banco is not None:
+        try:
+            if recriar:
+                banco.apagar_tudo()
+            r, onde = persistencia_postgres(banco).repos, "PostgreSQL"
+            gravar_seed(dados, r.clientes, r.pedidos)
+        finally:
+            banco.fechar()
+    else:
+        caminho = Path(db) if db is not None else _caminho_sqlite(env)
+        if recriar:
+            for sufixo in ("", "-wal", "-shm"):
+                Path(str(caminho) + sufixo).unlink(missing_ok=True)
+        r, onde = criar_repositorios_sqlite(caminho), str(caminho)
+        gravar_seed(dados, r.clientes, r.pedidos)
+    return f"Seed aplicada em {onde}: {len(dados.clientes)} clientes, {len(dados.pedidos)} pedidos."
 
 
 def main() -> None:

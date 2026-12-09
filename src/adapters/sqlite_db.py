@@ -51,7 +51,12 @@ create table eventos_ui(
 create index ix_eventos_atend on eventos_ui(atendimento_id, id);
 """
 
-MIGRACOES: list[tuple[int, str]] = [(1, _V1), (2, _V2), (3, _V3)]
+# Seed idempotente (fase 3): rodar de novo nao duplica o rastreio.
+_V4 = """
+create unique index ux_rastreio on rastreio_eventos(pedido_id, data, descricao);
+"""
+
+MIGRACOES: list[tuple[int, str]] = [(1, _V1), (2, _V2), (3, _V3), (4, _V4)]
 
 
 def abrir(caminho: Path | str) -> sqlite3.Connection:

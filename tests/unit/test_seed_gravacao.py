@@ -1,4 +1,4 @@
-"""Gravacao da seed no banco e comando `seed` (nunca sobrescreve um banco existente sem --recriar)."""
+"""Gravacao da seed no banco e comando `seed` (idempotente; --recriar apaga tudo e e recusado em prod)."""
 from pathlib import Path
 
 import pytest
@@ -23,15 +23,24 @@ def test_semear_cria_banco_com_clientes_pedidos_e_rastreio(tmp_path):
     assert pedidos and r.pedidos.rastreio(pedidos[0].id, cliente.id)
 
 
-def test_semear_recusa_banco_existente_sem_recriar_e_preserva_atendimentos(tmp_path):
+def test_semear_de_novo_e_idempotente_e_preserva_atendimentos(tmp_path):
     db = tmp_path / "q.db"
     semear(db, csv=CSV)
     r = criar_repositorios_sqlite(db)
     cid = r.clientes.listar()[0].id
-    a = r.atendimentos.criar(cid, None)
-    with pytest.raises(ConfigurationError, match="--recriar"):
-        semear(db, csv=CSV)
-    assert criar_repositorios_sqlite(db).atendimentos.obter(a.id) is not None
+    pedido = r.pedidos.listar(cid)[0]
+    rastreio = r.pedidos.rastreio(pedido.id, cid)
+    a = r.atendimentos.criar(cid, pedido.id)
+    assert "98 clientes, 298 pedidos" in semear(db, csv=CSV)
+    r2 = criar_repositorios_sqlite(db)
+    assert r2.atendimentos.obter(a.id) == a and r2.pedidos.rastreio(pedido.id, cid) == rastreio
+    assert len(r2.clientes.listar()) == 98
+
+
+def test_recriar_e_recusado_em_prod(tmp_path):
+    with pytest.raises(ConfigurationError, match="AMBIENTE=prod"):
+        semear(tmp_path / "q.db", csv=CSV, recriar=True, env={"AMBIENTE": "prod"})
+    assert not (tmp_path / "q.db").exists()
 
 
 def test_semear_com_recriar_apaga_o_estado_anterior_e_e_deterministico(tmp_path):

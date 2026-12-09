@@ -36,7 +36,8 @@ class _Base:
 class ClientesSqlite(_Base):
     def salvar(self, c: Cliente) -> None:
         with closing(self._con()) as con:
-            con.execute("insert or replace into clientes(id, nome, tipo) values(?,?,?)", (c.id, c.nome, c.tipo))
+            con.execute("insert into clientes(id, nome, tipo) values(?,?,?)"
+                        " on conflict(id) do update set nome=excluded.nome, tipo=excluded.tipo", (c.id, c.nome, c.tipo))
 
     def obter(self, cliente_id: str) -> Cliente | None:
         with closing(self._con()) as con:
@@ -56,15 +57,19 @@ class PedidosSqlite(_Base):
     def salvar(self, p: Pedido) -> None:
         with closing(self._con()) as con:
             con.execute(
-                "insert or replace into pedidos(id, cliente_id, produto, valor_centavos, data_compra, status, vendedor,"
-                " tipo_vendedor, categoria, origem_chamado_id) values(?,?,?,?,?,?,?,?,?,?)",
+                "insert into pedidos(id, cliente_id, produto, valor_centavos, data_compra, status, vendedor,"
+                " tipo_vendedor, categoria, origem_chamado_id) values(?,?,?,?,?,?,?,?,?,?)"
+                " on conflict(id) do update set cliente_id=excluded.cliente_id, produto=excluded.produto,"
+                " valor_centavos=excluded.valor_centavos, data_compra=excluded.data_compra, status=excluded.status,"
+                " vendedor=excluded.vendedor, tipo_vendedor=excluded.tipo_vendedor, categoria=excluded.categoria,"
+                " origem_chamado_id=excluded.origem_chamado_id",
                 (p.id, p.cliente_id, p.produto, p.valor_centavos, p.data_compra, p.status.value, p.vendedor,
                  p.tipo_vendedor, p.categoria, p.origem_chamado_id))
 
     def salvar_rastreio(self, eventos: list[EventoRastreio]) -> None:
         with closing(self._con()) as con:
             con.execute("begin")
-            con.executemany("insert into rastreio_eventos(pedido_id, data, descricao) values(?,?,?)",
+            con.executemany("insert or ignore into rastreio_eventos(pedido_id, data, descricao) values(?,?,?)",
                             [(e.pedido_id, e.data, e.descricao) for e in eventos])
             con.execute("commit")
 
