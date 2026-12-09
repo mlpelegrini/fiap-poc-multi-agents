@@ -6,3 +6,11 @@ data/index/
 data/*.db
 data/*.db-wal
 data/*.db-shm
+
+# Terraform: estado só no S3 (infra/bootstrap/bootstrap.sh); o .terraform.lock.hcl é versionado
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*_override.tf
+*.auto.tfvars
