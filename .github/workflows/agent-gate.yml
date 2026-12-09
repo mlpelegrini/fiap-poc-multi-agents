@@ -31,6 +31,11 @@ on:
 permissions:
   contents: read
 
+# shell explícito = bash -eo pipefail: sem isso, "comando | tee" esconde a falha do comando (o gate passaria)
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: agent-gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true

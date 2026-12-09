@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# shell explícito = bash -eo pipefail: sem isso, "comando | tee" esconde a falha do comando (o gate passaria)
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
