@@ -1,6 +1,6 @@
 # CI da fase 3: qualidade, segurança e imagem a cada pull request e a cada push na main.
 # Actions de terceiros fixadas por SHA (o comentário traz a versão). Permissões mínimas por job.
-# Smoke do contrato atender() com Ollama e contratos contra Postgres entram nas etapas 1b e 2.
+# Contratos de persistência rodam contra SQLite e PostgreSQL (service container). Smoke do atender() na etapa 2.
 name: ci
 
 on:
@@ -24,6 +24,18 @@ jobs:
     name: Lint, arquitetura e testes
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        # mesma versão principal do RDS (etapa 3); banco descartável, só para os testes
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: quantum
+          POSTGRES_PASSWORD: quantum-ci
+          POSTGRES_DB: quantum_teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U quantum -d quantum_teste"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -38,7 +50,10 @@ jobs:
         run: lint-imports
       - name: CSV original intacto
         run: sha256sum -c tests/csv.sha256
-      - name: Testes unitários e de contrato (sem chave de API)
+      - name: Testes unitários e de contrato (sem chave de API; SQLite e PostgreSQL)
+        env:
+          TEST_DATABASE_URL: postgresql://quantum:quantum-ci@localhost:5432/quantum_teste
+          EXIGIR_POSTGRES: "1" # sem o banco, os casos Postgres reprovam em vez de serem pulados
         run: >
           pytest tests/unit tests/contract agente/tests -q
           --cov=src --cov=agente --cov-report=term --cov-report=xml:cobertura.xml
@@ -130,6 +145,7 @@ jobs:
           # A seed roda com o sistema de arquivos somente leitura e grava só no volume.
           docker volume create dados
           docker run --rm --read-only --tmpfs /tmp -v dados:/dados quantum:${{ github.sha }} seed
+          docker run --rm --read-only --tmpfs /tmp -v dados:/dados quantum:${{ github.sha }} seed   # idempotente
           docker run --rm --entrypoint id quantum:${{ github.sha }} -u | grep -qx 10001
       - name: Trivy (vulnerabilidades HIGH/CRITICAL com correção)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

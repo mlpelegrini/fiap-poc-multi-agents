@@ -1,4 +1,4 @@
-"""Porta de eventos em tempo real: mesmo conjunto de testes contra o fake e contra o adaptador SQLite."""
+"""Porta de eventos em tempo real: mesmo conjunto de testes contra o fake e os adaptadores SQLite e PostgreSQL."""
 import threading
 import time
 
@@ -9,10 +9,15 @@ from src.adapters.sqlite_eventos import SqliteEventos
 from tests.fakes.eventos import EventosFake
 
 
-@pytest.fixture(params=["fake", "sqlite"])
+@pytest.fixture(params=["fake", "sqlite", "postgres"])
 def eventos(request, tmp_path):
     if request.param == "fake":
         return EventosFake()
+    if request.param == "postgres":
+        from src.adapters.postgres_eventos import PostgresEventos
+        banco = request.getfixturevalue("banco_pg")
+        banco.migrar()
+        return PostgresEventos(banco)
     migrar(tmp_path / "e.db")
     return SqliteEventos(tmp_path / "e.db")
 

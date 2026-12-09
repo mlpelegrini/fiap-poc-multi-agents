@@ -217,9 +217,13 @@ def criar_app(carregar_sistema: Callable[[], Any],
                 _falhar(str(e), _ERRO_CONFIG)
 
     if semear is not None:
-        @app.command("seed", help="Gera a base fictícia de clientes e pedidos (SQLite) a partir do CSV, sem alterá-lo.")
-        def seed(db: Path | None = typer.Option(None, "--db", help="Arquivo SQLite (padrão: DB_PATH ou data/quantum.db)."),
-                 recriar: bool = typer.Option(False, "--recriar", help="Apaga e recria um banco existente.")) -> None:
+        @app.command("seed", help="Migra o banco e grava a base fictícia de clientes e pedidos a partir do CSV, sem "
+                                  "alterá-lo. Idempotente: rodar de novo preserva os atendimentos. Usa DATABASE_URL "
+                                  "(PostgreSQL) se definida; senão SQLite.")
+        def seed(db: Path | None = typer.Option(None, "--db", help="Arquivo SQLite (padrão: DB_PATH ou data/quantum.db); "
+                                                                   "prevalece sobre DATABASE_URL."),
+                 recriar: bool = typer.Option(False, "--recriar", help="Apaga tudo (inclusive atendimentos) antes de "
+                                                                      "gravar. Recusado com AMBIENTE=prod.")) -> None:
             try:
                 typer.echo(semear(db, recriar))
             except (ConfigurationError, KnowledgeBaseError) as e:

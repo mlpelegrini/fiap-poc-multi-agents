@@ -18,7 +18,7 @@ Esses links vão para o portal reunidos num PPT, PDF ou texto: o `ENTREGA.md` se
 - **Contrato:** `agente/atender.py` com `atender(texto, categoria)`, que devolve `{"resposta": ..., "categoria": ...}`. O front é `front/app.py` (Streamlit), um formulário HTML ou uma página com `fetch`. O PDF cita `demonstrar_regressao.sh` "no template", mas o template não tem esse arquivo: vamos criá-lo.
 - **Pesos:** esteira 30%, gate 20%, GitOps 15%, rollout 15%, métricas 10%, pitch 10%. O rollout só precisa ser documentado (uma implementação parcial vale bônus).
 - **Gate:** piso **por categoria**, com sugestão de 70–80%. O agente padrão passa e uma regressão deliberada reprova, num PR bloqueado (`required`).
-- **Deploy:** com a AWS Academy indisponível, o PDF lista **três opções aceitas**: Azure Web Apps (padrão, Azure for Students), Cloudflare Workers ou **provedor simulado local** (LocalStack, Floci ou Ministack via Docker, com os comandos para o corretor replicar). Uma conta AWS própria não está na lista, embora o enunciado oficial (PPTX) cite "Azure, AWS, Oracle". ❓ Decisão na §10, item 8.
+- **Deploy:** com a AWS Academy indisponível, o PDF lista **três opções aceitas**: Azure Web Apps (padrão, Azure for Students), Cloudflare Workers ou **provedor simulado local** (LocalStack, Floci ou Ministack via Docker, com os comandos para o corretor replicar). Uma conta AWS própria não está na lista, embora o enunciado oficial (PPTX) cite "Azure, AWS, Oracle". **Decidido: AWS própria** (§10, item 8).
 - **Correção:** sai em até 20 dias depois de 09/01. A URL precisa continuar no ar até **~29/01/2027**.
 - **Repositório:** precisa ser público ou compartilhado com o professor. Hoje o `fiap-amai` é **privado**.
 
@@ -92,6 +92,7 @@ Nada em `src/domain` muda. Em `src/application`, só o que está marcado com ⚠
 1. **Config de execução** (`bootstrap.py`): `HOST`, `PORT`, proxy headers, `AMBIENTE`, falha rápida sem `LLM_PROVIDER`. *Motivo:* pontos 1–3.
 2. **Saúde**: `/health/live` e `/health/ready` (índice carregado + banco acessível). *Motivo:* ECS/ALB e `HEALTHCHECK`.
 3. **Adaptadores Postgres** (`postgres_repositorios.py`, `postgres_eventos.py`, `postgres_trace.py`) + rodar `tests/contract` parametrizados contra SQLite **e** Postgres (service container no CI). *Motivo:* ponto 5.
+   *Feito na 1b:* `DATABASE_URL` escolhe o Postgres (senha por `PGPASSWORD`, fora da URL); migrações em SQL numerado no código (como no SQLite), aplicadas sob advisory lock para várias tasks subirem juntas; publicação de eventos serializada para os ids nunca ficarem visíveis fora de ordem (ADR 005); seed idempotente (upsert + rastreio único), `--recriar` recusado em prod.
 4. **Limitador de login compartilhado**: porta pequena no adaptador web, implementações memória/Postgres. *Motivo:* ponto 6.
 5. **Índice como artefato**: comando `python -m src indexar --saida ...` + carregador do S3 com verificação de hash; o caminho atual vira fallback. *Motivo:* ponto 4.
 6. **SSE**: `ENCERRANDO` no SIGTERM, heartbeat configurável. *Motivo:* ponto 7.
@@ -129,7 +130,7 @@ Nada em `src/domain` muda. Em `src/application`, só o que está marcado com ⚠
 | # | Etapa | Inclui | Depende de você |
 |---|---|---|---|
 | 0 | Fundação ✅ | ADR 001, import do template (`agente/`), `docs/plano-fase3.md`, prompt da fase em `docs/prompts/` | — |
-| 1 | Container + CI verde | limpeza do ruff no código existente (302 avisos com E/F/W/I, a maioria E501); `ruff format` só em arquivo novo, para não reformatar 142 arquivos; itens 1, 2, 6 do §4; Dockerfile multi-stage, `docker-compose.yml` (app+Postgres+LocalStack opcional); `ci.yml` completo; adaptadores Postgres + contratos | — |
+| 1 | Container + CI verde ✅ (1a: container e CI; 1b: PostgreSQL) | limpeza do ruff no código existente (302 avisos com E/F/W/I, a maioria E501); `ruff format` só em arquivo novo, para não reformatar 142 arquivos; itens 1, 2, 6 do §4; Dockerfile multi-stage, `docker-compose.yml` (app+Postgres+LocalStack opcional); `ci.yml` completo; adaptadores Postgres + contratos | — |
 | 2 | Agent gate | itens 11, 12; golden; `limites.yaml` medido; `agent-gate.yml`; `demonstrar_regressao.sh`; branch protection | secrets `OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`VOYAGE_API_KEY` no GitHub; ligar branch protection |
 | 3 | Infra staging + CD | bootstrap (estado S3 + role OIDC), módulos Terraform, `infra.yml`, `cd.yml` até staging, índice no S3, migrações/seed one-off, Budgets, `destroy.yml` | criar conta, rodar bootstrap, aceitar custo, segredos no Secrets Manager |
 | 4 | Prod + rollout | env `prod` com aprovação manual, blue/green ECS, smoke, rollback por alarme; doc de rollout | aprovar deploys |
@@ -202,4 +203,4 @@ Alertas do Budget: 50% (US$ 50), 80% (US$ 80) e 100% (US$ 100), real e previsto.
 5. Provedor do gate e de produção: **Anthropic + Voyage**.
 6. GitOps: **SSM Parameter Store**.
 7. Mudanças ⚠️ no núcleo: decididas na etapa 5. Até lá, coletamos dados (ex.: o que o trace já grava, onde os prompts são montados) para embasar a decisão.
-8. ❓ **Alvo de deploy diante do PDF**, a decidir antes da etapa 3. Recomendação: AWS própria (como planejado) **e** o mesmo Terraform aplicado no LocalStack, com comandos documentados. O LocalStack é uma opção aceita textualmente pelo PDF e cobre o risco de o corretor não aceitar a conta própria. Custo extra da AWS para ficar no ar até ~29/01: ≈ US$ 135 a mais com os dois ambientes, ou ≈ US$ 65 só com prod.
+8. **Alvo de deploy diante do PDF: AWS própria** (decisão de 09/12/2026). O LocalStack continua só como plano B (§9). Contexto da recomendação original: AWS própria (como planejado) **e** o mesmo Terraform aplicado no LocalStack, com comandos documentados. O LocalStack é uma opção aceita textualmente pelo PDF e cobre o risco de o corretor não aceitar a conta própria. Custo extra da AWS para ficar no ar até ~29/01: ≈ US$ 135 a mais com os dois ambientes, ou ≈ US$ 65 só com prod.

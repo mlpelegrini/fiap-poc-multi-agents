@@ -44,7 +44,7 @@ class PedidosFake:
 
     def salvar_rastreio(self, eventos):
         with _TRAVA:
-            self._r.extend(eventos)
+            self._r.extend(e for e in eventos if e not in self._r)     # idempotente, como os bancos
 
     def listar(self, cliente_id, status=None):
         ps = [p for p in self._p.values() if p.cliente_id == cliente_id and (status is None or p.status is status)]
