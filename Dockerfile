@@ -20,7 +20,7 @@ RUN /opt/venv/bin/pip install --require-hashes --only-binary=:all: -r /tmp/requi
 
 FROM ${PYTHON_IMAGE} AS final
 LABEL org.opencontainers.image.title="quantum-commerce" \
-      org.opencontainers.image.source="https://github.com/mlpelegrini/fiap-amai"
+      org.opencontainers.image.source="https://github.com/mlpelegrini/fiap-poc-multi-agents"
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

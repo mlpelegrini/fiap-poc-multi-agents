@@ -20,7 +20,7 @@ Seguimos a opção **(b)**.
 - O agente mínimo do template (`atendimento.py` original, `llm.py`, `prompts/`, `politicas/`) **não** é importado. O sistema multiagente do `fiap-amai` o substitui por trás do mesmo contrato `atender()`.
 
 ## Consequências
-- O repositório entregue é o `github.com/mlpelegrini/fiap-amai`. O `ENTREGA.md` explica a origem dos arquivos do template.
+- O repositório entregue é o `github.com/mlpelegrini/fiap-poc-multi-agents` (público), criado em 09/12/2026 a partir do `fiap-amai` (privado) com o histórico filtrado; ver `docs/decisoes.md`. O `ENTREGA.md` explica a origem dos arquivos do template.
 - Plano de contingência: se a coordenação exigir um repositório criado com o "Use this template", o histórico do `fiap-amai` é enviado para esse repositório no fim. São cerca de uma hora de trabalho, e a esteira não muda.
 - O golden, a baseline e os limites importados descrevem o agente mínimo. Até a etapa 2 eles não refletem o sistema real e não podem ser usados como critério.
 

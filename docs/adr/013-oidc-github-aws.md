@@ -4,7 +4,7 @@
 - **Etapa:** 3
 
 ## Contexto
-A esteira precisa aplicar o Terraform e publicar imagens e tasks na AWS. As instruções da fase proíbem segredo em texto claro no repositório, em imagem, em variável de workflow ou em log. O repositório já usa o *sub* imutável do GitHub (`repo:mlpelegrini@67420291/fiap-amai@1446254288:...`), o mesmo da federação com a Anthropic.
+A esteira precisa aplicar o Terraform e publicar imagens e tasks na AWS. As instruções da fase proíbem segredo em texto claro no repositório, em imagem, em variável de workflow ou em log. O repositório já usa o *sub* imutável do GitHub (`repo:mlpelegrini@67420291/fiap-poc-multi-agents@1490526613:...`), o mesmo da federação com a Anthropic.
 Regra do responsável pelo projeto (09/12/2026): **nenhuma permissão com curinga; toda action escrita por extenso.**
 
 ## Opções
@@ -16,7 +16,7 @@ Para as permissões, as alternativas eram as políticas gerenciadas pela AWS (`P
 
 ## Decisão
 Seguimos a **(b)**, com a lista explícita.
-- **Confiança:** exige `aud = sts.amazonaws.com`, o *sub* exato `…:environment:<amb>` e `repository = mlpelegrini/fiap-amai`.
+- **Confiança:** exige `aud = sts.amazonaws.com`, o *sub* exato `…:environment:<amb>` e `repository = mlpelegrini/fiap-poc-multi-agents`.
 - **Permissões:** oito políticas gerenciadas por ambiente (`quantum-github-<amb>-{rede, computacao, balanceador, observabilidade, banco, armazenamento, borda, iam}`). A divisão é para caber no limite de 6.144 caracteres por política. Regras:
   - toda action por extenso; nenhuma tem `*`, nem como prefixo (`ec2:Describe*`);
   - `Resource: "*"` só onde a API não aceita restrição por recurso: criações do EC2, `Describe`/`List`, `ecr:GetAuthorizationToken`, distribuições do CloudFront, alvos do Auto Scaling. Nos demais casos, o ARN tem o prefixo do ambiente (`quantum-<amb>-`, `/quantum/<amb>/`);

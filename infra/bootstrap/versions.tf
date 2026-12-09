@@ -24,7 +24,7 @@ provider "aws" {
       projeto     = "quantum-commerce"
       componente  = "bootstrap"
       gerenciado  = "terraform"
-      repositorio = "mlpelegrini/fiap-amai"
+      repositorio = "mlpelegrini/fiap-poc-multi-agents"
     }
   }
 }

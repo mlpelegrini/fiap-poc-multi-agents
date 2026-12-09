@@ -7,7 +7,7 @@ variable "regiao" {
 variable "github_repositorio" {
   description = "owner/repo autorizado a assumir as roles."
   type        = string
-  default     = "mlpelegrini/fiap-amai"
+  default     = "mlpelegrini/fiap-poc-multi-agents"
 }
 
 variable "github_sub_prefixo" {
@@ -17,7 +17,7 @@ variable "github_sub_prefixo" {
     não muda este valor; recriá-lo, sim.
   EOT
   type        = string
-  default     = "repo:mlpelegrini@67420291/fiap-amai@1446254288"
+  default     = "repo:mlpelegrini@67420291/fiap-poc-multi-agents@1490526613"
 }
 
 variable "ambientes" {
