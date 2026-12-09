@@ -3,7 +3,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from src.adapters.sqlite_db import migrar, abrir
+from src.adapters.sqlite_db import abrir, migrar
 from src.domain.errors import TraceError
 from src.ports.trace import TraceEvent
 

@@ -5,12 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.agente_atendimento import AgenteFalhou, ResultadoTurno
-from src.domain.atendimento import EstadoProposta, StatusAtendimento as SA
+from src.domain.atendimento import EstadoProposta
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import ConflitoDeVersao
 from tests.fakes.servico import servico_fake
 from tests.unit.test_enviar_mensagem import AgenteFake
 from tests.unit.test_web_cliente import H, resposta_com_desfecho
-from tests.unit.test_web_operador import CRED, app_de, conversa_pausada, cookie_operador
+from tests.unit.test_web_operador import app_de, conversa_pausada
 
 LOGIN = {"usuario": "maria", "senha": "senha-forte-123"}
 
@@ -84,7 +85,7 @@ def test_editar_envia_o_texto_do_operador_preserva_original_e_avisos(s):
     assert r.status_code == 200
     t = conversa_do_cliente(cli, aid)
     assert "Atendente humano" in t and "Pode enviar uma foto nitida do defeito?" in t
-    assert "Aviso honesto" in t and "RASCUNHO-DO-FLUXO" not in t                       # lacuna segue; texto original nao foi enviado
+    assert "Aviso honesto" in t and "RASCUNHO-DO-FLUXO" not in t                       # lacuna segue; texto original nao foi enviado  # noqa: E501
     painel = op.get(f"/operador/atendimentos/{aid}/painel").text
     assert "Original e versão editada" in painel and "RASCUNHO-DO-FLUXO" in html.unescape(painel)
     assert estados(s, aid) == [EstadoProposta.EDITADA]

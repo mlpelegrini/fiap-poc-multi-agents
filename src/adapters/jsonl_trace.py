@@ -10,7 +10,6 @@ from pydantic import ValidationError
 from src.domain.errors import TraceError
 from src.ports.trace import TraceEvent
 
-
 _RESERVADOS_WINDOWS = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$", re.IGNORECASE)
 
 

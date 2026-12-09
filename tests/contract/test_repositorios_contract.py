@@ -4,8 +4,8 @@ import threading
 import pytest
 
 from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
-from src.domain.atendimento import (AcaoOperador, Autor, Cliente, EventoRastreio, Mensagem, Pedido,
-                                    StatusAtendimento as SA, StatusPedido, TipoAcao)
+from src.domain.atendimento import AcaoOperador, Autor, Cliente, EventoRastreio, Mensagem, Pedido, StatusPedido, TipoAcao
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import AtendimentoInexistente, ConflitoDeVersao
 from tests.fakes.repositorios import criar_repositorios_fake
 

@@ -3,18 +3,17 @@
 NAO VALIDADO ainda: nunca executado neste ambiente (sem chave de API). Os criterios sao estruturais
 (parecer coerente e fundamentado), nao de acerto de conteudo.
 """
-import os
 from pathlib import Path
 
 import pytest
 
-from tests.real_config import config_real
 from src.adapters.csv_source import CsvKnowledgeSource
 from src.adapters.hybrid_retriever import ChromaHybridRetriever
 from src.application.area_agent import build_area_agents
 from src.application.classifier import Classifier
 from src.domain.coherence import incoerencias_do_parecer
 from src.domain.models import Ticket
+from tests.real_config import config_real
 
 pytestmark = pytest.mark.integration
 CSV = Path(__file__).resolve().parents[2] / "data" / "chamados-200.csv"

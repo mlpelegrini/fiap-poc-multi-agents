@@ -37,7 +37,7 @@ def test_coluna_obrigatoria_ausente_gera_erro_claro(tmp_path):
 
 
 def test_linha_sem_texto_e_rejeitada_nao_silenciada(tmp_path):
-    cab = "id_reclamacao;id_produto;nome_produto;categoria_produto;vendedor;tipo_vendedor;tipo_cliente;texto_reclamacao;categoria_informada_cliente;classe\n"
+    cab = "id_reclamacao;id_produto;nome_produto;categoria_produto;vendedor;tipo_vendedor;tipo_cliente;texto_reclamacao;categoria_informada_cliente;classe\n"  # noqa: E501
     f = tmp_path / "x.csv"
     f.write_text(cab + "R1;P1;Nome;game;V;vendedor;padrao;;entrega;entrega\n", encoding="utf-8")
     with pytest.raises(KnowledgeBaseError, match="R1"):

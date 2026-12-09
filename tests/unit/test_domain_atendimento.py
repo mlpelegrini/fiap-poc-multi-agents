@@ -2,8 +2,19 @@
 import pytest
 from pydantic import ValidationError
 
-from src.domain.atendimento import (AcaoOperador, Atendimento, Autor, Mensagem, Modo, Pedido, StatusAtendimento as SA,
-                                    StatusPedido, TipoAcao, TransicaoInvalida, relato_do_cliente)
+from src.domain.atendimento import (
+    AcaoOperador,
+    Atendimento,
+    Autor,
+    Mensagem,
+    Modo,
+    Pedido,
+    StatusPedido,
+    TipoAcao,
+    TransicaoInvalida,
+    relato_do_cliente,
+)
+from src.domain.atendimento import StatusAtendimento as SA
 
 
 def pedido(cliente="C1", **kw):

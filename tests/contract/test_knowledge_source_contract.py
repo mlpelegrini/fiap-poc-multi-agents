@@ -29,5 +29,5 @@ def test_load_devolve_chamados_com_ids_unicos_e_linhas_validas(source):
 
 
 def test_load_e_repetivel_e_nao_compartilha_lista_interna(source):
-    a = source.load(); a.clear()
+    a = source.load(); a.clear()  # noqa: E702
     assert source.load()

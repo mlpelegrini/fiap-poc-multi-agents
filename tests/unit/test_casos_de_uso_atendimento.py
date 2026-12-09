@@ -1,11 +1,16 @@
 """Casos de uso de pedidos e atendimento (sobre os fakes de repositorio): isolamento e trace."""
 import pytest
 
-from src.application.atendimento_casos import (AbrirAtendimento, ConsultarRastreio, ListarAtendimentos, ListarPedidos,
-                                               ObterAtendimento, ReabrirAtendimento)
-from src.domain.atendimento import (Autor, Cliente, EventoRastreio, Mensagem, Pedido, StatusAtendimento as SA,
-                                    StatusPedido)
-from src.domain.atendimento import TransicaoInvalida
+from src.application.atendimento_casos import (
+    AbrirAtendimento,
+    ConsultarRastreio,
+    ListarAtendimentos,
+    ListarPedidos,
+    ObterAtendimento,
+    ReabrirAtendimento,
+)
+from src.domain.atendimento import Autor, Cliente, EventoRastreio, Mensagem, Pedido, StatusPedido, TransicaoInvalida
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import AtendimentoNaoEncontrado, ClienteNaoEncontrado, ConflitoDeVersao, PedidoNaoEncontrado
 from tests.fakes.repositorios import criar_repositorios_fake
 from tests.fakes.trace import InMemoryTrace

@@ -1,10 +1,11 @@
 """Composicao da fase 2: SQLite real + Agente de Atendimento real + fluxo da fase 1 real; so LLM/embedding sao dubles."""
 from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
 from src.bootstrap import Config, montar_servico, semear
-from src.domain.atendimento import Autor, StatusAtendimento as SA
+from src.domain.atendimento import Autor
+from src.domain.atendimento import StatusAtendimento as SA
 from src.ports.llm import LLMResponse
 from tests.fakes.embedding import HashEmbedding
-from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
+from tests.fakes.llm import ScriptedLLM, responde_cliente, tool_call
 from tests.unit.test_seed_gravacao import CSV
 
 

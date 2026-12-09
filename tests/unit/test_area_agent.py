@@ -319,9 +319,8 @@ def test_consulta_a_base_usa_so_o_relato_do_cliente():
 
 
 # ---------- politica da area ----------
-from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA, PoliticaFixa  # noqa: E402
 from src.application.area_prompts import AREA_PROMPTS_COM_POLITICA  # noqa: E402
-from src.domain.coherence import GAP_SEM_REGRA_APLICADA  # noqa: E402
+from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA, PoliticaFixa  # noqa: E402
 
 
 def agente_pol(llm, area=Area.ENTREGA, politicas=None):

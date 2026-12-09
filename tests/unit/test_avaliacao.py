@@ -3,8 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from src.adapters.avaliacao import (Avaliacao, Caso, Criterios, avaliar_caso, carregar_casos, executar,
-                                    problemas_do_trace, resumo)
+from src.adapters.avaliacao import Avaliacao, Caso, Criterios, avaliar_caso, carregar_casos, executar, problemas_do_trace, resumo
 from src.adapters.csv_source import CsvKnowledgeSource
 from src.domain.errors import ConfigurationError
 from src.domain.models import Ticket

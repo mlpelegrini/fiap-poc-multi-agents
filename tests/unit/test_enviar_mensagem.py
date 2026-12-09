@@ -6,8 +6,8 @@ import pytest
 
 from src.application.agente_atendimento import AgenteFalhou, ResultadoTurno
 from src.application.enviar_mensagem import EnviarMensagem
-from src.domain.atendimento import (Autor, Cliente, EstadoProposta, Mensagem, Modo, Pedido, StatusAtendimento as SA,
-                                    StatusPedido, TransicaoInvalida)
+from src.domain.atendimento import Autor, Cliente, EstadoProposta, Mensagem, Modo, Pedido, StatusPedido, TransicaoInvalida
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import AtendimentoNaoEncontrado, AtendimentoOcupado
 from tests.fakes.repositorios import criar_repositorios_fake
 from tests.fakes.trace import InMemoryTrace
@@ -128,7 +128,7 @@ def test_erro_do_fluxo_entrega_a_mensagem_e_tambem_deixa_proposta_para_o_operado
 
 def test_enquanto_aguarda_operador_novas_mensagens_so_sao_guardadas(mundo):
     r, a, trace = mundo
-    uc(r, AgenteFake(ResultadoTurno(proposta={"motivos": ["multiarea"]}, motivos_pausa=["multiarea"])), trace).executar("C1", a.id, "um", None)
+    uc(r, AgenteFake(ResultadoTurno(proposta={"motivos": ["multiarea"]}, motivos_pausa=["multiarea"])), trace).executar("C1", a.id, "um", None)  # noqa: E501
     ag2 = AgenteFake()
     res = uc(r, ag2, trace).executar("C1", a.id, "mais um detalhe", None)
     assert ag2.contextos == [] and res.pausado

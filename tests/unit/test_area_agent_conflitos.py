@@ -2,8 +2,8 @@
 from src.application.area_agent import PARECER_TOOL, parecer_tool
 from src.domain.models import GapType
 from src.domain.status import TicketStatus as S
-from tests.unit.test_area_agent import TICKET, agente, parecer_call
 from tests.fakes.llm import ScriptedLLM, SempreResponde
+from tests.unit.test_area_agent import TICKET, agente, parecer_call
 
 COM_PEDIDO = TICKET.model_copy(update={"pedido_status": "ENTREGUE", "data_compra": "2026-05-01"})
 

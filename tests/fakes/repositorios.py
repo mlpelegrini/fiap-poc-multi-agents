@@ -2,8 +2,17 @@
 import threading
 from dataclasses import dataclass
 
-from src.domain.atendimento import (AcaoOperador, Atendimento, Cliente, EstadoProposta, EventoRastreio, Mensagem, Pedido,
-                                    Proposta, novo_protocolo)
+from src.domain.atendimento import (
+    AcaoOperador,
+    Atendimento,
+    Cliente,
+    EstadoProposta,
+    EventoRastreio,
+    Mensagem,
+    Pedido,
+    Proposta,
+    novo_protocolo,
+)
 from src.domain.errors import AtendimentoInexistente, ConflitoDeVersao
 
 _TRAVA = threading.RLock()

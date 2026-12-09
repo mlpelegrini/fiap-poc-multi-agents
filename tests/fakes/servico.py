@@ -1,12 +1,19 @@
 """Servico (casos de uso) ligado a repositorios/eventos em memoria, so para testes da camada web."""
 from types import SimpleNamespace
 
-from src.application.atendimento_casos import (AbrirAtendimento, ConsultarRastreio, IniciarAtendimento,
-                                               ListarAtendimentos, ListarPedidos, ObterAtendimento, ReabrirAtendimento)
-from src.application.enviar_mensagem import EnviarMensagem
 from src.application.acoes_operador import AcoesDoOperador
-from src.application.operador import DetalharAtendimento, ListarFila
+from src.application.atendimento_casos import (
+    AbrirAtendimento,
+    ConsultarRastreio,
+    IniciarAtendimento,
+    ListarAtendimentos,
+    ListarPedidos,
+    ObterAtendimento,
+    ReabrirAtendimento,
+)
+from src.application.enviar_mensagem import EnviarMensagem
 from src.application.identificacao import IdentificarCliente, ListarClientes
+from src.application.operador import DetalharAtendimento, ListarFila
 from src.domain.atendimento import Cliente, EventoRastreio, Pedido, StatusPedido
 from tests.fakes.eventos import EventosFake
 from tests.fakes.repositorios import criar_repositorios_fake

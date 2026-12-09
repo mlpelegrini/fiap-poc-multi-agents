@@ -6,7 +6,7 @@ from src.domain.models import Evidence
 from src.domain.parecer import Parecer
 from src.domain.resposta import Desfecho, RespostaUsuario, desfecho_para, vazamentos_na_mensagem
 from src.domain.status import TicketStatus as S
-from tests.fakes.politicas import APLICADA, REGRA
+from tests.fakes.politicas import APLICADA
 
 
 def resp(status=S.AGUARDANDO_CLIENTE, desfecho=Desfecho.INSTRUCOES, mensagem="Precisamos de mais dados.",

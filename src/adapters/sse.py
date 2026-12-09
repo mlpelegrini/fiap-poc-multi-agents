@@ -5,7 +5,7 @@ import threading
 from collections.abc import AsyncIterator, Collection
 from typing import Any
 
-from src.ports.eventos import EventoUI, EventosPort
+from src.ports.eventos import EventosPort, EventoUI
 
 
 def formatar_evento(e: EventoUI) -> str:

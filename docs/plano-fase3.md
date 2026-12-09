@@ -12,7 +12,15 @@ Template lido: `mlpelegrini/aie-devops-labs` (idêntico ao upstream `guilherme-a
 4. Evidências da execução: prints e/ou vídeo da esteira e do gate reprovando.
 5. Prompts usados para gerar o plano de testes.
 
-Esses links vão para o portal reunidos num PPT, PDF ou texto: o `ENTREGA.md` serve de base. O enunciado completo e os tutoriais ("em anexo") não chegaram até aqui. ❓ Se houver caminhos de arquivo exigidos neles, mande.
+Esses links vão para o portal reunidos num PPT, PDF ou texto: o `ENTREGA.md` serve de base.
+
+### O que o enunciado completo (`atividade-capstone-aula-06.pdf`, lido em 08/12/2026) fixa
+- **Contrato:** `agente/atender.py` com `atender(texto, categoria)`, que devolve `{"resposta": ..., "categoria": ...}`. O front é `front/app.py` (Streamlit), um formulário HTML ou uma página com `fetch`. O PDF cita `demonstrar_regressao.sh` "no template", mas o template não tem esse arquivo: vamos criá-lo.
+- **Pesos:** esteira 30%, gate 20%, GitOps 15%, rollout 15%, métricas 10%, pitch 10%. O rollout só precisa ser documentado (uma implementação parcial vale bônus).
+- **Gate:** piso **por categoria**, com sugestão de 70–80%. O agente padrão passa e uma regressão deliberada reprova, num PR bloqueado (`required`).
+- **Deploy:** com a AWS Academy indisponível, o PDF lista **três opções aceitas**: Azure Web Apps (padrão, Azure for Students), Cloudflare Workers ou **provedor simulado local** (LocalStack, Floci ou Ministack via Docker, com os comandos para o corretor replicar). Uma conta AWS própria não está na lista, embora o enunciado oficial (PPTX) cite "Azure, AWS, Oracle". ❓ Decisão na §10, item 8.
+- **Correção:** sai em até 20 dias depois de 09/01. A URL precisa continuar no ar até **~29/01/2027**.
+- **Repositório:** precisa ser público ou compartilhado com o professor. Hoje o `fiap-amai` é **privado**.
 
 ---
 
@@ -194,3 +202,4 @@ Alertas do Budget: 50% (US$ 50), 80% (US$ 80) e 100% (US$ 100), real e previsto.
 5. Provedor do gate e de produção: **Anthropic + Voyage**.
 6. GitOps: **SSM Parameter Store**.
 7. Mudanças ⚠️ no núcleo: decididas na etapa 5. Até lá, coletamos dados (ex.: o que o trace já grava, onde os prompts são montados) para embasar a decisão.
+8. ❓ **Alvo de deploy diante do PDF**, a decidir antes da etapa 3. Recomendação: AWS própria (como planejado) **e** o mesmo Terraform aplicado no LocalStack, com comandos documentados. O LocalStack é uma opção aceita textualmente pelo PDF e cobre o risco de o corretor não aceitar a conta própria. Custo extra da AWS para ficar no ar até ~29/01: ≈ US$ 135 a mais com os dois ambientes, ou ≈ US$ 65 só com prod.

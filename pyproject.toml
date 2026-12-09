@@ -27,10 +27,11 @@ source_modules = ["src.application", "src.ports"]
 forbidden_modules = ["src.adapters", "src.bootstrap"]
 
 [tool.ruff]
-line-length = 120
+line-length = 130   # estilo já usado no código (linhas densas, comentários à direita)
 target-version = "py311"
 src = [".", "agente"]
 extend-exclude = ["Aula_07"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
+ignore = ["E741"]   # `l` em compreensões curtas é o padrão do código existente

@@ -193,7 +193,8 @@ def resumo(avs: list[Avaliacao]) -> str:
         for a in reprovados:
             linhas.append(f"- **{a.caso_id}** ({a.categoria}, status {a.status}):")
             linhas += [f"  - {f}" for f in a.falhas]
-    linhas += ["", "## Todos os casos", "", "| caso | tipo | categoria | classe base | áreas | status | ok |", "|---|---|---|---|---|---|---|"]
+    linhas += ["", "## Todos os casos", "",
+               "| caso | tipo | categoria | classe base | áreas | status | ok |", "|---|---|---|---|---|---|---|"]
     for a in avs:
         linhas.append(f"| {a.caso_id} | {a.tipo} | {a.categoria} | {a.classe_base or '-'} | "
                       f"{', '.join(a.areas) or '-'} | {a.status or '-'} | {'não' if a.falhas else 'sim'} |")

@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from src.application.agente_atendimento import ContextoTurno, ResultadoTurno
-from src.domain.atendimento import (Atendimento, Autor, Mensagem, Modo, Proposta, StatusAtendimento as SA)
+from src.domain.atendimento import Atendimento, Autor, Mensagem, Modo, Proposta
+from src.domain.atendimento import StatusAtendimento as SA
 from src.domain.errors import AtendimentoNaoEncontrado, AtendimentoOcupado, ConflitoDeVersao
 from src.ports.eventos import EventosPort
 from src.ports.repositorios import AtendimentoRepository, ClienteRepository, PedidoRepository

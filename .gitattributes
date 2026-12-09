@@ -1,0 +1,4 @@
+# A base de chamados é versionada byte a byte (CRLF original): o SHA-256 de tests/csv.sha256 vale em qualquer SO.
+data/chamados-200.csv -text
+# Scripts de shell rodam no Linux (runner e containers).
+*.sh text eol=lf

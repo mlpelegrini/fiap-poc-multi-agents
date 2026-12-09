@@ -3,12 +3,10 @@
 NAO VALIDADO ainda: nunca executado neste ambiente (sem chave de API). Criterios estruturais:
 status coerente, resposta sem vazamento, estado final igual ao status mostrado ao usuario.
 """
-import os
 from pathlib import Path
 
 import pytest
 
-from tests.real_config import config_real
 from src.adapters.csv_source import CsvKnowledgeSource
 from src.adapters.hybrid_retriever import ChromaHybridRetriever
 from src.adapters.jsonl_trace import JsonlTrace
@@ -18,6 +16,7 @@ from src.application.composer import Composer
 from src.application.process_ticket import ProcessTicket
 from src.domain.models import Ticket
 from src.domain.resposta import vazamentos_na_mensagem
+from tests.real_config import config_real
 
 pytestmark = pytest.mark.integration
 CSV = Path(__file__).resolve().parents[2] / "data" / "chamados-200.csv"

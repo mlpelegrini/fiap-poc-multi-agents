@@ -1,0 +1,38 @@
+# Execução local em container, igual à imagem que vai para a nuvem.
+#
+#   docker compose run --rm seed       # base fictícia no volume (uma vez)
+#   docker compose up app              # http://localhost:8080/help  e  /operador
+#
+# Chaves e modelos vêm do .env (nunca versionado). LLM_PROVIDER é obrigatório no container.
+# O Postgres (etapa 1b) e o LocalStack (plano B da etapa 3) entram como serviços opcionais por profile.
+name: quantum
+
+x-imagem: &imagem
+  build: .
+  image: quantum:local
+  env_file: .env
+  read_only: true
+  tmpfs: [/tmp]
+  volumes: [dados:/dados]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  app:
+    <<: *imagem
+    command: ["quantum"]
+    environment:
+      AMBIENTE: local
+      HOST: 0.0.0.0
+      PORT: "8080"
+      FORWARDED_ALLOW_IPS: "*"
+    ports: ["8080:8080"]
+    stop_grace_period: 30s
+
+  seed:
+    <<: *imagem
+    command: ["seed"]
+    profiles: [tarefas]
+
+volumes:
+  dados:

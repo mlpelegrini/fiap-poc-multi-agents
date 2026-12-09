@@ -3,7 +3,6 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 # `tool_choice=QUALQUER_TOOL`: o modelo escolhe, mas PRECISA chamar alguma das tools oferecidas.
 QUALQUER_TOOL = "__qualquer_tool__"
 

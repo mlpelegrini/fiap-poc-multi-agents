@@ -6,8 +6,22 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.adapters.sqlite_db import abrir, migrar
-from src.domain.atendimento import (AcaoOperador, Atendimento, Autor, Cliente, EstadoProposta, EventoRastreio, Mensagem,
-                                    Modo, Pedido, Proposta, StatusAtendimento, StatusPedido, TipoAcao, novo_protocolo)
+from src.domain.atendimento import (
+    AcaoOperador,
+    Atendimento,
+    Autor,
+    Cliente,
+    EstadoProposta,
+    EventoRastreio,
+    Mensagem,
+    Modo,
+    Pedido,
+    Proposta,
+    StatusAtendimento,
+    StatusPedido,
+    TipoAcao,
+    novo_protocolo,
+)
 from src.domain.errors import AtendimentoInexistente, ConflitoDeVersao
 
 
@@ -127,9 +141,10 @@ class AtendimentosSqlite(_Base):
             cond.append("lower(id) like ? escape '\\'")
             args.append("%" + busca.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
         where = (" where " + " and ".join(cond)) if cond else ""
+        # where só junta fragmentos constantes; todo valor vai por parâmetro (?)
+        sql = "select * from atendimentos" + where + " order by atualizado_em desc, id desc"  # nosec B608
         with closing(self._con()) as con:
-            return [_atendimento(r) for r in con.execute(
-                "select * from atendimentos" + where + " order by atualizado_em desc, id desc", args)]
+            return [_atendimento(r) for r in con.execute(sql, args)]
 
     def salvar(self, a: Atendimento, versao_esperada: int) -> None:
         with closing(self._con()) as con:

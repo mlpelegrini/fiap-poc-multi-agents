@@ -1,0 +1,154 @@
+# CI da fase 3: qualidade, segurança e imagem a cada pull request e a cada push na main.
+# Actions de terceiros fixadas por SHA (o comentário traz a versão). Permissões mínimas por job.
+# Smoke do contrato atender() com Ollama e contratos contra Postgres entram nas etapas 1b e 2.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  qualidade:
+    name: Lint, arquitetura e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: ruff
+        run: ruff check .
+      - name: Contratos de arquitetura (import-linter)
+        run: lint-imports
+      - name: CSV original intacto
+        run: sha256sum -c tests/csv.sha256
+      - name: Testes unitários e de contrato (sem chave de API)
+        run: >
+          pytest tests/unit tests/contract agente/tests -q
+          --cov=src --cov=agente --cov-report=term --cov-report=xml:cobertura.xml
+          --junitxml=junit.xml
+      - name: Resumo da cobertura
+        if: always() && hashFiles('cobertura.xml') != ''
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          r = ET.parse("cobertura.xml").getroot()
+          print(f"### Cobertura de linhas: {float(r.get('line-rate')) * 100:.1f}%")
+          EOF
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: testes
+          path: |
+            cobertura.xml
+            junit.xml
+          retention-days: 14
+
+  seguranca:
+    name: Segredos, dependências e SAST
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read # o gitleaks lista os commits do PR
+    env:
+      # Exceções justificadas em docs/seguranca/excecoes.md; vencida a data, o job reprova até alguém revisar.
+      EXCECOES_REVISAR_EM: "2027-01-31"
+      EXCECOES_PIP_AUDIT: "PYSEC-2026-311 PYSEC-2026-3814 PYSEC-2026-3815 PYSEC-2026-3813"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks varre o histórico inteiro
+      - name: gitleaks (segredos no histórico)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install pip-audit bandit
+      - name: Exceções de segurança dentro da validade
+        run: |
+          if [[ "$(date -u +%F)" > "$EXCECOES_REVISAR_EM" ]]; then
+            echo "::error::Exceções de segurança vencidas em $EXCECOES_REVISAR_EM: revise docs/seguranca/excecoes.md"
+            exit 1
+          fi
+      - name: pip-audit (dependências do lock)
+        run: |
+          ignorar=""; for id in $EXCECOES_PIP_AUDIT; do ignorar="$ignorar --ignore-vuln $id"; done
+          # shellcheck disable=SC2086
+          pip-audit -r requirements.lock --require-hashes --disable-pip --progress-spinner off $ignorar
+      - name: bandit (SAST)
+        run: bandit -r src -ll
+
+  imagem:
+    name: Dockerfile, build, scan e SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: hadolint
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build da imagem (tag = SHA do commit)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: quantum:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke do container (somente leitura, sem chave)
+        run: |
+          # Sem LLM_PROVIDER em AMBIENTE=staging o serviço precisa recusar a subida com mensagem clara.
+          set +e
+          saida=$(docker run --rm -e AMBIENTE=staging -e OPENAI_API_KEY=x quantum:${{ github.sha }} quantum 2>&1)
+          codigo=$?
+          set -e
+          echo "$saida"
+          [ "$codigo" -ne 0 ] && grep -q "LLM_PROVIDER" <<<"$saida"
+          # A seed roda com o sistema de arquivos somente leitura e grava só no volume.
+          docker volume create dados
+          docker run --rm --read-only --tmpfs /tmp -v dados:/dados quantum:${{ github.sha }} seed
+          docker run --rm --entrypoint id quantum:${{ github.sha }} -u | grep -qx 10001
+      - name: Trivy (vulnerabilidades HIGH/CRITICAL com correção)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: quantum:${{ github.sha }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: quantum:${{ github.sha }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom.spdx.json
+          retention-days: 30

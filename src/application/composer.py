@@ -9,12 +9,12 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from src.application.contexto import com_contexto
 from src.application.prompting import REGRA_DADOS, delimit_as_data, feedback_de_validacao
 from src.domain.errors import ComposerError, LLMError
 from src.domain.models import Gap, Ticket
 from src.domain.parecer import Parecer
 from src.domain.resposta import RespostaUsuario, desfecho_para, vazamentos_na_mensagem
-from src.application.contexto import com_contexto
 from src.domain.state import SEM_ROTA_STATUS, project_for_composer
 from src.domain.status import TicketStatus
 from src.ports.llm import LLMPort, ToolCall, ToolSpec

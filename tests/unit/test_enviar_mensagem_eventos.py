@@ -1,7 +1,7 @@
 """Eventos em tempo real publicados pelo EnviarMensagem: digitando, mensagens, status e proposta (so operador)."""
 from src.application.agente_atendimento import ResultadoTurno
 from src.application.enviar_mensagem import EnviarMensagem
-from src.domain.atendimento import Autor, Cliente, Mensagem, Pedido, StatusPedido
+from src.domain.atendimento import Cliente, Pedido, StatusPedido
 from tests.fakes.eventos import EventosFake
 from tests.fakes.repositorios import criar_repositorios_fake
 from tests.fakes.trace import InMemoryTrace
@@ -21,7 +21,7 @@ def montar(agente):
 
 
 def sequencia(bus, tipos=None):
-    return [(e.tipo, e.dados["digitando"] if e.tipo == "digitando" else e.dados.get("status") or e.dados.get("autor")) for e in bus.desde(0, tipos=tipos)]
+    return [(e.tipo, e.dados["digitando"] if e.tipo == "digitando" else e.dados.get("status") or e.dados.get("autor")) for e in bus.desde(0, tipos=tipos)]  # noqa: E501
 
 
 def test_turno_normal_publica_digitando_mensagens_e_status_na_ordem():

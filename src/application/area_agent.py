@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from src.application.area_prompts import AREA_PROMPTS, AREA_PROMPTS_COM_POLITICA
+from src.application.contexto import com_contexto
 from src.application.prompting import delimit_as_data, feedback_de_validacao
 from src.domain.area import CLASSES_DA_BASE, Area
 from src.domain.coherence import GAP_SEM_REGRA_APLICADA, incoerencias_do_parecer
@@ -14,9 +15,8 @@ from src.domain.fundamentacao import prazos_nao_fundamentados
 from src.domain.gaps import detect_retrieval_gaps
 from src.domain.models import Evidence, Gap, GapType, Ticket
 from src.domain.parecer import Parecer
-from src.domain.politica import RegraAplicada, RegraPolitica
 from src.domain.policy import LIMIARES, Limiares
-from src.application.contexto import com_contexto
+from src.domain.politica import RegraAplicada, RegraPolitica
 from src.domain.state import project_for_agent
 from src.domain.status import TicketStatus
 from src.ports.llm import LLMPort, LLMResponse, ToolCall, ToolSpec

@@ -8,6 +8,8 @@ from starlette.responses import JSONResponse
 
 HOSTS_LOCAIS = frozenset({"localhost", "127.0.0.1", "[::1]", "::1"})
 METODOS_QUE_ALTERAM = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+# Sondas do load balancer: chegam com Host = IP da task. So GET/HEAD e sem dados, entao ficam fora da lista de hosts.
+SONDAS = frozenset({"/health/live", "/health/ready"})
 CDN_HTMX = "https://unpkg.com"
 CDN_MERMAID = "https://cdn.jsdelivr.net"        # so o painel do operador; o cliente nunca carrega o Mermaid
 
@@ -48,6 +50,8 @@ class SegurancaMiddleware:
         return ""
 
     def _recusa(self, scope) -> str | None:
+        if scope["path"] in SONDAS and scope["method"] in {"GET", "HEAD"}:
+            return None
         host = self._cabecalho(scope, b"host")
         if host_sem_porta(host) not in self._hosts:
             return "host não permitido"

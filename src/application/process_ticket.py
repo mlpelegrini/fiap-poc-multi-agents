@@ -13,16 +13,15 @@ from src.application.area_agent import AgentResult, AreaAgent, consulta_do_ticke
 from src.application.classifier import ClassificationResult, Classifier
 from src.application.composer import Composer, ComposerResult
 from src.domain.area import Area
-from src.domain.hitl import SinaisFluxo
 from src.domain.errors import ClassificationError, ComposerError, LLMError, RetrievalError
 from src.domain.gaps import conflitos_do_roteamento
+from src.domain.hitl import SinaisFluxo
 from src.domain.models import Gap, GapType, Ticket
 from src.domain.resposta import Desfecho, RespostaUsuario
 from src.domain.state import TicketState, project_for_agent, project_for_classifier, project_for_composer
 from src.domain.status import TicketStatus
-from src.ports.llm import ToolCall
-from src.ports.ticket_handler import TicketResult
 from src.ports.retriever import RetrieverPort
+from src.ports.ticket_handler import TicketResult
 from src.ports.trace import ChunkTrace, TraceEvent, TracePort
 
 

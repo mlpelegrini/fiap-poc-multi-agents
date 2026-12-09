@@ -10,11 +10,11 @@ from src.adapters.web.credencial_operador import CredenciaisOperador
 from src.adapters.web.quantum import criar_app_quantum
 from src.adapters.web.sessao import Assinador
 from src.application.agente_atendimento import ResultadoTurno
-from src.domain.atendimento import AcaoOperador, Autor, Cliente, Mensagem, Proposta, StatusAtendimento as SA, TipoAcao
+from src.domain.atendimento import AcaoOperador, Autor, Cliente, Mensagem, TipoAcao
 from src.ports.trace import ChunkTrace, TraceEvent
 from tests.fakes.servico import servico_fake
 from tests.unit.test_enviar_mensagem import AgenteFake
-from tests.unit.test_web_cliente import H, SEGREDO, _sse, abrir, cliente_web, resposta_com_desfecho
+from tests.unit.test_web_cliente import SEGREDO, H, _sse, abrir, cliente_web, resposta_com_desfecho
 
 CRED = CredenciaisOperador("maria", "senha-forte-123")
 TEMPLATES_DIR = __import__("pathlib").Path(__file__).resolve().parents[2] / "src" / "adapters" / "web" / "templates"
@@ -46,7 +46,7 @@ def conversa_pausada(s, texto="Meu mouse nao liga; e a minha senha e <b>1234</b>
     original = s.enviar._agente
     s.enviar._agente = AgenteFake(ResultadoTurno(
         proposta={"resposta": {"mensagem": "RASCUNHO-DO-FLUXO", "desfecho": "INSTRUCOES", "proximos_passos": ["Enviar foto"],
-                               "avisos": ["Aviso honesto"]}, "motivos": ["multiarea", "baixa_confianca"], "areas": ["defeito", "entrega"]},
+                               "avisos": ["Aviso honesto"]}, "motivos": ["multiarea", "baixa_confianca"], "areas": ["defeito", "entrega"]},  # noqa: E501
         motivos_pausa=["multiarea", "baixa_confianca"]))
     c = cliente_web(s)
     aid = abrir(c, "P1")
@@ -217,7 +217,7 @@ def test_detalhe_traz_diagrama_mermaid_gerado_do_trace_real(s):
     assert m, "o diagrama precisa estar numa tag pre.mermaid"
     fonte = __import__("html").unescape(m.group(1))
     assert fonte.lstrip().startswith("sequenceDiagram")
-    for esperado in ("Cliente->>Atend: mensagem", "Orq->>Clas:", "Orq->>SA_defeito:", "Atend-)Op: caso pausado: multiarea, baixa_confianca"):
+    for esperado in ("Cliente->>Atend: mensagem", "Orq->>Clas:", "Orq->>SA_defeito:", "Atend-)Op: caso pausado: multiarea, baixa_confianca"):  # noqa: E501
         assert esperado in fonte, esperado
     assert "mermaid@11.4.1" in t and re.search(r'mermaid@11\.4\.1/dist/mermaid\.min\.js"[^>]*integrity="sha384-', t)
     assert "<details" in t and "sequenceDiagram" in t.split("<details", 1)[1]        # fonte do diagrama como texto (fallback)
@@ -259,7 +259,7 @@ def test_painel_em_fragmento_acompanha_o_que_o_cliente_faz_em_paralelo(s):
     assert antes.status_code == 200 and "<html" not in antes.text and "Primeira dúvida" not in antes.text
     c.post(f"/help/atendimentos/{aid}/mensagens", data={"texto": "Primeira dúvida"}, headers=H)
     depois = op.get(f"/operador/atendimentos/{aid}/painel").text
-    assert "Primeira dúvida" in depois and "Vamos resolver isso." in depois and "Cliente->>Atend: mensagem" in __import__("html").unescape(depois)
+    assert "Primeira dúvida" in depois and "Vamos resolver isso." in depois and "Cliente->>Atend: mensagem" in __import__("html").unescape(depois)  # noqa: E501
 
 
 def test_mensagens_do_operador_e_da_resposta_do_fluxo_sao_identificadas(s):
@@ -308,7 +308,7 @@ def test_pendentes_lista_so_quem_precisa_de_um_humano_e_exige_sessao(s):
     c2.post(f"/help/atendimentos/{normal}/mensagens", data={"texto": "oi"}, headers=H)          # respondido pelo agente
     op = operador_web(s)
     r = op.get("/operador/pendentes")
-    assert r.status_code == 200 and r.headers["content-type"].startswith("application/json") and r.headers["cache-control"] == "no-store"
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/json") and r.headers["cache-control"] == "no-store"  # noqa: E501
     dados = r.json()
     assert dados["total"] == 1 and [i["id"] for i in dados["itens"]] == [pausado]
     assert set(dados["itens"][0]) == {"id", "cliente", "pedido"}                                  # so o minimo, sem HTML

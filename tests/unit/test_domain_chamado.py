@@ -42,6 +42,7 @@ def test_chamado_leva_ao_fluxo_os_dados_que_escolhem_a_regra_mas_nunca_o_rotulo(
 
 def test_csv_real_traz_preco_e_datas_de_todos_os_chamados():
     from pathlib import Path
+
     from src.adapters.csv_source import CsvKnowledgeSource
     cs = CsvKnowledgeSource(Path(__file__).resolve().parents[2] / "data" / "chamados-200.csv").load()
     assert all(c.valor_pago and c.data_abertura and c.data_compra for c in cs)

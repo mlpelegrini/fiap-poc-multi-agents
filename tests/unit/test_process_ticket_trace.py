@@ -2,12 +2,11 @@
 import pytest
 
 from src.domain.area import Area
-from src.domain.errors import LLMError, TraceError
+from src.domain.errors import TraceError
 from src.ports.llm import LLMResponse
 from tests.fakes.llm import ScriptedLLM, tool_call
 from tests.fakes.trace import InMemoryTrace
-from tests.unit.test_process_ticket import (TICKET, LLMQuebrado, _sistema_com, final, parecer, rota,
-                                            sistema)
+from tests.unit.test_process_ticket import TICKET, LLMQuebrado, _sistema_com, final, parecer, rota, sistema
 
 
 def etapas(trace):

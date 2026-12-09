@@ -1,40 +1,48 @@
 """Raiz de composicao: unico lugar que le a configuracao, instancia adaptadores e injeta dependencias."""
 import os
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+import uvicorn
 from dotenv import dotenv_values
 from pydantic import BaseModel, SecretStr
 
+from src.adapters.central_documentos import PoliticaCentral, carregar_central
 from src.adapters.csv_source import CsvKnowledgeSource
 from src.adapters.embedding_openai import OpenAIEmbedding
 from src.adapters.embedding_voyage import VoyageEmbedding
 from src.adapters.hybrid_retriever import ChromaHybridRetriever
 from src.adapters.jsonl_trace import JsonlTrace
-from src.adapters.central_documentos import PoliticaCentral, carregar_central
+from src.adapters.llm_anthropic import AnthropicLLM
+from src.adapters.llm_openai import OpenAILLM
 from src.adapters.seed_csv import ler_linhas_seed
+from src.adapters.sqlite_db import banco_acessivel
 from src.adapters.sqlite_eventos import SqliteEventos
 from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
 from src.adapters.sqlite_trace import SqliteTrace
 from src.adapters.trace_composto import TraceComEventos, TraceComposto
-from src.adapters.llm_anthropic import AnthropicLLM
-from src.adapters.llm_openai import OpenAILLM
+from src.application.acoes_operador import AcoesDoOperador
 from src.application.agente_atendimento import AgenteAtendimento
 from src.application.area_agent import build_area_agents
-from src.application.atendimento_casos import (AbrirAtendimento, ConsultarRastreio, IniciarAtendimento,
-                                               ListarAtendimentos, ListarPedidos, ObterAtendimento, ReabrirAtendimento)
-from src.application.acoes_operador import AcoesDoOperador
-from src.application.operador import DetalharAtendimento, ListarFila
-from src.application.identificacao import IdentificarCliente, ListarClientes
-from src.application.enviar_mensagem import EnviarMensagem
+from src.application.atendimento_casos import (
+    AbrirAtendimento,
+    ConsultarRastreio,
+    IniciarAtendimento,
+    ListarAtendimentos,
+    ListarPedidos,
+    ObterAtendimento,
+    ReabrirAtendimento,
+)
 from src.application.classifier import Classifier
 from src.application.composer import Composer
+from src.application.enviar_mensagem import EnviarMensagem
+from src.application.identificacao import IdentificarCliente, ListarClientes
+from src.application.operador import DetalharAtendimento, ListarFila
 from src.application.process_ticket import ProcessTicket
 from src.application.seed import construir_seed, gravar_seed
 from src.domain.errors import ConfigurationError
-from src.domain.area import Area
 from src.domain.models import Chamado
 from src.domain.policy import LIMIARES, Limiares
 from src.ports.embedding import EmbeddingPort
@@ -60,11 +68,24 @@ def provedores_com_chave(env: Mapping[str, str]) -> list[str]:
             if (env.get(var) or "").strip()]
 
 
+AMBIENTES_LOCAIS = frozenset({"", "local", "dev"})
+
+
+def ambiente_de_nuvem(env: Mapping[str, str]) -> bool:
+    """AMBIENTE=staging/prod (ou qualquer valor fora de local/dev): sem terminal e sem adivinhacao."""
+    return (env.get("AMBIENTE") or "").strip().lower() not in AMBIENTES_LOCAIS
+
+
 def resolver_provedor(env: Mapping[str, str], perguntar: Callable[[list[str]], str]) -> dict[str, str]:
-    """Com as DUAS chaves e sem LLM_PROVIDER explicito, o usuario escolhe; nos demais casos nada muda."""
+    """Com as DUAS chaves e sem LLM_PROVIDER explicito, o usuario escolhe; nos demais casos nada muda.
+    Em ambiente de nuvem (AMBIENTE=staging/prod) LLM_PROVIDER e obrigatorio: falha rapido, nunca abre menu."""
     env = dict(env)
     if (env.get("LLM_PROVIDER") or "").strip():
         return env
+    if ambiente_de_nuvem(env):
+        raise ConfigurationError(
+            f"AMBIENTE={env['AMBIENTE'].strip()} exige LLM_PROVIDER explícito (openai ou anthropic): em container "
+            "não há escolha interativa nem provedor deduzido pelas chaves presentes.")
     opcoes = provedores_com_chave(env)
     if len(opcoes) < 2:
         return env
@@ -257,21 +278,43 @@ def _segredo(valor: SecretStr | None) -> str | None:
     return valor.get_secret_value() if valor else None
 
 
-def rodar_uvicorn(app, porta: int) -> None:
-    """Como uvicorn.run, mas o Ctrl+C tambem encerra os fluxos SSE abertos (senao o servidor espera por eles
-    e o encerramento termina em CancelledError/KeyboardInterrupt)."""
-    import uvicorn
+@dataclass(frozen=True)
+class ParametrosServidor:
+    host: str
+    porta: int
+    forwarded_allow_ips: str
 
-    from src.adapters.sse import ENCERRANDO
 
-    class Servidor(uvicorn.Server):
-        def handle_exit(self, sig, frame):
-            ENCERRANDO.set()
-            super().handle_exit(sig, frame)
-
+def parametros_servidor(env: Mapping[str, str], porta_padrao: int) -> ParametrosServidor:
+    """Bind e porta do servidor. Sem variaveis, continua so local (127.0.0.1), como nas fases 1 e 2. No container:
+    HOST=0.0.0.0, PORT e FORWARDED_ALLOW_IPS (faixa da VPC) para confiar nos X-Forwarded-* do load balancer."""
+    bruto = (env.get("PORT") or "").strip()
     try:
-        Servidor(uvicorn.Config(app, host="127.0.0.1", port=porta, log_level="warning",
-                                timeout_graceful_shutdown=5)).run()
+        porta = int(bruto) if bruto else porta_padrao
+    except ValueError:
+        porta = 0
+    if not 1 <= porta <= 65535:
+        raise ConfigurationError(f"PORT inválida ({bruto!r}): use um número entre 1 e 65535.")
+    return ParametrosServidor(host=(env.get("HOST") or "").strip() or "127.0.0.1", porta=porta,
+                              forwarded_allow_ips=(env.get("FORWARDED_ALLOW_IPS") or "").strip() or "127.0.0.1")
+
+
+class ServidorComEncerramento(uvicorn.Server):
+    """O uvicorn chama handle_exit no SIGINT (Ctrl+C) e no SIGTERM (parada da task no ECS): os fluxos SSE abertos
+    terminam sozinhos, senao o servidor esperaria por eles ate o stopTimeout."""
+    def handle_exit(self, sig, frame):
+        from src.adapters.sse import ENCERRANDO
+        ENCERRANDO.set()
+        super().handle_exit(sig, frame)
+
+
+def rodar_uvicorn(app, params: ParametrosServidor) -> None:
+    """Como uvicorn.run, mas o Ctrl+C/SIGTERM tambem encerra os fluxos SSE abertos (senao o servidor espera por
+    eles e o encerramento termina em CancelledError/KeyboardInterrupt)."""
+    try:
+        ServidorComEncerramento(uvicorn.Config(
+            app, host=params.host, port=params.porta, log_level="warning", timeout_graceful_shutdown=5,
+            proxy_headers=True, forwarded_allow_ips=params.forwarded_allow_ips)).run()
     except KeyboardInterrupt:        # o uvicorn re-emite o Ctrl+C ao terminar; uvicorn.run tambem o ignora
         pass
 
@@ -310,19 +353,21 @@ def montar_quantum(env: Mapping[str, str], llm: LLMPort, embedding: EmbeddingPor
     extra = frozenset(h.strip().lower() for h in (env.get("HOSTS_PERMITIDOS") or "").split(",") if h.strip())
     return criar_app_quantum(montar_servico(config, llm, embedding, db), segredo, hosts_permitidos=HOSTS_LOCAIS | extra,
                              cookie_seguro=(env.get("COOKIE_SEGURO") or "").strip().lower() in {"1", "true", "sim"},
-                             operador=operador)
+                             operador=operador, prontidao=lambda: banco_acessivel(db))
 
 
 def servir_quantum(porta: int) -> None:
+    """Sobe o servico. No container, HOST/PORT/FORWARDED_ALLOW_IPS vem do ambiente (PORT prevalece sobre --porta)."""
     import sys
 
     from src.adapters.cli import escolher_provedor_interativo
     env = resolver_provedor(carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env"), escolher_provedor_interativo)
+    params = parametros_servidor(env, porta_padrao=porta)
     config = Config.from_env(env)
     print("Preparando a base de conhecimento (indexação)...", file=sys.stderr)
     app = montar_quantum(env, criar_llm(config), criar_embedding(config), config)
-    print(f"Quantum Commerce em http://localhost:{porta}/help  (Ctrl+C para encerrar)")
-    rodar_uvicorn(app, porta)
+    print(f"Quantum Commerce em http://localhost:{params.porta}/help  (Ctrl+C para encerrar)")
+    rodar_uvicorn(app, params)
 
 
 def semear(db: Path | None = None, recriar: bool = False, csv: Path | None = None) -> str:

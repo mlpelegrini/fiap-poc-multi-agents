@@ -2,7 +2,6 @@
 import re
 
 from src.application.diagrama import diagrama_de_sequencia
-from src.ports.llm import ToolCall
 from src.ports.trace import ChunkTrace, TraceEvent
 
 AID = "QC-20260101-ABC123"

@@ -5,8 +5,7 @@ o MESMO erro, para nao revelar que existem.
 """
 from pydantic import BaseModel, ConfigDict
 
-from src.domain.atendimento import (Atendimento, EventoRastreio, Mensagem, PedidoPublico, StatusAtendimento,
-                                    StatusPedido, publico)
+from src.domain.atendimento import Atendimento, EventoRastreio, Mensagem, PedidoPublico, StatusAtendimento, StatusPedido, publico
 from src.domain.errors import AtendimentoNaoEncontrado, ClienteNaoEncontrado, PedidoNaoEncontrado
 from src.ports.repositorios import AtendimentoRepository, ClienteRepository, PedidoRepository
 from src.ports.trace import TraceEvent, TracePort

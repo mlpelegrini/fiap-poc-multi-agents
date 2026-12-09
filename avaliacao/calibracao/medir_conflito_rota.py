@@ -7,7 +7,6 @@ Tambem grava o melhor cosseno da busca FILTRADA por area (insumo da calibracao d
 import json
 import os
 import sys
-from pathlib import Path
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raiz do projeto
 sys.path.insert(0, RAIZ)
