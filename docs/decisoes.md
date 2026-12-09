@@ -15,7 +15,7 @@ Decisões tomadas pelo responsável pelo projeto, em ordem cronológica. As de a
 | 09/12/2026 | Regra da federação casa pelos claims `repository`/`repository_owner`, não por `event_name` nem `sub` | O `sub` do repositório é o imutável (com IDs); `event_name = push` barrava os PRs | `docs/agent-gate.md` |
 | 09/12/2026 | Correções no núcleo aprovadas: regras citadas restritas por enum aos trechos recuperados; estado por chamado sem compartilhar a instância (condição de corrida) | Eram as causas dos ERROs do gate | `src/application/area_agent.py` |
 | 09/12/2026 | Gate em dois modos: amostra estratificada no PR (51 casos) e base completa (216) no merge, com limites próprios por modo | Custo e tempo no PR; rigor na `main` | `agente/limites.yaml`, `docs/agent-gate.md` |
-| 09/12/2026 | PR #6 (regressão proposital) fica aberto como evidência e nunca recebe merge | Prova de que o gate bloqueia | PR #6 |
+| 09/12/2026 | PR de regressão proposital fica aberto como evidência e nunca recebe merge (PR #6 no privado; refeito como PR #2 no público) | Prova de que o gate bloqueia | PR #2, `docs/agent-gate.md` |
 | 09/12/2026 | Branch protection por *ruleset* na `main`: PR obrigatório, 4 checks obrigatórios, branch atualizada, sem *force push* | O gate só vale se for obrigatório | GitHub → Settings → Rules |
 | 09/12/2026 | Contrato `atender()` exposto por `POST /api/atender` com token Bearer; front em Streamlit; smoke com Ollama e modelos pequenos | Contrato pedido pela fase; o smoke cabe no CI sem chave | `src/adapters/atender.py`, `front/app.py` |
 | 09/12/2026 | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment | Nenhuma chave da AWS no GitHub; prod protegido pela aprovação | ADR 013 |

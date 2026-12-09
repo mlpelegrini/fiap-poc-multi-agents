@@ -32,8 +32,9 @@ A baseline usada na comparação é publicada só por rodadas `completa` na `mai
 ## Medição (2026-12-09)
 
 Provedor e modelo de produção: Anthropic `claude-haiku-5-5` com embeddings Voyage `voyage-code-4`, autenticação
-por federação de identidade (sem chave). Base completa rodada duas vezes sobre o mesmo commit (PR #5, execução
-48369523396, tentativas 1 e 2).
+por federação de identidade (sem chave). Base completa rodada duas vezes sobre o mesmo commit (no repositório privado
+de trabalho `fiap-amai`, PR #5, execução 48369523396, tentativas 1 e 2; o repositório público foi criado depois, com o
+histórico filtrado).
 
 | Categoria | n | Roteamento (R1 / R2) | Recuperação (R1 / R2) | Resposta (R1 / R2) |
 |---|---|---|---|---|
@@ -71,6 +72,16 @@ A escolha foi **medir o ruído repetindo a base inteira e calibrar as margens a 
 - A base completa é a rede fina: piso = pior valor medido menos 5 a 10 p.p., e tolerância de 10 p.p. (acima do
   maior ruído medido por categoria, ~7 p.p.).
 - Os adversariais têm piso de 100% nos dois modos. Deram 100% nas duas rodadas e não têm margem.
+
+### Evidências no repositório público
+- **Baseline da `main`:** a base completa (216 casos) foi aprovada e publicada na execução
+  [48421830389](https://github.com/mlpelegrini/fiap-poc-multi-agents/actions/runs/48421830389).
+- **Regressão bloqueada:** o PR [#2](https://github.com/mlpelegrini/fiap-poc-multi-agents/pull/2), aberto por
+  `demonstrar_regressao.sh`, reprovou na amostra porque `falsificado/roteamento` caiu para 0% (−90 pontos), com as
+  outras categorias estáveis. O merge fica `blocked` pelo *ruleset* da `main`. Execução
+  [48427371554](https://github.com/mlpelegrini/fiap-poc-multi-agents/actions/runs/48427371554); a execução
+  anterior do mesmo PR foi cancelada pela concorrência (abertura e rótulo geram dois eventos).
+- O PR #2 fica aberto até o fim da correção e nunca recebe merge.
 
 ## Limites calibrados (`agente/limites.yaml`)
 
