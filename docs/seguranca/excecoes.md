@@ -19,6 +19,12 @@ Saída definitiva: o ADR 006 avalia carregar o índice do artefato no S3 num ín
 - O scanner de **segredos** do Trivy não roda na imagem: ele acusa como "GCP service account" docstrings do SDK da Anthropic (`anthropic/types/beta/*agent*.py`), que são falsos positivos. Os segredos são verificados no repositório pelo gitleaks (histórico inteiro). A imagem só contém `src/`, `data/` e as dependências do lock.
 - Vulnerabilidades: o CI reprova HIGH/CRITICAL **com correção disponível** (`ignore-unfixed`). As sem correção aparecem no relatório e no SBOM.
 
+## Infraestrutura (Trivy em modo IaC)
+
+| Regra | Recurso | Por que não se aplica | Revisar em |
+|---|---|---|---|
+| AWS-0132 (CMK no S3) | `infra/bootstrap/estado.tf`, bucket do estado | O bucket usa SSE-S3. Uma CMK no KMS acrescentaria rotação e auditoria por chave, a US$ 1/mês por chave mais as chamadas. O acesso já é restrito pela política do bucket (só TLS, cada role na própria chave, a esteira não altera o bucket), e o estado não guarda segredo da aplicação: os segredos ficam no Secrets Manager. Marcado com `#trivy:ignore:AWS-0132` no recurso. | 2027-01-31 |
+
 ## Código (bandit)
 
 - `src/adapters/sqlite_repositorios.py` (`listar`), B608: o `where` só junta fragmentos constantes e todo valor vai por parâmetro (`?`). Marcado com `# nosec B608` na linha.

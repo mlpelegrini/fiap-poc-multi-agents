@@ -6,7 +6,7 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | Nº | Título | Status |
 |---|---|---|
 | [001](001-repositorio.md) | Evoluir o `fiap-amai` com a estrutura do template | Aceito |
-| 002 | Conta, região e isolamento dos ambientes | Proposto (etapa 3) |
+| [002](002-conta-regiao-ambientes.md) | Conta, região e isolamento dos ambientes | Aceito |
 | 003 | ECS Fargate + ALB vs. ECS Express Mode | Proposto (etapa 3) |
 | 004 | Persistência em RDS PostgreSQL | Proposto (etapa 1) |
 | 005 | SSE entre tasks | Proposto (etapa 1) |
@@ -17,3 +17,4 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | 010 | Estratégia de rollout | Proposto (etapa 4) |
 | 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |
 | 012 | Rede: NAT Gateway e VPC endpoints | Proposto (etapa 3) |
+| [013](013-oidc-github-aws.md) | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment | Aceito |
