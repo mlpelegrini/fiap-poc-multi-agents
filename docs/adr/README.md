@@ -1,0 +1,19 @@
+# Registros de decisão de arquitetura (ADRs) — fase 3
+
+Cada ADR é curto e tem sempre as mesmas seções: **Contexto**, **Opções**, **Decisão**, **Consequências** e **Custo estimado**.
+Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o substitui, e o antigo recebe o status `Substituído por NNN`.
+
+| Nº | Título | Status |
+|---|---|---|
+| [001](001-repositorio.md) | Evoluir o `fiap-amai` com a estrutura do template | Aceito |
+| 002 | Conta, região e isolamento dos ambientes | Proposto (etapa 3) |
+| 003 | ECS Fargate + ALB vs. ECS Express Mode | Proposto (etapa 3) |
+| 004 | Persistência em RDS PostgreSQL | Proposto (etapa 1) |
+| 005 | SSE entre tasks | Proposto (etapa 1) |
+| 006 | Índice vetorial como artefato no S3 | Proposto (etapa 3) |
+| 007 | Provedores de modelo (Anthropic + Voyage), Bedrock e AgentCore | Proposto (etapa 2) |
+| 008 | GitOps sincronizado para o SSM Parameter Store | Proposto (etapa 5) |
+| 009 | LLM do agent gate | Proposto (etapa 2) |
+| 010 | Estratégia de rollout | Proposto (etapa 4) |
+| 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |
+| 012 | Rede: NAT Gateway e VPC endpoints | Proposto (etapa 3) |

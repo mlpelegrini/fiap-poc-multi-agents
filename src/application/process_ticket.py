@@ -96,7 +96,8 @@ class ProcessTicket:
              decisao={"areas": [a.value for a in d.areas], "sem_rota": d.sem_rota, "multiarea": d.multiarea,
                       "mensagem_modelo": d.mensagem_modelo, "baixa_confianca": d.baixa_confianca(),
                       "precisa_escalar": d.precisa_escalar,
-                      "escolhas": [e.model_dump(mode="json") for e in d.escolhas]})
+                      "escolhas": [e.model_dump(mode="json") for e in d.escolhas],
+                      "tentativas_invalidas": classificacao.tentativas_invalidas})
 
         if d.areas:
             try:
@@ -118,8 +119,11 @@ class ProcessTicket:
                                     classe=e.classe, usado=e.chunk_id in citados) for e in r.recuperados],
                  decisao={"status_sugerido": p.status_sugerido.value, "conclusao": p.conclusao,
                           "acoes_cliente": p.acoes_cliente, "fontes_citadas": sorted(citados),
-                          "regras_aplicadas": [{"id": r.regra.id, "como_se_aplica": r.como_se_aplica}
-                                               for r in p.regras_aplicadas],
+                          "regras_aplicadas": [{"id": ra.regra.id, "como_se_aplica": ra.como_se_aplica}
+                                               for ra in p.regras_aplicadas],
+                          # politica oficial: versao (data de referencia) e trechos que o subagente recebeu
+                          "politica_vigente_em": r.data_referencia,
+                          "trechos_politica": [t.id for t in r.trechos_politica],
                           "tentativas_invalidas": r.tentativas_invalidas},
                  erros=[g.descricao for g in p.gaps if g.tipo is GapType.ERRO])
 

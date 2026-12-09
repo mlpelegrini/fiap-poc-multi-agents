@@ -2,7 +2,7 @@ from src.application.classifier import Classifier
 from src.domain.area import Area
 from src.domain.models import Ticket
 from src.ports.llm import LLMResponse
-from tests.fakes.llm import ScriptedLLM, tool_call
+from tests.fakes.llm import ScriptedLLM, SempreResponde, tool_call
 
 T = Ticket(id="T1", texto="Meu pedido de entrega nunca chegou", produto="Mouse gamer")
 
@@ -61,11 +61,59 @@ from src.domain.errors import ClassificationError  # noqa: E402
 ])
 def test_resposta_invalida_do_modelo_e_erro_explicito_nunca_rota_silenciosa(resp):
     with pytest.raises(ClassificationError):
-        Classifier(ScriptedLLM(resp)).classify(T)
+        Classifier(SempreResponde(resp)).classify(T)
 
 
 def test_erro_de_classificacao_carrega_o_tool_use_original_para_auditoria():
     ruim = tool_call("promocao", confianca=0.9, justificativa="j")
     with pytest.raises(ClassificationError) as exc:
-        Classifier(ScriptedLLM(LLMResponse(tool_calls=[ruim]))).classify(T)
-    assert exc.value.tool_calls == [ruim]
+        Classifier(SempreResponde(LLMResponse(tool_calls=[ruim]))).classify(T)
+    assert exc.value.tool_calls == [ruim, ruim]          # as duas tentativas recusadas
+
+
+# ---------- uma nova tentativa com feedback da validacao (como subagentes e compositor) ----------
+from src.domain.errors import LLMError  # noqa: E402
+
+SEM_JUSTIFICATIVA = LLMResponse(tool_calls=[tool_call("entrega", confianca=0.7)])   # caso real (R00062)
+BOA = LLMResponse(tool_calls=[tool_call("entrega", confianca=0.7, justificativa="atraso")])
+
+
+def test_tool_use_invalido_ganha_nova_tentativa_com_o_motivo_legivel():
+    llm = ScriptedLLM(SEM_JUSTIFICATIVA, BOA)
+    res = Classifier(llm).classify(T)
+    assert res.decision.areas == [Area.ENTREGA] and len(llm.calls) == 2
+    fb = llm.calls[1]["user"]
+    assert "justificativa" in fb and "VALIDACAO" in fb and "pydantic" not in fb
+    assert len(res.tentativas_invalidas) == 1 and len(res.tool_calls) == 2   # as duas chamadas ficam auditaveis
+
+
+def test_segunda_falha_do_classificador_continua_erro_explicito_com_as_duas_tentativas():
+    llm = SempreResponde(SEM_JUSTIFICATIVA)
+    with pytest.raises(ClassificationError, match="justificativa") as exc:
+        Classifier(llm).classify(T)
+    assert len(llm.calls) == 2 and len(exc.value.tool_calls) == 2
+
+
+def test_falha_de_infraestrutura_no_classificador_nao_e_repetida():
+    class Conta:
+        calls = 0
+
+        def chat(self, *a, **k):
+            Conta.calls += 1
+            raise LLMError("timeout")
+    with pytest.raises(LLMError):
+        Classifier(Conta()).classify(T)
+    assert Conta.calls == 1
+
+
+def test_resposta_sem_tool_nao_e_repetida_porque_e_decisao_valida_do_modelo():
+    llm = ScriptedLLM(LLMResponse(text="Qual produto voce comprou?"))
+    res = Classifier(llm).classify(T)
+    assert res.decision.sem_rota and len(llm.calls) == 1 and res.tentativas_invalidas == []
+
+
+def test_retentativa_mantem_as_mesmas_cinco_tools_e_nao_sugere_area():
+    llm = ScriptedLLM(SEM_JUSTIFICATIVA, BOA)
+    Classifier(llm).classify(T)
+    assert llm.calls[1]["tools"] == llm.calls[0]["tools"]
+    assert llm.calls[1]["system"] == llm.calls[0]["system"]

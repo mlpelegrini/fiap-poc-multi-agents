@@ -1,0 +1,208 @@
+{
+  "provedor": "openai",
+  "embedding": "text-embedding-3-small",
+  "trechos": 365,
+  "documentos_curados": 28,
+  "curadoria_e_vigencia": {
+    "acertos": {
+      "@1": 40,
+      "@3": 52,
+      "@5": 54,
+      "@8": 56
+    },
+    "total": 62,
+    "fora_do_top5": [
+      {
+        "id": "q02",
+        "pergunta": "denunciei que meu produto parece imitação, em quanto tempo me respondem?",
+        "resposta": "5 dias úteis",
+        "top3": [
+          "pol-aut-02#3-2-consequencias-para-o-vendedor",
+          "pol-aut-02#perguntas-frequentes-1",
+          "pol-aut-02#perguntas-frequentes-3"
+        ]
+      },
+      {
+        "id": "q11",
+        "pergunta": "devolvi o produto, o dinheiro volta para onde?",
+        "resposta": "mesmo meio de pagamento",
+        "top3": [
+          "pol-ent-02#4-2-forma-e-momento-do-reembolso",
+          "pol-dev-03#perguntas-frequentes-5",
+          "pol-dev-03#perguntas-frequentes-4"
+        ]
+      },
+      {
+        "id": "q34",
+        "pergunta": "quem assina o plano tem atendimento mais rápido?",
+        "resposta": "1 dia útil",
+        "top3": [
+          "pol-dev-03#3-2-teto-de-ressarcimento-para-o-plano-padrao",
+          "pol-clu-01#1-2-beneficios-incluidos",
+          "pol-atd-01#secao-1-principios-do-atendimento"
+        ]
+      },
+      {
+        "id": "q37",
+        "pergunta": "se eu desistir da compra, o frete que paguei também volta?",
+        "resposta": "frete pago no momento da compra",
+        "top3": [
+          "pol-ent-02#perguntas-frequentes-6",
+          "pol-ent-02#4-2-forma-e-momento-do-reembolso",
+          "pol-dev-03#perguntas-frequentes-4"
+        ]
+      },
+      {
+        "id": "q44",
+        "pergunta": "anunciar conta de streaming revendida pode?",
+        "resposta": "assinaturas digitais",
+        "top3": [
+          "pol-pro-05#secao-5-sancoes",
+          "pol-dev-03#perguntas-frequentes-3",
+          "pol-dev-03#3-3-teto-para-assinantes-do-clube-q"
+        ]
+      },
+      {
+        "id": "q51",
+        "pergunta": "o que muda com o COM 2026 014?",
+        "resposta": "R$ 4.000,00",
+        "top3": [
+          "bol-2026-08#garantia-da-categoria-game",
+          "bol-2026-08#cupom-so-com-o-seu-aceite",
+          "bol-2026-07#teto-de-reembolso-atualizado"
+        ]
+      },
+      {
+        "id": "q62",
+        "pergunta": "me arrependi de um batom que já abri, posso devolver?",
+        "resposta": "lacre rompido",
+        "top3": [
+          "pol-dev-03#perguntas-frequentes-1",
+          "pol-dev-03#1-5-produtos-nao-elegiveis",
+          "pol-dev-03#perguntas-frequentes-6"
+        ]
+      },
+      {
+        "id": "q64",
+        "pergunta": "cancelei o Clube Q+, meu teto de reembolso muda na hora?",
+        "resposta": "fim do ciclo vigente",
+        "top3": [
+          "pol-dev-03#3-3-teto-para-assinantes-do-clube-q",
+          "pol-clu-01#2-1-teto-de-reembolso",
+          "pol-clu-01#2-4-casos-especiais-de-reembolso"
+        ]
+      }
+    ]
+  },
+  "curadoria_sem_vigencia": {
+    "acertos": {
+      "@1": 33,
+      "@3": 49,
+      "@5": 52,
+      "@8": 53
+    },
+    "total": 62,
+    "fora_do_top5": [
+      {
+        "id": "q02",
+        "pergunta": "denunciei que meu produto parece imitação, em quanto tempo me respondem?",
+        "resposta": "5 dias úteis",
+        "top3": [
+          "pol-aut-02#3-2-consequencias-para-o-vendedor",
+          "pol-aut-02#perguntas-frequentes-1",
+          "pol-aut-02#3-1-direitos-do-comprador"
+        ]
+      },
+      {
+        "id": "q07",
+        "pergunta": "comprei por impulso e mudei de ideia, qual é o prazo para devolver?",
+        "resposta": "7 dias corridos",
+        "top3": [
+          "rev-dev-v2#2-3-prazos-para-solicitacao",
+          "pol-dev-03#2-3-prazos-para-solicitacao",
+          "rev-dev-v1#perguntas-frequentes-6"
+        ]
+      },
+      {
+        "id": "q11",
+        "pergunta": "devolvi o produto, o dinheiro volta para onde?",
+        "resposta": "mesmo meio de pagamento",
+        "top3": [
+          "rev-dev-v1#perguntas-frequentes-5",
+          "pol-dev-03#perguntas-frequentes-4",
+          "rev-dev-v2#perguntas-frequentes-4"
+        ]
+      },
+      {
+        "id": "q34",
+        "pergunta": "quem assina o plano tem atendimento mais rápido?",
+        "resposta": "1 dia útil",
+        "top3": [
+          "rev-dev-v1#3-2-teto-de-ressarcimento-para-o-plano-padrao",
+          "pol-dev-03#3-2-teto-de-ressarcimento-para-o-plano-padrao",
+          "rev-dev-v2#3-2-teto-de-ressarcimento-para-o-plano-padrao"
+        ]
+      },
+      {
+        "id": "q37",
+        "pergunta": "se eu desistir da compra, o frete que paguei também volta?",
+        "resposta": "frete pago no momento da compra",
+        "top3": [
+          "pol-ent-02#perguntas-frequentes-6",
+          "pol-ent-02#4-2-forma-e-momento-do-reembolso",
+          "rev-dev-v1#perguntas-frequentes-4"
+        ]
+      },
+      {
+        "id": "q40",
+        "pergunta": "produto de R$ 350 veio com defeito, como fica o meu reembolso?",
+        "resposta": "10 dias úteis",
+        "top3": [
+          "rev-dev-v1#3-1-tabela-de-tratamento-por-faixa",
+          "rev-dev-v1#3-4-documentacao-exigida-para-compras-acima-de-r",
+          "rev-dev-v2#3-1-tabela-de-tratamento-por-faixa"
+        ]
+      },
+      {
+        "id": "q44",
+        "pergunta": "anunciar conta de streaming revendida pode?",
+        "resposta": "assinaturas digitais",
+        "top3": [
+          "rev-dev-v1#perguntas-frequentes-3",
+          "pol-pro-05#secao-5-sancoes",
+          "rev-dev-v1#3-3-teto-para-assinantes-do-clube-q"
+        ]
+      },
+      {
+        "id": "q51",
+        "pergunta": "o que muda com o COM 2026 014?",
+        "resposta": "R$ 4.000,00",
+        "top3": [
+          "bol-2026-08#garantia-da-categoria-game",
+          "bol-2026-08#cupom-so-com-o-seu-aceite",
+          "com-2026-003#inicio"
+        ]
+      },
+      {
+        "id": "q62",
+        "pergunta": "me arrependi de um batom que já abri, posso devolver?",
+        "resposta": "lacre rompido",
+        "top3": [
+          "rev-dev-v2#perguntas-frequentes-1",
+          "pol-dev-03#perguntas-frequentes-1",
+          "rev-dev-v1#perguntas-frequentes-1"
+        ]
+      },
+      {
+        "id": "q64",
+        "pergunta": "cancelei o Clube Q+, meu teto de reembolso muda na hora?",
+        "resposta": "fim do ciclo vigente",
+        "top3": [
+          "rev-dev-v1#3-3-teto-para-assinantes-do-clube-q",
+          "rev-dev-v2#3-3-teto-para-assinantes-do-clube-q",
+          "pol-clu-01#2-1-teto-de-reembolso"
+        ]
+      }
+    ]
+  }
+}

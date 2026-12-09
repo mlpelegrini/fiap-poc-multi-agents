@@ -7,7 +7,7 @@ from src.domain.models import Ticket
 from src.domain.status import TicketStatus as S
 from src.ports.llm import LLMResponse
 from tests.fakes.embedding import HashEmbedding
-from tests.fakes.llm import ScriptedLLM, tool_call
+from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
 
 
 def config(tmp_path):
@@ -20,9 +20,7 @@ def roteiro():
         LLMResponse(tool_calls=[tool_call("emitir_parecer", conclusao="Precisamos de dados.",
                                           status_sugerido="AGUARDANDO_CLIENTE", fontes_citadas=[],
                                           acoes_cliente=["Envie o link do anuncio"], dados_faltantes=[])]),
-        LLMResponse(tool_calls=[tool_call("responder_cliente", mensagem="Precisamos de mais dados.",
-                                          proximos_passos=["Envie o link do anuncio"],
-                                          avisos=["a", "b", "c", "d", "e", "f"])]))
+        responde_cliente(mensagem="Precisamos de mais dados.", proximos_passos=["Envie o link do anuncio"]))
 
 
 def test_montar_indexa_os_200_chamados_da_base_original(tmp_path):
@@ -69,51 +67,11 @@ def test_criar_llm_escolhe_o_adaptador_pelo_provedor():
     assert isinstance(criar_llm(ant), AnthropicLLM) and isinstance(criar_llm(ope), OpenAILLM)
 
 
-# ---------- interface web ----------
-def _env_web(tmp_path, **extra):
-    return {"OPENAI_API_KEY": "o", "OPENAI_LLM_MODEL": "g", "OPENAI_EMBEDDING_MODEL": "te",
-            "ANTHROPIC_API_KEY": "a", "ANTHROPIC_LLM_MODEL": "c", "TRACE_DIR": str(tmp_path / "t"), **extra}
-
-
-def test_montar_web_oferece_so_provedores_configurados_e_explica_os_indisponiveis(tmp_path):
-    from fastapi.testclient import TestClient
-
-    from src.bootstrap import montar_web
-    app = montar_web(_env_web(tmp_path))          # anthropic sem VOYAGE_API_KEY/modelo de embeddings
-    cfg = TestClient(app, base_url="http://localhost").get("/api/config").json()
-    assert cfg["provedores"] == ["openai"] and "VOYAGE_API_KEY" in cfg["indisponiveis"]["anthropic"]
-    assert len(cfg["chamados"]) == 200
-
-
-def test_montar_web_com_os_dois_provedores_validos_lista_os_dois(tmp_path):
-    from fastapi.testclient import TestClient
-
-    from src.bootstrap import montar_web
-    env = _env_web(tmp_path, VOYAGE_API_KEY="v", VOYAGE_EMBEDDING_MODEL="ve")
-    cfg = TestClient(montar_web(env), base_url="http://localhost").get("/api/config").json()
-    assert cfg["provedores"] == ["openai", "anthropic"] and cfg["indisponiveis"] == {}
-
-
-def test_montar_web_respeita_llm_provider_explicito(tmp_path):
-    from fastapi.testclient import TestClient
-
-    from src.bootstrap import montar_web
-    env = _env_web(tmp_path, LLM_PROVIDER="openai", VOYAGE_API_KEY="v", VOYAGE_EMBEDDING_MODEL="ve")
-    cfg = TestClient(montar_web(env), base_url="http://localhost").get("/api/config").json()
-    assert cfg["provedores"] == ["openai"]
-
-
-def test_montar_web_sem_nenhum_provedor_valido_falha_listando_o_que_falta(tmp_path):
-    from src.bootstrap import montar_web
-    with pytest.raises(ConfigurationError, match="OPENAI_API_KEY"):
-        montar_web({"TRACE_DIR": str(tmp_path / "t")})
-
-
-
-def test_montar_carrega_a_politica_das_cinco_areas_e_entrega_aos_subagentes(tmp_path):
+def test_montar_carrega_a_central_oficial_e_toda_area_tem_politica_vigente(tmp_path):
     from src.domain.area import Area
     s = montar(config(tmp_path), roteiro(), HashEmbedding())
-    assert set(s.politicas) == set(Area) and all(s.politicas[a] for a in Area)
+    assert all(s.politicas.vigentes(a, "2026-09-04") for a in Area)
+    assert all(s.handler._agents[a]._politicas is s.politicas for a in Area)
 
 
 def test_montar_entrega_aos_subagentes_o_limiar_configurado(tmp_path):

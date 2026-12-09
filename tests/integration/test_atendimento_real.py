@@ -138,11 +138,14 @@ def test_relato_vago_gera_pergunta_e_depois_do_detalhe_o_fluxo_e_acionado(mundo)
 def test_relato_de_nao_recebimento_com_pedido_entregue_vira_lacuna_conflitante_e_pausa(mundo):
     s, _, dados = mundo
     p = next(p for p in dados.pedidos if p.status is StatusPedido.ENTREGUE and p.origem_chamado_id)
+    # o cliente nomeia o produto: todo cliente da base tem outro pedido a caminho, e sem o nome perguntar
+    # "qual pedido nao chegou?" antes de acionar o fluxo e a conduta correta (observado com o modelo real)
     a, res, ev = _enviar(mundo, p.cliente_id, p.id,
-                         "Meu pedido nunca chegou. Ja se passaram semanas e eu nao recebi nada, nem caixa, nada.")
+                         f"Meu pedido de {p.produto} nunca chegou. Ja se passaram semanas e eu nao recebi nada, "
+                         "nem caixa, nada.")
     _invariantes(mundo, a, res, ev)
     sub = [e for e in ev if e.etapa == "subagente"]
-    assert sub, "o fluxo deveria ter sido acionado"
+    assert sub, f"o fluxo deveria ter sido acionado (etapas: {[(e.etapa, e.decisao) for e in ev]})"
     tipos = {g["tipo"] for e in sub for g in e.gaps}
     assert "conflitante" in tipos, f"divergencia pedido x relato nao virou lacuna conflitante (lacunas: {tipos})"
     assert res.pausado and ("lacuna_conflitante" in res.motivos or "status_erro" in res.motivos)

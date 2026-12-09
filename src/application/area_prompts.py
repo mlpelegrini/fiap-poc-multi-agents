@@ -47,13 +47,18 @@ _SEM_POLITICA = """- Nao ha politica da empresa nem resolucao registrada na base
   politicas ou promessas. Se a solucao depender de algo que voce nao tem, diga isso.
 """
 
-_COM_POLITICA = """- <politica_da_area> traz as regras da empresa para esta area: elas sao o criterio de decisao.
-- Em regras_aplicadas cite SO as regras que determinam o seu status ou o que voce pede ao cliente, cada uma com
-  como_se_aplica (o fato do caso que a aciona). Regra apenas consultada, que nao muda nada no parecer, nao entra.
-  RESOLVIDO so com ao menos uma regra aplicada.
-- Prazos, valores e condicoes so podem vir dessas regras ou do proprio chamado. Nao invente prazos, valores,
-  regras ou promessas. Se nenhuma regra cobre o caso, diga isso e nao cite regra.
-- Se uma regra depende de um dado que o chamado nao traz (ex.: data de recebimento), peca esse dado ao cliente.
+_COM_POLITICA = """- <politica_da_area> traz trechos das politicas oficiais da empresa vigentes na data de abertura do chamado
+  (vigente_em), recuperados para este caso: eles sao o criterio de decisao. Versoes de outras datas nao valem.
+- Em regras_aplicadas cite SO os trechos que determinam o seu status ou o que voce pede ao cliente, cada um com
+  como_se_aplica (o fato do caso que o aciona). Trecho apenas consultado, que nao muda nada no parecer, nao entra.
+  RESOLVIDO so com ao menos um trecho aplicado.
+- Prazos, valores e condicoes so podem vir desses trechos ou do proprio chamado. Nao invente prazos, valores,
+  regras ou promessas. Se um trecho remete a outro documento ou tabela que nao veio, ou nenhum trecho cobre o
+  caso, diga isso e nao complete com suposicao.
+- Os dados do chamado escolhem a regra: valor_pago define a faixa de reembolso, categoria_produto o prazo de
+  garantia e tipo_cliente o plano ('padrao' = plano padrao, sem assinatura; 'premium' = assinante do Clube Q+,
+  o programa de assinatura da plataforma).
+- Se um trecho depende de um dado que o chamado nao traz (ex.: data de recebimento), peca esse dado ao cliente.
 """
 
 

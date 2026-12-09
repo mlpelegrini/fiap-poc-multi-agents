@@ -10,8 +10,9 @@ import statistics
 import sys
 from pathlib import Path
 
-sys.path.insert(0, r"C:\Users\mlpel\Documents\work\fiap-amai")
-os.chdir(r"C:\Users\mlpel\Documents\work\fiap-amai")
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raiz do projeto
+sys.path.insert(0, RAIZ)
+os.chdir(RAIZ)
 
 from src.adapters.csv_source import CsvKnowledgeSource  # noqa: E402
 from src.adapters.hybrid_retriever import ChromaHybridRetriever  # noqa: E402

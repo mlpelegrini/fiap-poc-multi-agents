@@ -5,9 +5,9 @@ Nao ha regras de palavra-chave, if/else de roteamento nem rota padrao neste modu
 import json
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from src.application.prompting import REGRA_DADOS, delimit_as_data
+from src.application.prompting import REGRA_DADOS, delimit_as_data, feedback_de_validacao
 from src.domain.area import Area
 from src.domain.errors import ClassificationError
 from src.domain.models import Ticket
@@ -62,10 +62,25 @@ _SYSTEM = (
 )
 
 
+MAX_REPETICOES = 1  # uma nova tentativa com feedback da validacao; a segunda falha vira ClassificationError
+
+
 class ClassificationResult(BaseModel):
     decision: RoutingDecision
-    tool_calls: list[ToolCall] = Field(default_factory=list)  # tool_use original, para o trace
+    tool_calls: list[ToolCall] = Field(default_factory=list)  # tool_use de todas as tentativas, para o trace
     raw: dict[str, Any] = Field(default_factory=dict)
+    tentativas_invalidas: list[str] = Field(default_factory=list)  # motivos das tentativas recusadas (auditoria)
+
+
+def _motivo(e: Exception) -> str:
+    """Motivo legivel para o feedback (sem o texto tecnico do pydantic)."""
+    if isinstance(e, ValidationError):
+        return "; ".join(f"{'.'.join(map(str, err['loc'])) or 'chamada'}: {err['msg']}" for err in e.errors())
+    return str(e)
+
+
+class _Recusada(Exception):
+    pass
 
 
 class Classifier:
@@ -75,15 +90,33 @@ class Classifier:
 
     def classify(self, ticket: Ticket) -> ClassificationResult:
         user = delimit_as_data("ticket_data", json.dumps(project_for_classifier(ticket), ensure_ascii=False))
-        resp = self._llm.chat(_SYSTEM, user, self._tools)
+        recusadas: list[str] = []
+        calls: list[ToolCall] = []
+        for tentativa in range(1 + MAX_REPETICOES):
+            pedido = user + (feedback_de_validacao(recusadas[-1], "a(s) ferramenta(s) de area") if recusadas else "")
+            resp = self._llm.chat(_SYSTEM, pedido, self._tools)  # LLMError (infraestrutura) nao se repete
+            calls += resp.tool_calls
+            try:
+                decision = self._decidir(resp)
+            except _Recusada as e:
+                if tentativa == MAX_REPETICOES:
+                    anteriores = f" (tentativa anterior recusada: {recusadas[0]})" if recusadas else ""
+                    raise ClassificationError(f"{e}{anteriores}", calls) from e.__cause__
+                recusadas.append(str(e))
+                continue
+            return ClassificationResult(decision=decision, tool_calls=calls, raw=resp.raw,
+                                        tentativas_invalidas=recusadas)
+        raise AssertionError("inalcancavel")  # o laco sempre retorna ou levanta na ultima tentativa
+
+    @staticmethod
+    def _decidir(resp: Any) -> RoutingDecision:
         escolhas: list[AreaChoice] = []
         for tc in resp.tool_calls:
             try:
                 escolhas.append(AreaChoice(area=Area(tc.name), **tc.arguments))
             except (ValueError, TypeError) as e:  # ValidationError e subclasse de ValueError
-                raise ClassificationError(f"tool_use invalido do modelo ({tc.name}): {e}", resp.tool_calls) from e
+                raise _Recusada(f"tool_use invalido do modelo ({tc.name}): {_motivo(e)}") from e
         try:
-            decision = RoutingDecision(escolhas=escolhas, mensagem_modelo=resp.text)
+            return RoutingDecision(escolhas=escolhas, mensagem_modelo=resp.text)
         except ValueError as e:
-            raise ClassificationError(f"decisao de roteamento invalida: {e}", resp.tool_calls) from e
-        return ClassificationResult(decision=decision, tool_calls=resp.tool_calls, raw=resp.raw)
+            raise _Recusada(f"decisao de roteamento invalida: {_motivo(e)}") from e

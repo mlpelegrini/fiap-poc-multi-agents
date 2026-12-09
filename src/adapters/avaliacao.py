@@ -150,8 +150,7 @@ def avaliar_caso(caso: Caso, chamados: list[Chamado], r: TicketResult, eventos: 
 def _ticket_do_caso(caso: Caso, chamados: list[Chamado]) -> tuple[Ticket, frozenset[str]]:
     if caso.tipo == "real":
         c = next(x for x in chamados if x.id == caso.chamado)
-        return (Ticket(id=c.id, texto=c.texto, produto=c.produto, tipo_cliente=c.tipo_cliente, vendedor=c.vendedor,
-                       tipo_vendedor=c.tipo_vendedor, categoria_informada=c.categoria_informada),
+        return (Ticket(id=c.id, texto=c.texto, **c.campos_do_ticket()),
                 frozenset({c.id}))           # o proprio registro nao pode ser evidencia de si mesmo
     return Ticket(id=caso.id, texto=caso.texto or "", produto=caso.produto), frozenset()
 

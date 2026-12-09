@@ -93,7 +93,9 @@ def vazamentos_na_mensagem(mensagem: str, pareceres: list[Parecer], texto_do_cli
                 problemas.append(f"trecho cru de caso anterior ({e.chunk_id})")
     if "chamados-200" in m:
         problemas.append("nome do arquivo da base")
-    if re.search(r"\bpol-[a-z]+-\d+\b", m) or "politicas/" in m:
+    # ids internos de trecho/arquivo da central (o nome publico do documento, ex.: 'POL DEV 03', pode ser citado)
+    if (re.search(r"\b(?:pol-[a-z]+-\d+|com-\d{4}-\d{3}|bol-\d{4}-\d{2}|rev-[a-z]+-v\d+)\b", m)
+            or "politicas/" in m or "central-documentos" in m):
         problemas.append("identificador interno de regra da politica")
     for termo in _JARGAO:
         if re.search(rf"(?<!\w){re.escape(termo)}(?!\w)", m):

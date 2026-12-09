@@ -13,7 +13,7 @@ from src.adapters.embedding_openai import OpenAIEmbedding
 from src.adapters.embedding_voyage import VoyageEmbedding
 from src.adapters.hybrid_retriever import ChromaHybridRetriever
 from src.adapters.jsonl_trace import JsonlTrace
-from src.adapters.politicas_md import MarkdownPoliticas
+from src.adapters.central_documentos import PoliticaCentral, carregar_central
 from src.adapters.seed_csv import ler_linhas_seed
 from src.adapters.sqlite_eventos import SqliteEventos
 from src.adapters.sqlite_repositorios import criar_repositorios_sqlite
@@ -37,7 +37,6 @@ from src.domain.errors import ConfigurationError
 from src.domain.area import Area
 from src.domain.models import Chamado
 from src.domain.policy import LIMIARES, Limiares
-from src.domain.politica import RegraPolitica
 from src.ports.embedding import EmbeddingPort
 from src.ports.eventos import EventosPort
 from src.ports.llm import LLMPort
@@ -91,7 +90,8 @@ class Config(BaseModel):
     voyage_api_key: SecretStr | None = None
     openai_reasoning_effort: str | None = None
     data_path: Path = RAIZ / "data" / "chamados-200.csv"
-    politicas_path: Path = RAIZ / "data" / "politicas"
+    central_path: Path = RAIZ / "data" / "central-documentos"      # base de KM&PE (intacta)
+    curadoria_path: Path = RAIZ / "data" / "curadoria-central.json"
     # Calibrado para os embeddings reais (ver src/domain/policy.py); recalibre se trocar o embedding.
     recuperacao_minima: float = LIMIARES.recuperacao_minima
     trace_dir: Path = RAIZ / "traces"
@@ -175,7 +175,7 @@ class Sistema:
     handler: TicketHandlerPort
     trace: TracePort
     chamados: list[Chamado]
-    politicas: dict[Area, list[RegraPolitica]] = field(default_factory=dict)
+    politicas: PoliticaCentral | None = None
 
 
 def montar(config: Config, llm: LLMPort, embedding: EmbeddingPort, trace: TracePort | None = None) -> Sistema:
@@ -184,7 +184,7 @@ def montar(config: Config, llm: LLMPort, embedding: EmbeddingPort, trace: TraceP
     retriever = ChromaHybridRetriever(embedding)
     retriever.index(chamados)
     trace = trace or JsonlTrace(config.trace_dir)
-    politicas = MarkdownPoliticas(config.politicas_path).load()
+    politicas = PoliticaCentral(*carregar_central(config.central_path, config.curadoria_path), embedding)
     handler = ProcessTicket(Classifier(llm), build_area_agents(llm, retriever, k=config.k, politicas=politicas, limiares=Limiares(
         recuperacao_minima=config.recuperacao_minima, confianca_minima=LIMIARES.confianca_minima)),
                             Composer(llm), trace, retriever=retriever, k=config.k)
@@ -257,26 +257,6 @@ def _segredo(valor: SecretStr | None) -> str | None:
     return valor.get_secret_value() if valor else None
 
 
-def montar_web(env: Mapping[str, str]):
-    """Monta a aplicacao web (sem rede): so os provedores com configuracao valida ficam disponiveis; os demais
-    aparecem na pagina com o motivo. O sistema de cada provedor so e criado no primeiro atendimento."""
-    explicito = (env.get("LLM_PROVIDER") or "").strip()
-    candidatos = [explicito] if explicito else (provedores_com_chave(env) or ["openai"])
-    configs: dict[str, Config] = {}
-    motivos: dict[str, str] = {}
-    for p in candidatos:
-        try:
-            configs[p] = Config.from_env({**env, "LLM_PROVIDER": p})
-        except ConfigurationError as e:
-            motivos[p] = str(e)
-    if not configs:
-        raise ConfigurationError("\n".join(motivos.values()))
-    base = next(iter(configs.values()))
-    from src.adapters.web import criar_web
-    return criar_web(CsvKnowledgeSource(base.data_path).load(), list(configs),
-                     lambda p: criar_sistema(configs[p]), JsonlTrace(base.trace_dir), motivos)
-
-
 def rodar_uvicorn(app, porta: int) -> None:
     """Como uvicorn.run, mas o Ctrl+C tambem encerra os fluxos SSE abertos (senao o servidor espera por eles
     e o encerramento termina em CancelledError/KeyboardInterrupt)."""
@@ -294,12 +274,6 @@ def rodar_uvicorn(app, porta: int) -> None:
                                 timeout_graceful_shutdown=5)).run()
     except KeyboardInterrupt:        # o uvicorn re-emite o Ctrl+C ao terminar; uvicorn.run tambem o ignora
         pass
-
-
-def servir_web(porta: int) -> None:
-    app = montar_web(carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env"))
-    print(f"Interface em http://localhost:{porta}  (Ctrl+C para encerrar)")
-    rodar_uvicorn(app, porta)
 
 
 def credenciais_do_operador(env: Mapping[str, str]):
@@ -381,4 +355,4 @@ def main() -> None:
         env = carregar_ambiente(os.environ.get("ENV_FILE") or RAIZ / ".env")
         return criar_sistema(Config.from_env(resolver_provedor(env, escolher_provedor_interativo)))
 
-    criar_app(carregar, servir=servir_web, semear=semear, quantum=servir_quantum)(prog_name="python -m src")
+    criar_app(carregar, semear=semear, quantum=servir_quantum)(prog_name="python -m src")

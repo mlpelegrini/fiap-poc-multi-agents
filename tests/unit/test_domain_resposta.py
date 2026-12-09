@@ -90,3 +90,17 @@ def test_fraseado_comum_de_poucas_palavras_nao_e_vazamento():
                   texto="Quero cancelar o pedido e receber o reembolso integral porque desisti da compra")
     p = Parecer(area=Area.ENTREGA, conclusao="c", status_sugerido=S.RESOLVIDO, evidencias=[ev], regras_aplicadas=[APLICADA])
     assert vazamentos_na_mensagem("Voce pode cancelar o pedido e receber o dinheiro de volta.", [p]) == []
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("msg", ["Conforme o com-2026-019, o cupom exige aceite.", "Veja a rev-dev-v2.",
+                                 "Segundo o bol-2026-07, mudou.", "Fonte: central-documentos/pol-dev-03.md#3-1",
+                                 "Pela pol-dev-03, o prazo e de 7 dias."])
+def test_id_interno_de_documento_da_central_na_resposta_e_vazamento(msg):
+    assert vazamentos_na_mensagem(msg, [_parecer()])
+
+
+def test_nome_publico_do_documento_pode_ser_citado_ao_cliente():
+    assert vazamentos_na_mensagem("Pela Politica de Trocas (POL DEV 03), voce tem 7 dias.", [_parecer()]) == []

@@ -81,7 +81,7 @@ def _eventos_da_ultima_execucao(eventos: list[TraceEvent]) -> list[TraceEvent]:
     return [e for e in eventos if e.execucao == ultima]
 
 
-def criar_app(carregar_sistema: Callable[[], Any], servir: Callable[[int], None] | None = None,
+def criar_app(carregar_sistema: Callable[[], Any],
               semear: Callable[[Path | None, bool], str] | None = None,
               quantum: Callable[[int], None] | None = None) -> typer.Typer:
     """`carregar_sistema()` devolve objeto com .handler, .trace e .chamados (ou levanta ConfigurationError)."""
@@ -121,8 +121,7 @@ def criar_app(carregar_sistema: Callable[[], Any], servir: Callable[[int], None]
             if c is None:
                 _falhar(f"Chamado {chamado!r} não existe na base.", _ERRO_USO)
             texto, excluir = c.texto, frozenset({c.id})
-            campos = {"produto": c.produto, "tipo_cliente": c.tipo_cliente, "vendedor": c.vendedor,
-                      "tipo_vendedor": c.tipo_vendedor, "categoria_informada": c.categoria_informada}
+            campos = c.campos_do_ticket()
             id_ = id_ or c.id
         try:
             ticket = Ticket(id=id_ or f"CLI-{uuid.uuid4().hex[:8]}", texto=texto or "", **campos)
@@ -209,14 +208,6 @@ def criar_app(carregar_sistema: Callable[[], Any], servir: Callable[[int], None]
         if reprovados:
             raise typer.Exit(_REPROVADOS)
 
-    if servir is not None:
-        @app.command("servir", help="Sobe a interface web local (http://localhost:PORTA).")
-        def servir_web(porta: int = typer.Option(8000, "--porta", "-p", min=1, max=65535, help="Porta local.")) -> None:
-            try:
-                servir(porta)
-            except ConfigurationError as e:
-                _falhar(str(e), _ERRO_CONFIG)
-
     if quantum is not None:
         @app.command("quantum", help="Sobe o serviço Quantum Commerce (/help e /operador). Gere a base antes com `seed`.")
         def servir_quantum(porta: int = typer.Option(8000, "--porta", "-p", min=1, max=65535, help="Porta local.")) -> None:
@@ -245,6 +236,10 @@ def configurar_saida(stream: Any) -> None:
         reconfigure(errors="replace")
 
 
+_DESCRICAO_PROVEDOR = {"openai": "OpenAI (modelo de linguagem e embeddings da OpenAI)",
+                       "anthropic": "Anthropic (modelo Claude + embeddings da Voyage AI)"}
+
+
 def escolher_provedor_interativo(opcoes: list[str]) -> str:
     """Pergunta ao usuario qual provedor usar quando ha chaves de mais de um. Sem terminal interativo (ou se a
     pergunta for cancelada) nao adivinha: exige a escolha explicita por LLM_PROVIDER."""
@@ -256,8 +251,17 @@ def escolher_provedor_interativo(opcoes: list[str]) -> str:
         "defina LLM_PROVIDER no ambiente ou no .env, ou rode em um terminal interativo.")
     if not sys.stdin.isatty():
         raise sem_escolha
-    typer.echo("Há chaves de mais de um provedor configuradas.")
-    try:
-        return typer.prompt("Qual provedor deseja usar?", type=click.Choice(opcoes))
-    except (typer.Abort, click.Abort):       # Ctrl+C, EOF ou stdin que so parece terminal (NUL no Windows)
-        raise sem_escolha from None
+    numeros = ", ".join(str(i) for i in range(1, len(opcoes))) + f" ou {len(opcoes)}"
+    typer.echo("Há chaves de mais de um provedor configuradas. Escolha qual usar:")
+    for i, p in enumerate(opcoes, start=1):
+        typer.echo(f"  {i}) {_DESCRICAO_PROVEDOR.get(p, p)}")
+    while True:   # aceita o numero ou o nome (sem diferenciar maiusculas); resposta invalida pergunta de novo
+        try:
+            resposta = str(typer.prompt(f"Digite {numeros}", type=str)).strip().lower()
+        except (typer.Abort, click.Abort):       # Ctrl+C, EOF ou stdin que so parece terminal (NUL no Windows)
+            raise sem_escolha from None
+        if resposta.isdigit() and 1 <= int(resposta) <= len(opcoes):
+            return opcoes[int(resposta) - 1]
+        if resposta in opcoes:
+            return resposta
+        typer.echo(f"Opção inválida: digite {numeros}.")

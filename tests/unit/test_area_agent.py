@@ -71,7 +71,8 @@ def test_agente_recebe_somente_a_projecao_da_sua_area():
     agente(llm, Area.ENTREGA).run(TICKET)
     user = llm.calls[0]["user"]
     assert "Loja X" in user and "Mouse" in user
-    assert "premium" not in user and "tipo_cliente" not in user  # so a area de devolucao recebe isso
+    assert "tipo_vendedor" not in user and "categoria_informada" not in user   # fora do recorte de entrega
+    assert "premium" in user   # o plano vai a toda area: regras do Clube Q+ (fila, teto, prazos) valem em todas
 
 
 def test_cada_area_usa_seu_proprio_prompt_de_sistema():
@@ -318,15 +319,15 @@ def test_consulta_a_base_usa_so_o_relato_do_cliente():
 
 
 # ---------- politica da area ----------
-from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA  # noqa: E402
+from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA, PoliticaFixa  # noqa: E402
 from src.application.area_prompts import AREA_PROMPTS_COM_POLITICA  # noqa: E402
 from src.domain.coherence import GAP_SEM_REGRA_APLICADA  # noqa: E402
 
 
-def agente_pol(llm, area=Area.ENTREGA):
+def agente_pol(llm, area=Area.ENTREGA, politicas=None):
     r = InMemoryRetriever()
     r.index(BASE)
-    return AreaAgent(area, llm, r, k=3, limiares=LIMIARES_BAIXOS, politica=POLITICA_TESTE[area])
+    return AreaAgent(area, llm, r, k=3, limiares=LIMIARES_BAIXOS, politicas=politicas or PoliticaFixa())
 
 
 def resolvido(**over):
@@ -341,7 +342,7 @@ def test_com_politica_o_subagente_recebe_as_regras_da_area_como_dado_e_o_campo_p
     agente_pol(llm).run(TICKET)
     c = llm.calls[0]
     assert c["system"] == AREA_PROMPTS_COM_POLITICA[Area.ENTREGA]
-    assert "<politica_da_area>" in c["user"] and "POL-TESTE-01" in c["user"] and REGRA.texto in c["user"]
+    assert "<politica_da_area>" in c["user"] and REGRA.id in c["user"] and REGRA.texto in c["user"]
     assert "regras_aplicadas" in c["tools"][0].parameters["properties"]
 
 
@@ -355,7 +356,7 @@ def test_sem_politica_nao_ha_bloco_nem_campo_de_regras():
 def test_resolvido_com_regra_aplicada_e_aceito_sem_caso_citado_e_sem_a_lacuna_de_falta_de_regra():
     res = agente_pol(ScriptedLLM(resolvido())).run(TICKET)
     p = res.parecer
-    assert p.status_sugerido is S.RESOLVIDO and [r.regra for r in p.regras_aplicadas] == [POLITICA_TESTE[Area.ENTREGA][0]]
+    assert p.status_sugerido is S.RESOLVIDO and [r.regra for r in p.regras_aplicadas] == [REGRA]
     assert p.regras_aplicadas[0].como_se_aplica == CITACAO["como_se_aplica"]
     assert GAP_SEM_REGRA_APLICADA not in p.gaps
 
@@ -396,16 +397,70 @@ def test_prazo_inventado_nas_acoes_persistente_vira_erro_explicito():
     assert p.status_sugerido is S.ERRO and any("3" in g.descricao for g in p.gaps if g.tipo is GapType.ERRO)
 
 
-def test_fabrica_entrega_a_cada_agente_a_politica_da_sua_area():
+def test_fabrica_entrega_a_cada_agente_a_mesma_porta_de_politicas():
     ags = build_area_agents(ScriptedLLM(), InMemoryRetriever(), politicas=POLITICA_TESTE)
-    assert all(ags[a]._politica == POLITICA_TESTE[a] for a in Area)
+    assert all(ags[a]._politicas is POLITICA_TESTE for a in Area)
+
+
+def test_politica_e_consultada_pela_area_do_subagente_e_pela_data_de_abertura_do_chamado():
+    pol = PoliticaFixa()
+    t = TICKET.model_copy(update={"data_abertura": "2026-05-15"})
+    res = agente_pol(ScriptedLLM(parecer_call(fontes_citadas=[])), area=Area.DEFEITO, politicas=pol).run(t)
+    assert pol.consultas == [(Area.DEFEITO, "2026-05-15")]
+    assert res.data_referencia == "2026-05-15" and res.trechos_politica == [REGRA]
+
+
+def test_sem_data_de_abertura_vale_a_politica_de_hoje():
+    from datetime import date
+    pol = PoliticaFixa()
+    agente_pol(ScriptedLLM(parecer_call()), politicas=pol).run(TICKET)
+    assert pol.consultas[0][1] == date.today().isoformat()
+
+
+def test_o_modelo_ve_a_data_de_vigencia_e_os_dados_que_escolhem_a_regra():
+    llm = ScriptedLLM(parecer_call())
+    t = TICKET.model_copy(update={"data_abertura": "2026-07-26", "valor_pago": "R$ 81,53",
+                                  "categoria_produto": "brinquedo", "tipo_cliente": "premium"})
+    agente_pol(llm).run(t)
+    u = llm.calls[0]["user"]
+    assert '"vigente_em": "2026-07-26"' in u and "R$ 81,53" in u and "brinquedo" in u and "premium" in u
+
+
+def test_prazo_de_trecho_vigente_nao_recuperado_tambem_e_fundamento():
+    # o modelo pode citar o prazo de outra clausula vigente da area (ex.: ao pedir um dado); nao e inventado
+    outra = REGRA.model_copy(update={"id": "pol-teste-01#2-1", "texto": "A analise termina em 10 dias uteis."})
+
+    class SoRecupera1(PoliticaFixa):
+        def vigentes(self, area, data):
+            return [REGRA, outra]
+    llm = ScriptedLLM(parecer_call(acoes_cliente=["Envie as fotos; a analise leva 10 dias uteis."]))
+    res = agente_pol(llm, politicas=SoRecupera1([REGRA])).run(TICKET)
+    assert len(llm.calls) == 1 and res.parecer.status_sugerido is S.AGUARDANDO_CLIENTE
+
+
+def test_area_sem_trecho_vigente_trabalha_sem_politica_e_declara_a_lacuna():
+    llm = ScriptedLLM(parecer_call())
+    p = agente_pol(llm, politicas=PoliticaFixa([])).run(TICKET).parecer
+    assert "<politica_da_area>" not in llm.calls[0]["user"] and GAP_SEM_REGRA_APLICADA in p.gaps
+
+
+def test_falha_na_busca_da_politica_vira_erro_explicito():
+    from src.domain.errors import RetrievalError
+
+    class Quebrada(PoliticaFixa):
+        def buscar(self, *a, **k):
+            raise RetrievalError("indice de politicas indisponivel")
+    llm = ScriptedLLM()
+    p = agente_pol(llm, politicas=Quebrada()).run(TICKET).parecer
+    assert p.status_sugerido is S.ERRO and llm.calls == []
+    assert any("politicas" in g.descricao for g in p.gaps if g.tipo is GapType.ERRO)
 
 
 
 @pytest.mark.parametrize("citacao,trecho", [
-    ([{"id": "POL-TESTE-01", "como_se_aplica": "  "}], "como_se_aplica"),            # sem justificativa
-    ([{"id": "POL-TESTE-01"}], "como_se_aplica"),
-    (["POL-TESTE-01"], "regras_aplicadas"),                                          # formato antigo: so o id
+    ([{"id": REGRA.id, "como_se_aplica": "  "}], "como_se_aplica"),                # sem justificativa
+    ([{"id": REGRA.id}], "como_se_aplica"),
+    ([REGRA.id], "regras_aplicadas"),                                                # formato antigo: so o id
     ([CITACAO, CITACAO], "repetida"),
 ])
 def test_citacao_de_regra_sem_justificativa_ou_fora_do_formato_e_saida_invalida_com_nova_tentativa(citacao, trecho):
@@ -419,3 +474,11 @@ def test_tool_pede_o_id_e_como_a_regra_se_aplica():
     from src.application.area_agent import parecer_tool
     item = parecer_tool(False, com_politica=True).parameters["properties"]["regras_aplicadas"]["items"]
     assert item["type"] == "object" and set(item["required"]) == {"id", "como_se_aplica"}
+
+
+def test_feedback_de_trecho_repetido_nomeia_o_trecho_e_diz_como_corrigir():
+    llm = ScriptedLLM(resolvido(regras_aplicadas=[CITACAO, {**CITACAO, "como_se_aplica": "outro efeito do trecho"}]),
+                      resolvido())
+    res = agente_pol(llm).run(TICKET)
+    fb = llm.calls[1]["user"]
+    assert REGRA.id in fb and "uma unica vez" in fb and res.parecer.status_sugerido is S.RESOLVIDO

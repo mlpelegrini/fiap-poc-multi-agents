@@ -10,7 +10,7 @@ from src.domain.policy import Limiares
 from src.domain.resposta import Desfecho
 from src.domain.status import TicketStatus as S
 from src.ports.llm import LLMResponse
-from tests.fakes.llm import ScriptedLLM, tool_call
+from tests.fakes.llm import ScriptedLLM, tool_call, responde_cliente
 from tests.fakes.retriever import InMemoryRetriever
 from tests.fakes.trace import InMemoryTrace
 from tests.fakes.politicas import CITACAO, POLITICA_TESTE, REGRA
@@ -45,9 +45,9 @@ def parecer(status="RESOLVIDO", fontes=("R1",), acoes=(), **kw):
 
 
 def final(mensagem="Resolvemos o seu caso.", passos=("Nada mais a fazer",), avisos=("Baseado em casos parecidos.",), **kw):
-    args = dict(mensagem=mensagem, proximos_passos=list(passos), avisos=list(avisos))
+    args = dict(mensagem=mensagem, proximos_passos=list(passos))
     args.update(kw)
-    return LLMResponse(tool_calls=[tool_call("responder_cliente", **args)], raw={"cp": 1})
+    return responde_cliente(avisos, raw={"cp": 1}, **args)
 
 
 def sistema(cls, ags, comp, base=BASE, trace=None):
@@ -67,7 +67,7 @@ def test_chamado_percorre_classificador_subagente_e_compositor_sem_intervencao()
     assert out.resposta.desfecho is Desfecho.SOLUCAO and out.resposta.mensagem == "Resolvemos o seu caso."
     assert out.classificacao.tool_calls[0].name == "entrega"           # rota veio do tool_use do modelo
     assert list(out.agentes) == [Area.ENTREGA] and out.agentes[Area.ENTREGA].recuperados
-    assert out.composicao.raw == {"cp": 1} and out.resposta.fontes == ["chamados-200.csv:R1 (linha 2)", "politicas/entrega.md#POL-TESTE-01"]
+    assert out.composicao.raw == {"cp": 1} and out.resposta.fontes == ["chamados-200.csv:R1 (linha 2)", REGRA.fonte]
     assert len(llm_c.calls) == len(llm_a.calls) == len(llm_f.calls) == 1
 
 
@@ -146,7 +146,8 @@ def test_baixa_confianca_impede_resolvido_e_a_lacuna_chega_ao_compositor_e_ao_us
     out = pt.run(TICKET)
     assert out.state.status is S.AGUARDANDO_CLIENTE is out.resposta.status
     assert "baixa confianca" in llm_f.calls[0]["user"]
-    assert len(out.resposta.avisos) == 2
+    lacunas = llm_f.calls[0]["tools"][0].parameters["properties"]["avisos"]["items"]["properties"]["lacuna"]
+    assert lacunas["enum"] == ["incompleto"] and len(out.resposta.avisos) == 1   # um aviso por tipo de lacuna
 
 
 # ---------- ciclo 7: falhas registradas, explicadas e refletidas no status ----------
@@ -169,7 +170,7 @@ def _sistema_com(classifier_llm, agents_llm, composer_llm, trace=None):
 def test_classificacao_invalida_vira_erro_e_o_compositor_explica_a_falha_ao_usuario():
     llm_f = ScriptedLLM(final("Tivemos um problema ao entender o chamado.", passos=["Tente novamente"],
                               avisos=["Houve uma falha no atendimento automatico."]))
-    pt = _sistema_com(ScriptedLLM(rota("promocao")), ScriptedLLM(), llm_f)
+    pt = _sistema_com(ScriptedLLM(rota("promocao"), rota("promocao")), ScriptedLLM(), llm_f)
     out = pt.run(TICKET)
     assert out.state.status is S.ERRO is out.resposta.status
     assert out.state.erros and "classificacao" in out.state.erros[0]

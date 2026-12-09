@@ -243,24 +243,34 @@ def test_selecao_de_provedor_com_terminal_usa_a_resposta_digitada(monkeypatch):
     assert cli.escolher_provedor_interativo(["openai", "anthropic"]) == "anthropic"
 
 
-# ---------- comando servir ----------
-def test_servir_chama_o_servidor_com_a_porta_pedida():
-    portas = []
-    app = criar_app(lambda: sistema(), servir=portas.append)
-    r = runner.invoke(app, ["servir", "--porta", "9001"], env=ENV)
-    assert r.exit_code == 0 and portas == [9001]
+def _escolher(monkeypatch, *respostas):
+    """Roda a selecao com as respostas digitadas em sequencia; devolve (escolha, texto exibido)."""
+    from src.adapters import cli
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    fila, exibido = list(respostas), []
+    monkeypatch.setattr(cli.typer, "prompt", lambda texto, type=None: (exibido.append(texto), fila.pop(0))[1])
+    monkeypatch.setattr(cli.typer, "echo", lambda texto="", **k: exibido.append(str(texto)))
+    return cli.escolher_provedor_interativo(["openai", "anthropic"]), "\n".join(exibido)
 
 
-def test_servir_padrao_e_8000_e_erro_de_configuracao_sai_com_codigo_1():
-    def falha(porta):
-        raise ConfigurationError("Configuracao incompleta: faltou chave")
-    r = runner.invoke(criar_app(lambda: sistema(), servir=falha), ["servir"], env=ENV)
-    assert r.exit_code == 1 and "faltou chave" in r.output and "Traceback" not in r.output
-    portas = []
-    runner.invoke(criar_app(lambda: sistema(), servir=portas.append), ["servir"], env=ENV)
-    assert portas == [8000]
+@pytest.mark.parametrize("resposta,esperado", [("1", "openai"), ("2", "anthropic"), (" 2 ", "anthropic"),
+                                               ("OpenAI", "openai"), ("ANTHROPIC", "anthropic")])
+def test_selecao_de_provedor_aceita_o_numero_ou_o_nome_sem_diferenciar_maiusculas(monkeypatch, resposta, esperado):
+    # caso real: digitar "OpenAI" derrubava a aplicacao (a escolha exigia o texto exato e minusculo)
+    assert _escolher(monkeypatch, resposta)[0] == esperado
 
 
-def test_sem_servidor_injetado_o_comando_servir_nao_existe():
+def test_selecao_de_provedor_lista_as_opcoes_numeradas(monkeypatch):
+    _, exibido = _escolher(monkeypatch, "1")
+    assert "1) OpenAI" in exibido and "2) Anthropic" in exibido and "1 ou 2" in exibido
+
+
+def test_resposta_invalida_explica_e_pergunta_de_novo_sem_derrubar_a_aplicacao(monkeypatch):
+    escolha, exibido = _escolher(monkeypatch, "3", "gemini", "2")
+    assert escolha == "anthropic" and exibido.count("Opção inválida") == 2
+
+
+def test_o_comando_servir_foi_removido():
+    # a pagina local da fase 1 foi substituida pelo servico Quantum Commerce (`quantum`)
     r = runner.invoke(criar_app(lambda: sistema()), ["servir"], env=ENV)
     assert r.exit_code == 2
