@@ -14,8 +14,8 @@ import time
 import atender
 from src.domain.status import TicketStatus
 
-CASOS = [("Meu pedido está atrasado há 10 dias e o rastreio não atualiza.", "entrega"),
-         ("Recebi um tênis de cor diferente da que comprei.", None)]
+# um caso só: em CPU, cada chamada do subagente leva minutos; o fluxo inteiro já passa por todas as peças
+CASOS = [("Meu pedido está atrasado há 10 dias e o rastreio não atualiza.", "entrega")]
 CHAVES = {"resposta": str, "categoria": str, "status": str, "areas": list, "proximos_passos": list, "avisos": list,
           "fontes": list, "chamado_id": str, "execucao": str, "versoes": dict}
 

@@ -182,13 +182,15 @@ jobs:
     env:
       # o mesmo adaptador OpenAI fala com o Ollama (API compatível); nenhum segredo, roda até em PR de fork
       OLLAMA_IMAGEM: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
-      OLLAMA_LLM: llama3.2:3b
-      OLLAMA_EMBEDDING: nomic-embed-text
+      # modelos pequenos de propósito: em CPU, o llama3.2:3b levou ~7 min por chamada do subagente (prompt longo);
+      # o smoke mede esteira e contrato, não qualidade (essa é do agent-gate.yml, com o modelo de produção)
+      OLLAMA_LLM: qwen2.5:1.5b
+      OLLAMA_EMBEDDING: all-minilm
       LLM_PROVIDER: openai
       OPENAI_API_KEY: ollama   # o Ollama ignora a chave; o cliente exige alguma
       OPENAI_BASE_URL: http://localhost:11434/v1
-      OPENAI_LLM_MODEL: llama3.2:3b
-      OPENAI_EMBEDDING_MODEL: nomic-embed-text
+      OPENAI_LLM_MODEL: qwen2.5:1.5b
+      OPENAI_EMBEDDING_MODEL: all-minilm
       TRACE_DIR: smoke/traces
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

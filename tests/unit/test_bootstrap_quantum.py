@@ -192,6 +192,7 @@ def test_sem_token_a_api_fica_indisponivel(tmp_path):
 
 
 def test_token_curto_e_recusado_sem_ecoar_o_valor(tmp_path):
+    curto = "c" * 16                               # gerado: literal parecido com chave dispara o gitleaks
     with pytest.raises(ConfigurationError, match="API_ATENDER_TOKEN") as e:
-        web(tmp_path, API_ATENDER_TOKEN="curto-demais-123")
-    assert "curto-demais-123" not in str(e.value)
+        web(tmp_path, API_ATENDER_TOKEN=curto)
+    assert curto not in str(e.value)
