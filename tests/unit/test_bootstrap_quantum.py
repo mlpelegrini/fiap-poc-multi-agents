@@ -173,3 +173,26 @@ def test_rejeitar_com_fluxo_real_leva_a_orientacao_ao_llm_como_dado_e_retem_o_re
     assert nova.conteudo["resposta"]["mensagem"] == "Reanalisado com a orientacao." and nova.conteudo["reanalise"] is True
     assert repos.atendimentos.obter(aid).status.value == "AGUARDANDO_OPERADOR"
     assert "Reanalisado" not in c.get(f"/help/atendimentos/{aid}/conversa").text          # nada foi ao cliente
+
+
+# ---------- API do contrato atender() ----------
+def test_api_atender_usa_o_fluxo_real_e_informa_as_versoes_ativas(tmp_path):
+    c, _ = web(tmp_path, API_ATENDER_TOKEN="k" * 32)
+    r = c.post("/api/atender", json={"texto": "Meu pedido atrasou e o rastreio parou"},
+               headers={"Authorization": "Bearer " + "k" * 32})
+    assert r.status_code == 200
+    corpo = r.json()
+    assert corpo["status"] and corpo["resposta"] and corpo["chamado_id"].startswith("API-")
+    assert set(corpo["versoes"]) >= {"provedor", "modelo", "embeddings"}
+
+
+def test_sem_token_a_api_fica_indisponivel(tmp_path):
+    c, _ = web(tmp_path)
+    assert c.post("/api/atender", json={"texto": "oi"}, headers={"Authorization": "Bearer x"}).status_code == 503
+
+
+def test_token_curto_e_recusado_sem_ecoar_o_valor(tmp_path):
+    curto = "c" * 16                               # gerado: literal parecido com chave dispara o gitleaks
+    with pytest.raises(ConfigurationError, match="API_ATENDER_TOKEN") as e:
+        web(tmp_path, API_ATENDER_TOKEN=curto)
+    assert curto not in str(e.value)

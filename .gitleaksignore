@@ -1,0 +1,7 @@
+# Achados do gitleaks revisados e aceitos (um fingerprint por linha: commit:arquivo:regra:linha).
+# Só entra aqui falso positivo confirmado, com o motivo; segredo real se revoga e se remove do histórico.
+
+# Token CURTO de teste ("curto-demais-123", 16 caracteres) que o teste usa para provar que a aplicação recusa
+# API_ATENDER_TOKEN fraco. Não é credencial de nada. Corrigido no commit 514fdd3 (o valor passou a ser gerado
+# no teste); o fingerprint fica porque o commit original continua no histórico do PR #7.
+1c1ca7c0253d2e82f36f81aff7976e8838ca905f:tests/unit/test_bootstrap_quantum.py:generic-api-key:196

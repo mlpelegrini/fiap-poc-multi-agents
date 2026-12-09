@@ -1,0 +1,3 @@
+# Front mínimo (front/app.py). Fora da imagem da aplicação: roda na máquina de quem demonstra.
+streamlit>=1.68,<2
+httpx>=0.27
