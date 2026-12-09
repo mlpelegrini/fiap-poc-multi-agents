@@ -26,7 +26,7 @@ Seguimos a **(b)**, com a lista explícita.
   - o ECR é publicado só por staging; prod só lê e promove o mesmo digest;
   - o segredo da aplicação: a esteira só lê os metadados, nunca o valor.
 - **IAM:** a esteira cria só roles `quantum-<amb>-*`, e somente com o limite de permissões `quantum-limite-<amb>`. O limite também lista as actions por extenso: puxar imagem, logs, ler o segredo e os parâmetros do ambiente, métricas, X-Ray e a troca de tráfego do blue/green. A esteira não cria nem altera políticas gerenciadas, nem o próprio limite. `iam:PassRole` vale só para o ECS.
-- **Service-linked roles** (ECS, ELB, RDS, Auto Scaling): criadas no bootstrap, para a esteira não precisar de `iam:CreateServiceLinkedRole`.
+- **Service-linked roles** (ECS, ELB, RDS, Auto Scaling, CloudFront VPC origin): criadas no bootstrap, para a esteira não precisar de `iam:CreateServiceLinkedRole`.
 - **Verificação automática:** `infra/verificar_politicas.py` reprova no CI qualquer action com curinga e qualquer `NotAction`. Com `--access-analyzer`, confere no IAM Access Analyzer se todas as actions existem.
 - O ARN da role é uma *variable* do GitHub Environment (`AWS_ROLE_ARN`). Não é segredo, e nenhuma credencial da AWS fica no GitHub.
 
