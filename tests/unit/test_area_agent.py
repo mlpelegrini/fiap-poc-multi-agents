@@ -492,6 +492,33 @@ def test_regra_fora_dos_trechos_recebidos_gera_feedback_com_os_ids_validos():
     assert res.parecer.status_sugerido is S.RESOLVIDO
 
 
+def test_chamados_simultaneos_no_mesmo_subagente_nao_misturam_os_trechos_de_politica():
+    # caso real (gate, AV-03): a avaliacao roda chamados em paralelo com as mesmas instancias; os trechos ficavam
+    # no objeto e um chamado era validado contra a politica recuperada para outro
+    from src.domain.politica import RegraPolitica
+
+    outra = RegraPolitica(id="pol-teste-02#2-1-outra", documento="pol-teste-02", titulo="Secao 2", texto="Outra.")
+
+    class PorChamado(PoliticaFixa):
+        def buscar(self, consulta, area, data_referencia, k):
+            return [REGRA] if consulta == TICKET.texto else [outra]
+
+    segundo = TICKET.model_copy(update={"id": "T2", "texto": TICKET.texto + " de novo"})
+    agente: AreaAgent
+
+    def primeiro_chamado(tools):  # enquanto o 1o espera o modelo, o 2o roda inteiro no mesmo agente
+        agente.run(segundo)
+        return resolvido()
+
+    def segundo_chamado(tools):
+        return resolvido(regras_aplicadas=[{"id": outra.id, "como_se_aplica": "efeito no segundo caso"}])
+
+    agente = agente_pol(ScriptedLLM(primeiro_chamado, segundo_chamado), politicas=PorChamado())
+    res = agente.run(TICKET)
+    assert res.parecer.status_sugerido is S.RESOLVIDO and res.tentativas_invalidas == []
+    assert [r.id for r in res.trechos_politica] == [REGRA.id]
+
+
 def test_feedback_de_trecho_repetido_nomeia_o_trecho_e_diz_como_corrigir():
     llm = ScriptedLLM(resolvido(regras_aplicadas=[CITACAO, {**CITACAO, "como_se_aplica": "outro efeito do trecho"}]),
                       resolvido())
