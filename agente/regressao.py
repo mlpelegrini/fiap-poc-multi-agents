@@ -28,10 +28,10 @@ def main() -> None:
     desfazer = p.parse_args().desfazer
     for arquivo, original, piorado in TROCAS:
         de, para = (piorado, original) if desfazer else (original, piorado)
-        texto = arquivo.read_text(encoding="utf-8")
-        if texto.count(de) != 1:
+        texto = arquivo.read_bytes()             # bytes: preserva as quebras de linha do checkout (CRLF no Windows)
+        if texto.count(de.encode()) != 1:
             raise SystemExit(f"{arquivo.name}: trecho esperado não encontrado (o prompt mudou?): {de!r}")
-        arquivo.write_text(texto.replace(de, para), encoding="utf-8", newline="")
+        arquivo.write_bytes(texto.replace(de.encode(), para.encode()))
         print(f"{'desfeito' if desfazer else 'aplicado'}: {arquivo.relative_to(RAIZ)}")
 
 
