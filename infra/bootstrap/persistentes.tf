@@ -43,7 +43,7 @@ resource "aws_secretsmanager_secret" "app" {
   recovery_window_in_days = 7
 }
 
-# Service-linked roles que o ECS, o ELB, o RDS e o Auto Scaling criariam sozinhos no primeiro uso. Criadas aqui,
+# Service-linked roles que o ECS, o ELB, o RDS, o Auto Scaling e o CloudFront (VPC origin) criariam sozinhos no primeiro uso. Criadas aqui,
 # por um administrador, para que a esteira não precise de iam:CreateServiceLinkedRole.
 resource "aws_iam_service_linked_role" "servico" {
   for_each = toset([
@@ -51,6 +51,7 @@ resource "aws_iam_service_linked_role" "servico" {
     "elasticloadbalancing.amazonaws.com",
     "rds.amazonaws.com",
     "ecs.application-autoscaling.amazonaws.com",
+    "vpcorigin.cloudfront.amazonaws.com", # CloudFront alcança o ALB privado (VPC origin, ADR 003)
   ])
   aws_service_name = each.value
 }
