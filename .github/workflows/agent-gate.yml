@@ -1,0 +1,187 @@
+# Agent gate (fase 3, etapa 2): o agente sÃ³ vai para a main se cada categoria de chamado continuar acima do piso e
+# nÃ£o regredir em relaÃ§Ã£o Ã  baseline da main, mesmo que a mÃ©dia melhore. CritÃ©rios em agente/limites.yaml.
+#
+# - PR: amostra estratificada (5 reais por categoria + todos os adversariais), provedor de produÃ§Ã£o (Anthropic + Voyage).
+#   SÃ³ roda se o PR mexe no agente (src/, agente/, data/, dependÃªncias); senÃ£o o job passa sem chamar o LLM.
+#   O job "Agent gate" Ã© o check obrigatÃ³rio da branch protection.
+# - push na main: base completa (200 reais + adversariais); as taxas viram a baseline dos prÃ³ximos PRs (artefato).
+# - rÃ³tulo `agent-gate-completo` no PR: base completa no PR (medir ruÃ­do, calibrar pisos, mudanÃ§a grande no agente).
+# - manual (a partir da main): escolher amostra ou base completa.
+# Override: rÃ³tulo `override-agent-gate` no PR (sÃ³ quem tem escrita aplica); fica registrado no resumo e no PR.
+# PRs de fork nÃ£o recebem os segredos: nesse caso o gate reprova com a instruÃ§Ã£o, em vez de passar sem avaliar.
+name: agent-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "amostra (PR) ou completa (base inteira)"
+        type: choice
+        options: [amostra, completa]
+        default: completa
+      salvar_baseline:
+        description: "publicar o resultado como baseline (sÃ³ faz sentido na main)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  LLM_PROVIDER: anthropic
+  ANTHROPIC_LLM_MODEL: ${{ vars.ANTHROPIC_LLM_MODEL }}
+  VOYAGE_EMBEDDING_MODEL: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
+  AMOSTRA_POR_CATEGORIA: "5"
+  SEMENTE: "42"
+
+jobs:
+  gate:
+    name: Agent gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read         # baixar a baseline publicada pela Ãºltima execuÃ§Ã£o da main
+      pull-requests: write  # comentÃ¡rio com o resultado no PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: O PR mexe no agente?
+        id: escopo
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "rodar=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          mudou=$(git diff --name-only "$BASE"...HEAD | grep -E '^(src/|agente/|data/|requirements|\.github/workflows/agent-gate\.yml)' || true)
+          if [ -n "$mudou" ]; then
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            printf 'Arquivos do agente alterados:\n%s\n' "$mudou"
+          else
+            echo "rodar=false" >> "$GITHUB_OUTPUT"
+            echo "### Agent gate: nada do agente mudou neste PR (sem avaliaÃ§Ã£o)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Segredos disponÃ­veis
+        if: steps.escopo.outputs.rodar == 'true'
+        env:
+          TEM_CHAVES: ${{ secrets.ANTHROPIC_API_KEY != '' && secrets.VOYAGE_API_KEY != '' }}
+        run: |
+          if [ "$TEM_CHAVES" != "true" ] || [ -z "$ANTHROPIC_LLM_MODEL" ] || [ -z "$VOYAGE_EMBEDDING_MODEL" ]; then
+            echo "::error::Faltam os secrets ANTHROPIC_API_KEY/VOYAGE_API_KEY ou as variables ANTHROPIC_LLM_MODEL/VOYAGE_EMBEDDING_MODEL (PR de fork nÃ£o recebe segredos: um mantenedor roda o gate pela branch do repositÃ³rio)."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.escopo.outputs.rodar == 'true'
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - if: steps.escopo.outputs.rodar == 'true'
+        run: pip install -r requirements-dev.txt
+
+      - name: Golden em dia com a base
+        if: steps.escopo.outputs.rodar == 'true'
+        run: python agente/golden/gerar_golden.py --verificar
+
+      - name: Escolher o tamanho da avaliaÃ§Ã£o
+        if: steps.escopo.outputs.rodar == 'true'
+        id: modo
+        env:
+          COMPLETO: ${{ contains(github.event.pull_request.labels.*.name, 'agent-gate-completo') }}
+        run: |
+          modo="${{ inputs.modo }}"
+          if [ -z "$modo" ]; then
+            if [ "${{ github.event_name }}" = "push" ] || [ "$COMPLETO" = "true" ]; then modo=completa; else modo=amostra; fi
+          fi
+          echo "modo=$modo" >> "$GITHUB_OUTPUT"
+          if [ "$modo" = "amostra" ]; then
+            echo "args=--amostra-por-categoria $AMOSTRA_POR_CATEGORIA --semente $SEMENTE --paralelo 4" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=--paralelo 6" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Avaliar o agente (${{ steps.modo.outputs.modo }})
+        if: steps.escopo.outputs.rodar == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+          TRACE_DIR: resultado/traces
+        run: |
+          inicio=$(date +%s)
+          # shellcheck disable=SC2086
+          python -m src avaliar --casos agente/golden/casos.json ${{ steps.modo.outputs.args }} \
+            --saida resultado --nao-reprovar
+          echo "DuraÃ§Ã£o: $(( ($(date +%s) - inicio) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Baseline da main
+        if: steps.escopo.outputs.rodar == 'true' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # a execuÃ§Ã£o bem-sucedida mais recente da main que publicou baseline (push ou manual com salvar_baseline)
+          for run in $(gh run list --workflow agent-gate.yml --branch main --status success --limit 20 \
+                       --json databaseId --jq '.[].databaseId'); do
+            if gh run download "$run" --name agent-gate-baseline --dir baseline-main 2>/dev/null; then
+              echo "Baseline: execuÃ§Ã£o $run da main" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::notice::Sem baseline publicada da main: vale sÃ³ o piso."
+
+      - name: Override pedido?
+        if: steps.escopo.outputs.rodar == 'true'
+        id: override
+        env:
+          TEM_ROTULO: ${{ contains(github.event.pull_request.labels.*.name, 'override-agent-gate') }}
+          QUEM: ${{ github.actor }}
+        run: |
+          if [ "$TEM_ROTULO" = "true" ]; then
+            echo "texto=rÃ³tulo override-agent-gate no PR (evento de $QUEM)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Agent gate
+        if: steps.escopo.outputs.rodar == 'true'
+        env:
+          OVERRIDE_AGENT_GATE: ${{ steps.override.outputs.texto }}
+        run: |
+          baseline="baseline-main/baseline.json"
+          [ -f "$baseline" ] || baseline="sem-baseline.json"
+          python agente/agent_gate.py resultado/avaliacao.json --baseline "$baseline" \
+            --salvar-baseline resultado/baseline.json | tee resultado/gate.md
+
+      - name: Comentar no PR
+        if: always() && steps.escopo.outputs.rodar == 'true' && github.event_name == 'pull_request' && hashFiles('resultado/gate.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          { cat resultado/gate.md; echo; echo "[ExecuÃ§Ã£o, traces e relatÃ³rio por caso]($LINK)"; } > comentario.md
+          gh pr comment "$PR" --edit-last --body-file comentario.md 2>/dev/null || gh pr comment "$PR" --body-file comentario.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.escopo.outputs.rodar == 'true'
+        with:
+          name: agent-gate-resultado
+          path: resultado/
+          retention-days: 30
+
+      - name: Publicar baseline
+        if: success() && steps.escopo.outputs.rodar == 'true' && steps.modo.outputs.modo == 'completa' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.salvar_baseline)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-gate-baseline
+          path: resultado/baseline.json
+          retention-days: 90

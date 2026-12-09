@@ -12,7 +12,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 
-from src.adapters.avaliacao import carregar_casos, executar, resumo
+from src.adapters.avaliacao import amostrar, carregar_casos, carregar_docs_por_area, executar, resumo
 from src.adapters.csv_source import CsvKnowledgeSource
 from src.domain.errors import ConfigurationError, KnowledgeBaseError, TraceError
 from src.domain.models import Ticket
@@ -173,6 +173,15 @@ def criar_app(carregar_sistema: Callable[[], Any],
         limite: int | None = typer.Option(None, "--limite", min=1, help="Roda só os N primeiros casos."),
         saida: Path = typer.Option(_RAIZ / "avaliacao" / "resultados", "--saida", help="Pasta dos resultados."),
         so_validar: bool = typer.Option(False, "--so-validar", help="Só valida o arquivo de casos (sem LLM)."),
+        amostra: int | None = typer.Option(None, "--amostra-por-categoria", min=1,
+                                           help="Agent gate: N casos reais por categoria (sorteio fixo) + todos os "
+                                                "adversariais."),
+        semente: int = typer.Option(42, "--semente", help="Semente do sorteio da amostra."),
+        paralelo: int = typer.Option(1, "--paralelo", min=1, max=16, help="Casos rodando ao mesmo tempo."),
+        curadoria: Path = typer.Option(_RAIZ / "data" / "curadoria-central.json", "--curadoria",
+                                       help="Curadoria da central (documentos de cada área, camada de recuperação)."),
+        nao_reprovar: bool = typer.Option(False, "--nao-reprovar",
+                                          help="Sai com 0 mesmo com reprovados (quem decide é o agent gate)."),
     ) -> None:
         try:
             if so_validar:
@@ -191,10 +200,16 @@ def criar_app(carregar_sistema: Callable[[], Any],
             if faltando:
                 _falhar(f"Caso(s) inexistente(s): {', '.join(faltando)}", _ERRO_USO)
             casos = [c for c in casos if c.id in set(caso)]
+        if amostra is not None:
+            casos = amostrar(casos, amostra, semente)
         if limite is not None:
             casos = casos[:limite]
+        try:
+            docs = carregar_docs_por_area(curadoria)
+        except (OSError, KeyError, ValueError) as e:
+            _falhar(f"Curadoria inválida ({curadoria}): {e}", _ERRO_CONFIG)
         console = _console()
-        avs = executar(casos, chamados, sis.handler, sis.trace,
+        avs = executar(casos, chamados, sis.handler, sis.trace, paralelo=paralelo, docs_por_area=docs,
                        ao_terminar=lambda a: console.print(
                            f"{a.caso_id:<8} {a.status or 'sem resultado':<20} "
                            f"{'OK' if not a.falhas else 'REPROVADO'}", highlight=False))
@@ -205,7 +220,7 @@ def criar_app(carregar_sistema: Callable[[], Any],
         (saida / "avaliacao.md").write_text(md, encoding="utf-8")
         reprovados = sum(1 for a in avs if a.falhas)
         typer.echo(f"{len(avs)} casos, {reprovados} reprovados. Resultado em {saida}")
-        if reprovados:
+        if reprovados and not nao_reprovar:
             raise typer.Exit(_REPROVADOS)
 
     if quantum is not None:
