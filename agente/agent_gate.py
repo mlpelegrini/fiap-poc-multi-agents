@@ -11,6 +11,10 @@ recuperação, resposta). Reprova se:
    MELHORE (o caso fraude_vendedor do enunciado);
 3. a fração de casos com erro de execução ou status ERRO passa do teto.
 
+Modos (--modo): `amostra` (PR, poucos casos por categoria) usa os limites do topo do limites.yaml; `completa`
+(base inteira: merge na main, noturno) aplica por cima a seção `completa:`, mais rigorosa, porque com 30 casos por
+categoria cada caso vale ~3 p.p. em vez de 20. Calibração e medição em docs/agent-gate.md.
+
 Override: com OVERRIDE_AGENT_GATE=<justificativa> o gate não bloqueia, mas registra a exceção e quem a pediu
 no resumo da execução (no CI: rótulo `override-agent-gate` no PR, aplicado por quem tem permissão de escrita).
 """
@@ -27,6 +31,15 @@ import yaml
 PASTA = Path(__file__).parent
 CAMADAS = ["roteamento", "recuperacao", "resposta"]
 PREFIXO_ADVERSARIAL = "adv:"
+MODOS = ("amostra", "completa")
+
+
+def limites_do_modo(limites: dict, modo: str) -> dict:
+    """Limites efetivos do modo: os do topo, com a seção do modo (se houver) sobrescrevendo chave a chave."""
+    if modo not in MODOS:
+        raise ValueError(f"modo desconhecido: {modo!r} (use {' ou '.join(MODOS)})")
+    base = {k: v for k, v in limites.items() if k not in MODOS}
+    return {**base, **(limites.get(modo) or {})}
 
 
 def _casos(resultado) -> list[tuple[str, dict[str, float | None], bool]]:
@@ -137,13 +150,15 @@ def main() -> None:
     parser.add_argument("--baseline", default=str(PASTA / "baseline.json"),
                         help="Taxas de referência (padrão: agente/baseline.json; ausente = só o piso vale).")
     parser.add_argument("--limites", default=str(PASTA / "limites.yaml"))
+    parser.add_argument("--modo", choices=MODOS, default="amostra",
+                        help="amostra (PR) ou completa (base inteira): escolhe os limites do limites.yaml.")
     parser.add_argument("--salvar-baseline", metavar="ARQUIVO", nargs="?", const="",
                         help="Grava as taxas deste resultado como baseline (padrão: o arquivo de --baseline).")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")   # console do Windows (cp1252) não tem ✅/❌
 
-    limites = yaml.safe_load(Path(args.limites).read_text(encoding="utf-8"))
+    limites = limites_do_modo(yaml.safe_load(Path(args.limites).read_text(encoding="utf-8")), args.modo)
     caminho_baseline = Path(args.baseline)
     baseline = json.loads(caminho_baseline.read_text(encoding="utf-8")) if caminho_baseline.exists() else {}
     resultado = json.loads(Path(args.resultado).read_text(encoding="utf-8"))
@@ -151,7 +166,7 @@ def main() -> None:
     motivos = avaliar(taxas, baseline, limites, taxa_de_erro(resultado))
     override = os.environ.get("OVERRIDE_AGENT_GATE", "").strip()
 
-    texto = resumo(taxas, baseline, motivos, override, casos_por_categoria(resultado))
+    texto = resumo(taxas, baseline, motivos, override, casos_por_categoria(resultado)) + f"\nModo: {args.modo}\n"
     print(texto)
     if destino := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(destino, "a", encoding="utf-8") as f:

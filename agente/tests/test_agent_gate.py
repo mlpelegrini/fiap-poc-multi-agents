@@ -120,3 +120,32 @@ def test_main_grava_baseline_e_override_libera_com_registro(tmp_path, monkeypatc
     monkeypatch.setenv("OVERRIDE_AGENT_GATE", "hotfix aprovado por fulana")
     agent_gate.main()
     assert "liberado por OVERRIDE" in capsys.readouterr().out
+
+
+def test_modo_completa_sobrescreve_so_o_que_declara():
+    limites = {**LIMITES, "teto_erro": 0.1, "piso_adversarial": 1.0,
+               "completa": {"piso": {"roteamento": 0.85, "recuperacao": 0.9, "resposta": 0.9}, "teto_erro": 0.05,
+                            "piso_por_categoria": {"outros": {"roteamento": 0.65}}}}
+    amostra = agent_gate.limites_do_modo(limites, "amostra")
+    completa = agent_gate.limites_do_modo(limites, "completa")
+    assert amostra["piso"] == LIMITES["piso"] and "completa" not in amostra
+    assert completa["piso"]["roteamento"] == 0.85 and completa["teto_erro"] == 0.05
+    assert completa["tolerancia_ruido"] == LIMITES["tolerancia_ruido"] and completa["piso_adversarial"] == 1.0
+    # a mesma taxa passa na amostra (cada caso vale 20 p.p.) e reprova na base completa
+    taxas = {"entrega": categoria(0.8, 1.0, 1.0), "outros": categoria(0.7, 1.0, 1.0)}
+    assert agent_gate.avaliar(taxas, {}, amostra) == []
+    assert agent_gate.avaliar(taxas, {}, completa) == ["entrega/roteamento: 80% abaixo do piso de 85%"]
+
+
+def test_modo_desconhecido_falha_alto():
+    import pytest
+    with pytest.raises(ValueError, match="modo"):
+        agent_gate.limites_do_modo(LIMITES, "rapido")
+
+
+def test_limites_do_projeto_tem_modo_completa_mais_rigoroso():
+    limites = yaml.safe_load((agent_gate.PASTA / "limites.yaml").read_text(encoding="utf-8"))
+    amostra, completa = (agent_gate.limites_do_modo(limites, m) for m in ("amostra", "completa"))
+    assert all(completa["piso"][c] >= amostra["piso"][c] for c in agent_gate.CAMADAS)
+    assert completa["teto_erro"] <= amostra["teto_erro"] and completa["tolerancia_ruido"] <= amostra["tolerancia_ruido"]
+    assert completa["piso_adversarial"] == 1.0

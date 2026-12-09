@@ -177,7 +177,7 @@ jobs:
           baseline="baseline-main/baseline.json"
           [ -f "$baseline" ] || baseline="sem-baseline.json"
           python agente/agent_gate.py resultado/avaliacao.json --baseline "$baseline" \
-            --salvar-baseline resultado/baseline.json | tee resultado/gate.md
+            --modo "${{ steps.modo.outputs.modo }}" --salvar-baseline resultado/baseline.json | tee resultado/gate.md
 
       - name: Comentar no PR
         if: always() && steps.escopo.outputs.rodar == 'true' && github.event_name == 'pull_request' && hashFiles('resultado/gate.md') != ''
