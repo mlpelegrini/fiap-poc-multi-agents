@@ -1,14 +1,17 @@
-# Agent gate (fase 3, etapa 2): o agente sÃ³ vai para a main se cada categoria de chamado continuar acima do piso e
-# nÃ£o regredir em relaÃ§Ã£o Ã  baseline da main, mesmo que a mÃ©dia melhore. CritÃ©rios em agente/limites.yaml.
+# Agent gate (fase 3, etapa 2): o agente só vai para a main se cada categoria de chamado continuar acima do piso e
+# não regredir em relação à baseline da main, mesmo que a média melhore. Critérios em agente/limites.yaml.
 #
-# - PR: amostra estratificada (5 reais por categoria + todos os adversariais), provedor de produÃ§Ã£o (Anthropic + Voyage).
-#   SÃ³ roda se o PR mexe no agente (src/, agente/, data/, dependÃªncias); senÃ£o o job passa sem chamar o LLM.
-#   O job "Agent gate" Ã© o check obrigatÃ³rio da branch protection.
-# - push na main: base completa (200 reais + adversariais); as taxas viram a baseline dos prÃ³ximos PRs (artefato).
-# - rÃ³tulo `agent-gate-completo` no PR: base completa no PR (medir ruÃ­do, calibrar pisos, mudanÃ§a grande no agente).
+# - PR: amostra estratificada (5 reais por categoria + todos os adversariais), provedor de produção (Anthropic + Voyage).
+#   Só roda se o PR mexe no agente (src/, agente/, data/, dependências); senão o job passa sem chamar o LLM.
+#   O job "Agent gate" é o check obrigatório da branch protection.
+# - push na main: base completa (200 reais + adversariais); as taxas viram a baseline dos próximos PRs (artefato).
+# - rótulo `agent-gate-completo` no PR: base completa no PR (medir ruído, calibrar pisos, mudança grande no agente).
 # - manual (a partir da main): escolher amostra ou base completa.
-# Override: rÃ³tulo `override-agent-gate` no PR (sÃ³ quem tem escrita aplica); fica registrado no resumo e no PR.
-# PRs de fork nÃ£o recebem os segredos: nesse caso o gate reprova com a instruÃ§Ã£o, em vez de passar sem avaliar.
+# Override: rótulo `override-agent-gate` no PR (só quem tem escrita aplica); fica registrado no resumo e no PR.
+# Anthropic SEM chave: Workload Identity Federation. O job pede ao GitHub um token OIDC (id-token: write) e o SDK
+# troca por um token de acesso temporário; a regra no Console da Anthropic só aceita este repositório.
+# Os IDs da federação não são segredo (variables). A Voyage (embeddings) ainda usa o secret VOYAGE_API_KEY.
+# PRs de fork não recebem token OIDC nem segredos: nesse caso o gate reprova com a instrução, em vez de passar.
 name: agent-gate
 
 on:
@@ -24,7 +27,7 @@ on:
         options: [amostra, completa]
         default: completa
       salvar_baseline:
-        description: "publicar o resultado como baseline (sÃ³ faz sentido na main)"
+        description: "publicar o resultado como baseline (só faz sentido na main)"
         type: boolean
         default: false
 
@@ -44,6 +47,10 @@ env:
   PYTHON_VERSION: "3.12"
   LLM_PROVIDER: anthropic
   ANTHROPIC_LLM_MODEL: ${{ vars.ANTHROPIC_LLM_MODEL }}
+  ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+  ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+  ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+  ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
   VOYAGE_EMBEDDING_MODEL: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
   AMOSTRA_POR_CATEGORIA: "5"
   SEMENTE: "42"
@@ -55,8 +62,9 @@ jobs:
     timeout-minutes: 75
     permissions:
       contents: read
-      actions: read         # baixar a baseline publicada pela Ãºltima execuÃ§Ã£o da main
-      pull-requests: write  # comentÃ¡rio com o resultado no PR
+      actions: read         # baixar a baseline publicada pela última execução da main
+      id-token: write       # token OIDC para a federação da Anthropic (sem chave guardada)
+      pull-requests: write  # comentário com o resultado no PR
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,16 +82,22 @@ jobs:
             printf 'Arquivos do agente alterados:\n%s\n' "$mudou"
           else
             echo "rodar=false" >> "$GITHUB_OUTPUT"
-            echo "### Agent gate: nada do agente mudou neste PR (sem avaliaÃ§Ã£o)" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Agent gate: nada do agente mudou neste PR (sem avaliação)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Segredos disponÃ­veis
+      - name: Credenciais disponíveis
         if: steps.escopo.outputs.rodar == 'true'
         env:
-          TEM_CHAVES: ${{ secrets.ANTHROPIC_API_KEY != '' && secrets.VOYAGE_API_KEY != '' }}
+          TEM_VOYAGE: ${{ secrets.VOYAGE_API_KEY != '' }}
         run: |
-          if [ "$TEM_CHAVES" != "true" ] || [ -z "$ANTHROPIC_LLM_MODEL" ] || [ -z "$VOYAGE_EMBEDDING_MODEL" ]; then
-            echo "::error::Faltam os secrets ANTHROPIC_API_KEY/VOYAGE_API_KEY ou as variables ANTHROPIC_LLM_MODEL/VOYAGE_EMBEDDING_MODEL (PR de fork nÃ£o recebe segredos: um mantenedor roda o gate pela branch do repositÃ³rio)."
+          falta=""
+          [ "$TEM_VOYAGE" = "true" ] || falta="$falta secret VOYAGE_API_KEY;"
+          for v in ANTHROPIC_LLM_MODEL VOYAGE_EMBEDDING_MODEL ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID; do
+            [ -n "${!v}" ] || falta="$falta variable $v;"
+          done
+          [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || falta="$falta token OIDC (id-token: write; PR de fork não recebe);"
+          if [ -n "$falta" ]; then
+            echo "::error::Faltam:$falta um mantenedor roda o gate pela branch do repositório."
             exit 1
           fi
 
@@ -100,7 +114,7 @@ jobs:
         if: steps.escopo.outputs.rodar == 'true'
         run: python agente/golden/gerar_golden.py --verificar
 
-      - name: Escolher o tamanho da avaliaÃ§Ã£o
+      - name: Escolher o tamanho da avaliação
         if: steps.escopo.outputs.rodar == 'true'
         id: modo
         env:
@@ -120,7 +134,6 @@ jobs:
       - name: Avaliar o agente (${{ steps.modo.outputs.modo }})
         if: steps.escopo.outputs.rodar == 'true'
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
           TRACE_DIR: resultado/traces
         run: |
@@ -128,22 +141,22 @@ jobs:
           # shellcheck disable=SC2086
           python -m src avaliar --casos agente/golden/casos.json ${{ steps.modo.outputs.args }} \
             --saida resultado --nao-reprovar
-          echo "DuraÃ§Ã£o: $(( ($(date +%s) - inicio) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Duração: $(( ($(date +%s) - inicio) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Baseline da main
         if: steps.escopo.outputs.rodar == 'true' && github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # a execuÃ§Ã£o bem-sucedida mais recente da main que publicou baseline (push ou manual com salvar_baseline)
+          # a execução bem-sucedida mais recente da main que publicou baseline (push ou manual com salvar_baseline)
           for run in $(gh run list --workflow agent-gate.yml --branch main --status success --limit 20 \
                        --json databaseId --jq '.[].databaseId'); do
             if gh run download "$run" --name agent-gate-baseline --dir baseline-main 2>/dev/null; then
-              echo "Baseline: execuÃ§Ã£o $run da main" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "Baseline: execução $run da main" | tee -a "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
           done
-          echo "::notice::Sem baseline publicada da main: vale sÃ³ o piso."
+          echo "::notice::Sem baseline publicada da main: vale só o piso."
 
       - name: Override pedido?
         if: steps.escopo.outputs.rodar == 'true'
@@ -153,7 +166,7 @@ jobs:
           QUEM: ${{ github.actor }}
         run: |
           if [ "$TEM_ROTULO" = "true" ]; then
-            echo "texto=rÃ³tulo override-agent-gate no PR (evento de $QUEM)" >> "$GITHUB_OUTPUT"
+            echo "texto=rótulo override-agent-gate no PR (evento de $QUEM)" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Agent gate
@@ -173,7 +186,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          { cat resultado/gate.md; echo; echo "[ExecuÃ§Ã£o, traces e relatÃ³rio por caso]($LINK)"; } > comentario.md
+          { cat resultado/gate.md; echo; echo "[Execução, traces e relatório por caso]($LINK)"; } > comentario.md
           gh pr comment "$PR" --edit-last --body-file comentario.md 2>/dev/null || gh pr comment "$PR" --body-file comentario.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

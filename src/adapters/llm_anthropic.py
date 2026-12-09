@@ -29,10 +29,13 @@ class AnthropicLLM:
 
     # 1024 cortava a 3a tool paralela do classificador no meio (R00062); a resposta cortada agora e erro explicito
     def __init__(self, client: Any = None, model: str | None = None, max_tokens: int = 4096,
-                 api_key: str | None = None):
+                 api_key: str | None = None, credenciais: Any = None):
         self._model = model or os.getenv("LLM_MODEL")
         if not self._model:
             raise ConfigurationError("LLM_MODEL ausente. Defina o modelo no ambiente ou em .env.")
+        if client is None and credenciais is not None:
+            # federacao (WIF): o SDK troca o token OIDC por um token de acesso e renova sozinho antes de expirar
+            client = anthropic.Anthropic(credentials=credenciais)
         if client is None:
             key = api_key or os.getenv("ANTHROPIC_API_KEY")
             if not key:
