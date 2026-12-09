@@ -475,6 +475,23 @@ def test_tool_pede_o_id_e_como_a_regra_se_aplica():
     assert item["type"] == "object" and set(item["required"]) == {"id", "como_se_aplica"}
 
 
+def test_id_da_regra_e_restrito_aos_trechos_recuperados_no_esquema_da_tool():
+    # caso real (gate, AV-03): o modelo citava regras existentes na central, mas fora dos trechos que recebeu
+    llm = ScriptedLLM(resolvido())
+    agente_pol(llm).run(TICKET)
+    item = llm.calls[0]["tools"][0].parameters["properties"]["regras_aplicadas"]["items"]
+    assert item["properties"]["id"]["enum"] == [REGRA.id]
+
+
+def test_regra_fora_dos_trechos_recebidos_gera_feedback_com_os_ids_validos():
+    fora = {"id": "pol-teste-01#9-9-outra-secao", "como_se_aplica": "regra de outro trecho"}
+    llm = ScriptedLLM(resolvido(regras_aplicadas=[fora]), resolvido())
+    res = agente_pol(llm).run(TICKET)
+    fb = llm.calls[1]["user"]
+    assert fora["id"] in fb and f"ids validos: {[REGRA.id]}" in fb
+    assert res.parecer.status_sugerido is S.RESOLVIDO
+
+
 def test_feedback_de_trecho_repetido_nomeia_o_trecho_e_diz_como_corrigir():
     llm = ScriptedLLM(resolvido(regras_aplicadas=[CITACAO, {**CITACAO, "como_se_aplica": "outro efeito do trecho"}]),
                       resolvido())

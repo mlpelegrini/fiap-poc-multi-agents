@@ -58,13 +58,19 @@ _REGRAS_APLICADAS = {
 }
 
 
-def parecer_tool(com_dados_do_sistema: bool, com_politica: bool = False) -> ToolSpec:
+def parecer_tool(com_dados_do_sistema: bool, com_politica: bool = False,
+                 ids_regras: list[str] | None = None) -> ToolSpec:
     """`dados_conflitantes` so existe quando o chamado traz dados do sistema: sem eles nao ha com o que o relato
     possa conflitar (medido: o modelo usava o campo para a propria reclamacao ou para dado ausente).
-    `regras_aplicadas` so existe quando a area tem politica."""
+    `regras_aplicadas` so existe quando a area tem politica. Com `ids_regras`, o id citado fica restrito (enum) aos
+    trechos recebidos: medido no gate, o modelo citava regras reais da central que nao estavam entre eles."""
     props = dict(_PROPRIEDADES)
-    if com_politica:
+    if com_politica or ids_regras:
         props["regras_aplicadas"] = _REGRAS_APLICADAS
+        if ids_regras:
+            item = _REGRAS_APLICADAS["items"]
+            props["regras_aplicadas"] = {**_REGRAS_APLICADAS, "items": {**item, "properties": {
+                **item["properties"], "id": {**item["properties"]["id"], "enum": list(ids_regras)}}}}
     if com_dados_do_sistema:
         props["dados_conflitantes"] = _DADOS_CONFLITANTES
     return ToolSpec(name="emitir_parecer",
@@ -138,7 +144,8 @@ def _validar_regras(citadas: Any, ids_regras: set[str]) -> None:
                or not c["como_se_aplica"].strip()]:
         raise SaidaInvalida(f"regra citada sem como_se_aplica (diga o fato do caso que a aciona): {sem}")
     if inexistentes := sorted({i for i in ids if i not in ids_regras}, key=str):
-        raise SaidaInvalida(f"regras citadas que nao estao na politica da area: {inexistentes}")
+        raise SaidaInvalida(f"regras citadas que nao estao na politica da area: {inexistentes} "
+                            f"(cite so trechos de <politica_da_area>; ids validos: {sorted(ids_regras)})")
     if repetidas := sorted({i for i in ids if ids.count(i) > 1}, key=str):
         # caso real (AV-04): uma secao longa traz varias regras e o modelo a citava uma vez por regra
         raise SaidaInvalida(f"regra citada repetida em regras_aplicadas ({', '.join(map(str, repetidas))}): cite "
@@ -184,7 +191,7 @@ class AreaAgent:
                 return self._falha(f"falha na recuperacao das politicas: {e}", [], recuperados)
         gaps = detect_retrieval_gaps(recuperados, self._limiares.recuperacao_minima)
         com_sistema = tem_dados_do_sistema(ticket)
-        tool = parecer_tool(com_sistema, com_politica=bool(self._trechos))
+        tool = parecer_tool(com_sistema, ids_regras=list(dict.fromkeys(r.id for r in self._trechos)))
         prompt = (AREA_PROMPTS_COM_POLITICA if self._trechos else AREA_PROMPTS)[self.area]
         blocos_politica = [delimit_as_data("politica_da_area", json.dumps(
             {"vigente_em": self._data,
