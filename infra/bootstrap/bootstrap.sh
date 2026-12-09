@@ -17,8 +17,10 @@ bucket="quantum-tfstate-${conta}"
 backend=(-backend-config="bucket=${bucket}" -backend-config="key=bootstrap/terraform.tfstate"
          -backend-config="region=${regiao}" -backend-config="use_lockfile=true" -backend-config="encrypt=true")
 
-if aws s3api head-bucket --bucket "$bucket" 2>/dev/null; then
-  terraform init -input=false "${backend[@]}"
+if aws s3api head-bucket --bucket "$bucket" >/dev/null 2>&1; then
+  # -reconfigure: o estado já está no bucket; ignora a configuração de backend guardada em .terraform/ por um
+  # init anterior (com outros parâmetros), sem migrar nada.
+  terraform init -input=false -reconfigure "${backend[@]}"
   terraform apply
   exit 0
 fi
