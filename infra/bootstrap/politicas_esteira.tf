@@ -299,6 +299,8 @@ locals {
           "cloudfront:GetCachePolicy", "cloudfront:ListCachePolicies", "cloudfront:GetOriginRequestPolicy",
           "cloudfront:ListOriginRequestPolicies", "cloudfront:GetResponseHeadersPolicy",
           "cloudfront:ListResponseHeadersPolicies",
+          "cloudfront:CreateVpcOrigin", "cloudfront:GetVpcOrigin", "cloudfront:UpdateVpcOrigin",
+          "cloudfront:DeleteVpcOrigin", "cloudfront:ListVpcOrigins",
         ]
         resources = ["*"]
       },
