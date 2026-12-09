@@ -17,5 +17,21 @@ Legenda de "Sobrevive": **sim** = fica no bootstrap e não é apagado pelo `dest
 | Secrets Manager ×2 (só o recipiente) | `quantum-staging-app`, `quantum-prod-app` | Chaves da aplicação; valor gravado à mão | 0,80 | sim | 014 |
 | AWS Budget | `quantum-mensal` | US$ 100/mês; alertas em 50/80/100% real e 100% previsto | 0 | sim | 002 |
 
-## Ambientes (`infra/ambientes`, etapa 3b)
-A preencher na etapa 3b: VPC, sub-redes, NAT, ALB, ECS, RDS, CloudFront, WAF, logs e alarmes.
+## Ambientes (`infra/ambientes`, aplicado pela esteira; efêmeros, ADR 014)
+Um conjunto por ambiente (`<amb>` = `staging` ou `prod`), todos com a tag `ambiente=<amb>`. Não sobrevivem ao destroy. Custos por hora com o ambiente ligado.
+
+| Recurso | Nome | Para quê | Custo/h | ADR |
+|---|---|---|---|---|
+| VPC, 2 sub-redes públicas, 2 privadas, tabelas de rota, internet gateway | `quantum-<amb>-vpc` (10.10/16 staging, 10.20/16 prod) | Rede isolada do ambiente | 0 | 012 |
+| NAT Gateway + Elastic IP | `quantum-<amb>-nat` | Saída das tasks (Anthropic, Voyage, ECR, Secrets, Logs) | ≈ 0,05 | 012 |
+| Endpoint gateway do S3 | `quantum-<amb>-s3` | Camadas da imagem sem passar pelo NAT | 0 | 012 |
+| Grupos de segurança ×3 | `quantum-<amb>-{alb,app,banco}` | CloudFront → ALB → tasks → RDS | 0 | 012 |
+| RDS PostgreSQL 17 `db.t4g.micro`, 20 GB gp3, TLS obrigatório | `quantum-<amb>-db` | Atendimentos, eventos do SSE, trace | ≈ 0,019 | 004 |
+| Segredo da senha do RDS (gerado pelo RDS) | `rds!db-…` | Senha do banco, nunca no Terraform | incluso | 004 |
+| CloudWatch Logs | `/quantum/<amb>/app` (7 dias) | Logs da aplicação e da seed | por uso | 011 |
+| IAM role (limite `quantum-limite-<amb>`) | `quantum-<amb>-execucao` | ECS puxa a imagem, grava logs, lê os dois segredos | 0 | 013 |
+| ECS cluster, task definition, serviço (Fargate 0,5 vCPU/1 GB, 1 task) | `quantum-<amb>-{cluster,app}` | Aplicação | ≈ 0,025 | 003 |
+| ALB interno + target group + listener :80 | `quantum-<amb>-{alb,app}` | Balanceamento e health check | ≈ 0,03 | 003 |
+| CloudFront VPC origin + distribuição | `quantum-<amb>-alb` | HTTPS público (`*.cloudfront.net`) até o ALB privado | camada grátis | 003 |
+| WAF (CommonRuleSet, KnownBadInputs, rate limit por IP) | `quantum-<amb>-waf` | Proteção e limite de custo do LLM | ≈ 0,011 | 003 |
+| **Total por ambiente ligado** | | | **≈ 0,14/h (≈ 3,30/dia)** | 014 |

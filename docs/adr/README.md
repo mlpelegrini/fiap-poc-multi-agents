@@ -7,7 +7,7 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 |---|---|---|
 | [001](001-repositorio.md) | Evoluir o `fiap-amai` com a estrutura do template | Aceito |
 | [002](002-conta-regiao-ambientes.md) | Conta, região e isolamento dos ambientes | Aceito |
-| 003 | ECS Fargate + ALB vs. ECS Express Mode | Proposto (etapa 3) |
+| [003](003-ecs-fargate-alb-cloudfront.md) | ECS Fargate atrás de ALB interno, publicado pelo CloudFront (VPC origin) com WAF | Aceito |
 | 004 | Persistência em RDS PostgreSQL | Proposto (etapa 1) |
 | 005 | SSE entre tasks | Proposto (etapa 1) |
 | 006 | Índice vetorial como artefato no S3 | Proposto (etapa 3) |
@@ -16,6 +16,7 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | 009 | LLM do agent gate | Proposto (etapa 2) |
 | 010 | Estratégia de rollout | Proposto (etapa 4) |
 | 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |
-| 012 | Rede: NAT Gateway e VPC endpoints | Proposto (etapa 3) |
+| [012](012-rede-nat-endpoints.md) | Rede: VPC por ambiente, um NAT Gateway, sem endpoints de interface | Aceito |
 | [013](013-oidc-github-aws.md) | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment, actions por extenso | Aceito |
 | [014](014-ambientes-efemeros.md) | Ambientes efêmeros com desligamento diário | Aceito |
+| [015](015-trunk-based-promocao.md) | Trunk-based com promoção por aprovação | Aceito |

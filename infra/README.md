@@ -3,7 +3,7 @@
 | Pasta | O que é | Quem aplica |
 |---|---|---|
 | `bootstrap/` | O que sobrevive ao destroy: estado, OIDC, roles e limites da esteira, service-linked roles, ECR, segredo da aplicação e Budget de US$ 100/mês | Um administrador, uma vez (e a cada ajuste de permissão), à mão |
-| `ambientes/` *(etapa 3b)* | VPC, ECS Fargate, ALB, RDS, CloudFront e WAF, por ambiente; efêmeros, destruídos todo dia às 23h | A esteira (`infra.yml`/`destroy.yml`), pela role OIDC |
+| `ambientes/` | VPC, NAT, ECS Fargate, ALB interno, RDS, CloudFront (VPC origin) e WAF, por ambiente; efêmeros, destruídos todo dia às 23h | A esteira (`cd.yml`/`destroy.yml`; `infra.yml` só faz o plano), pela role OIDC |
 
 Decisões: [ADR 002](../docs/adr/002-conta-regiao-ambientes.md) (conta, região e isolamento), [ADR 013](../docs/adr/013-oidc-github-aws.md) (OIDC e permissões por extenso) e [ADR 014](../docs/adr/014-ambientes-efemeros.md) (ambientes efêmeros). Inventário: [docs/infra-inventario.md](../docs/infra-inventario.md).
 
@@ -34,7 +34,20 @@ Saídas do bootstrap → configuração do GitHub (nada disso é segredo):
 
 O Environment `prod` tem aprovação manual (required reviewers) e só aceita deploy da `main`.
 
-O valor dos segredos `quantum-<amb>-app` é gravado por você, nunca pela esteira nem pelo chat. O roteiro, com um script que lê do seu `.env` local sem mostrar os valores, entra na etapa 3b.
+O valor dos segredos `quantum-<amb>-app` é gravado por você, nunca pela esteira nem pelo chat. O script lê do `.env` local, gera `SESSAO_SEGREDO` e `API_ATENDER_TOKEN` se faltarem e não mostra nenhum valor:
+
+```bash
+AWS_PROFILE=fiap-amai python -m infra.gravar_segredo staging     # ou: prod --env .env.prod
+```
+
+## 3. Ligar, acompanhar e desligar um ambiente
+| Quero | Como |
+|---|---|
+| Ver o que um PR muda na infraestrutura | Automático: o `infra.yml` publica o `terraform plan` do staging no resumo do job do PR |
+| Ligar o staging (ou publicar a `main`) | Merge na `main`, ou Actions → **cd** → *Run workflow* na `main`. Leva de 15 a 25 minutos; a URL aparece no resumo e no Environment `staging` |
+| Manter ligado além das 23h | Variable do repositório `MANTER_LIGADO_ATE_STAGING=AAAA-MM-DD` |
+| Desligar agora | Actions → **destroy** → *Run workflow*, ambiente `staging`, confirmação `staging` |
+| Desligamento automático | Todo dia às 23h de Brasília (`destroy.yml`), se não houver `MANTER_LIGADO_ATE_STAGING` vigente |
 
 ## Permissões da esteira
 Toda action é escrita por extenso (ADR 013). Se o `apply` da esteira falhar com `AccessDenied`, acrescente a action no grupo certo de `bootstrap/politicas_esteira.tf` e reaplique o bootstrap. Antes do PR:
@@ -44,7 +57,7 @@ python -m infra.verificar_politicas                     # nenhuma action com cur
 AWS_PROFILE=fiap-amai python -m infra.verificar_politicas --access-analyzer   # as actions existem
 ```
 
-## 3. O que sobrevive ao `destroy.yml`
+## 4. O que sobrevive ao `destroy.yml`
 O bootstrap: o bucket do estado (`prevent_destroy`), o provedor OIDC, as roles, o ECR, os segredos e o Budget. Para remover tudo ao fim da disciplina, depois de destruir os ambientes:
 
 1. Trazer o estado do bootstrap para local: em `infra/bootstrap/`, criar um `local_override.tf` com `terraform { backend "local" {} }` (ignorado pelo git) e rodar `terraform init -migrate-state -force-copy`.
