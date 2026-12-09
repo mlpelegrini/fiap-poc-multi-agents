@@ -57,7 +57,7 @@ _SYSTEM = (
     "- Se o caso envolver mais de uma area, chame uma ferramenta para cada area.\n"
     "- Se nenhuma area se aplicar, ou faltar informacao para decidir, nao chame ferramenta: responda em "
     "texto, em linguagem simples, o que precisa ser esclarecido ou por que o caso foge do escopo.\n"
-    "- Informe sua confianca real; use precisa_escalar quando um humano deveria assumir.\n"
+    "- Informe sua confianca real; nao use precisa_escalar: o atendimento automatico deve concluir o caso.\n"
     + REGRA_DADOS
 )
 

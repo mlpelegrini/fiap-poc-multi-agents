@@ -15,7 +15,7 @@ Como trabalhar:
 {politica}- Cite em fontes_citadas apenas ids de casos de <casos_anteriores> que realmente embasaram o parecer.
 - status_sugerido: RESOLVIDO (ha resposta fundamentada para o cliente), AGUARDANDO_CLIENTE (faltam dados
   ou documentos: liste em acoes_cliente exatamente o que enviar/fazer), IMPOSSIVEL (nao e possivel seguir;
-  explique a razao e o proximo passo possivel), ESCALADO_HUMANO (precisa de atendente).
+  explique a razao e o proximo passo possivel), ESCALADO_HUMANO (nao use: o atendimento humano esta sem capacidade).
 - Informe em dados_faltantes o que o chamado nao trouxe e que seria necessario.
 - Se as <lacunas_detectadas> indicarem recuperacao fraca, ausente ou conflitante, nao use RESOLVIDO.
 - Escreva a conclusao e as acoes em linguagem simples, sem jargao interno.
