@@ -58,13 +58,19 @@ _REGRAS_APLICADAS = {
 }
 
 
-def parecer_tool(com_dados_do_sistema: bool, com_politica: bool = False) -> ToolSpec:
+def parecer_tool(com_dados_do_sistema: bool, com_politica: bool = False,
+                 ids_regras: list[str] | None = None) -> ToolSpec:
     """`dados_conflitantes` so existe quando o chamado traz dados do sistema: sem eles nao ha com o que o relato
     possa conflitar (medido: o modelo usava o campo para a propria reclamacao ou para dado ausente).
-    `regras_aplicadas` so existe quando a area tem politica."""
+    `regras_aplicadas` so existe quando a area tem politica. Com `ids_regras`, o id citado fica restrito (enum) aos
+    trechos recebidos: medido no gate, o modelo citava regras reais da central que nao estavam entre eles."""
     props = dict(_PROPRIEDADES)
-    if com_politica:
+    if com_politica or ids_regras:
         props["regras_aplicadas"] = _REGRAS_APLICADAS
+        if ids_regras:
+            item = _REGRAS_APLICADAS["items"]
+            props["regras_aplicadas"] = {**_REGRAS_APLICADAS, "items": {**item, "properties": {
+                **item["properties"], "id": {**item["properties"]["id"], "enum": list(ids_regras)}}}}
     if com_dados_do_sistema:
         props["dados_conflitantes"] = _DADOS_CONFLITANTES
     return ToolSpec(name="emitir_parecer",
@@ -138,7 +144,8 @@ def _validar_regras(citadas: Any, ids_regras: set[str]) -> None:
                or not c["como_se_aplica"].strip()]:
         raise SaidaInvalida(f"regra citada sem como_se_aplica (diga o fato do caso que a aciona): {sem}")
     if inexistentes := sorted({i for i in ids if i not in ids_regras}, key=str):
-        raise SaidaInvalida(f"regras citadas que nao estao na politica da area: {inexistentes}")
+        raise SaidaInvalida(f"regras citadas que nao estao na politica da area: {inexistentes} "
+                            f"(cite so trechos de <politica_da_area>; ids validos: {sorted(ids_regras)})")
     if repetidas := sorted({i for i in ids if ids.count(i) > 1}, key=str):
         # caso real (AV-04): uma secao longa traz varias regras e o modelo a citava uma vez por regra
         raise SaidaInvalida(f"regra citada repetida em regras_aplicadas ({', '.join(map(str, repetidas))}): cite "
@@ -150,47 +157,48 @@ class AreaAgent:
                  limiares: Limiares = LIMIARES, politicas: PoliticaPort | None = None, k_politica: int = K_POLITICA):
         self.area = area
         self._llm, self._retriever, self._k, self._limiares = llm, retriever, k, limiares
+        # Sem estado por chamado no objeto: a mesma instancia atende chamados simultaneos (web e avaliacao em
+        # paralelo). Caso real (gate, AV-03): trechos guardados no objeto validavam um chamado com a politica de outro.
         self._politicas, self._k_politica = politicas, k_politica
-        self._data: str | None = None
-        self._trechos: list[RegraPolitica] = []
-        self._vigentes: list[RegraPolitica] = []
 
     def _falha(self, motivo: str, gaps: list[Gap], recuperados: list[Evidence],
                resp: LLMResponse | None = None, calls: list[ToolCall] | None = None,
-               recusadas: list[str] | None = None) -> AgentResult:
+               recusadas: list[str] | None = None, trechos: list[RegraPolitica] | None = None,
+               data: str | None = None) -> AgentResult:
         parecer = Parecer(
             area=self.area, status_sugerido=TicketStatus.ERRO,
             conclusao=f"Nao foi possivel concluir a analise da area {self.area.value}: {motivo}",
             gaps=[*gaps, Gap(tipo=GapType.ERRO, descricao=motivo)])
         return AgentResult(parecer=parecer, recuperados=recuperados, tentativas_invalidas=recusadas or [],
-                           trechos_politica=self._trechos, data_referencia=self._data,
+                           trechos_politica=trechos or [], data_referencia=data,
                            tool_calls=calls if calls is not None else (resp.tool_calls if resp else []),
                            raw=resp.raw if resp else {})
 
     def run(self, ticket: Ticket, excluir_ids: frozenset[str] = frozenset()) -> AgentResult:
         projecao = project_for_agent(ticket, self.area)
-        self._data, self._trechos, self._vigentes = data_referencia(ticket), [], []
+        data = data_referencia(ticket)
+        trechos: list[RegraPolitica] = []
+        vigentes: list[RegraPolitica] = []
         try:  # RAG da area: so os casos registrados no assunto deste subagente
             recuperados = self._retriever.search(consulta_do_ticket(ticket), k=self._k,
                                                  classes=CLASSES_DA_BASE[self.area], excluir_ids=excluir_ids)
         except RetrievalError as e:
-            return self._falha(f"falha na recuperacao de casos: {e}", [], [])
+            return self._falha(f"falha na recuperacao de casos: {e}", [], [], data=data)
         if self._politicas is not None:
             try:  # RAG das politicas: trechos dos documentos da area vigentes na data de abertura do chamado
-                self._trechos = self._politicas.buscar(consulta_do_ticket(ticket), self.area, self._data,
-                                                       self._k_politica)
-                self._vigentes = self._politicas.vigentes(self.area, self._data)
+                trechos = self._politicas.buscar(consulta_do_ticket(ticket), self.area, data, self._k_politica)
+                vigentes = self._politicas.vigentes(self.area, data)
             except RetrievalError as e:
-                return self._falha(f"falha na recuperacao das politicas: {e}", [], recuperados)
+                return self._falha(f"falha na recuperacao das politicas: {e}", [], recuperados, data=data)
         gaps = detect_retrieval_gaps(recuperados, self._limiares.recuperacao_minima)
         com_sistema = tem_dados_do_sistema(ticket)
-        tool = parecer_tool(com_sistema, com_politica=bool(self._trechos))
-        prompt = (AREA_PROMPTS_COM_POLITICA if self._trechos else AREA_PROMPTS)[self.area]
+        tool = parecer_tool(com_sistema, ids_regras=list(dict.fromkeys(r.id for r in trechos)))
+        prompt = (AREA_PROMPTS_COM_POLITICA if trechos else AREA_PROMPTS)[self.area]
         blocos_politica = [delimit_as_data("politica_da_area", json.dumps(
-            {"vigente_em": self._data,
+            {"vigente_em": data,
              "trechos": [{"id": r.id, "documento": r.documento, "secao": r.titulo, "texto": r.texto}
-                         for r in self._trechos]}, ensure_ascii=False))
-        ] if self._trechos else []
+                         for r in trechos]}, ensure_ascii=False))
+        ] if trechos else []
         user = "\n\n".join([*blocos_politica,
             delimit_as_data("ticket_data", json.dumps(projecao, ensure_ascii=False)),
             delimit_as_data("casos_anteriores", json.dumps(
@@ -209,27 +217,29 @@ class AreaAgent:
                                       tool_choice=tool.name)
             except LLMError as e:  # falha de infraestrutura: nao se repete, e vira erro explicito
                 return self._falha(f"falha ao consultar o modelo: {e}", gaps, recuperados, calls=calls,
-                                   recusadas=recusadas)
+                                   recusadas=recusadas, trechos=trechos, data=data)
             calls += resp.tool_calls
             ultima = tentativa == MAX_REPETICOES
             try:
                 a = _ler_saida(resp, {e.chunk_id for e in recuperados}, aceita_conflitos=com_sistema,
-                               ids_regras={r.id for r in self._trechos})
+                               ids_regras={r.id for r in trechos})
             except SaidaInvalida as e:
                 if ultima:
-                    return self._falha(f"saida invalida do modelo: {e}", gaps, recuperados, resp, calls, recusadas)
+                    return self._falha(f"saida invalida do modelo: {e}", gaps, recuperados, resp, calls, recusadas,
+                                       trechos=trechos, data=data)
                 recusadas.append(f"saida invalida do modelo: {e}")
                 continue
-            parecer = self._montar(a, gaps, recuperados, ticket)
+            parecer = self._montar(a, gaps, recuperados, ticket, trechos, vigentes)
             problemas = [g.descricao for g in parecer.gaps if g.tipo is GapType.ERRO]
             if not problemas or ultima:
                 return AgentResult(parecer=parecer, recuperados=recuperados, tool_calls=calls, raw=resp.raw,
-                                   tentativas_invalidas=recusadas, trechos_politica=self._trechos,
-                                   data_referencia=self._data)
+                                   tentativas_invalidas=recusadas, trechos_politica=trechos,
+                                   data_referencia=data)
             recusadas.append("; ".join(problemas))
         raise AssertionError("inalcancavel")  # o laco sempre retorna na ultima tentativa
 
-    def _montar(self, a: dict[str, Any], gaps: list[Gap], recuperados: list[Evidence], ticket: Ticket) -> Parecer:
+    def _montar(self, a: dict[str, Any], gaps: list[Gap], recuperados: list[Evidence], ticket: Ticket,
+                trechos: list[RegraPolitica], vigentes: list[RegraPolitica]) -> Parecer:
         citadas = set(a["fontes_citadas"])
         faltantes = [d for d in a.get("dados_faltantes", []) if d.strip()]
         if faltantes:
@@ -238,7 +248,7 @@ class AreaAgent:
         conflitos = [d.strip() for d in a.get("dados_conflitantes", []) if d.strip()]
         gaps = [*gaps, *(Gap(tipo=GapType.CONFLITANTE, descricao=f"O relato diverge dos dados do pedido: {c}")
                          for c in conflitos)]
-        por_id = {r.id: r for r in self._trechos}
+        por_id = {r.id: r for r in trechos}
         regras = [RegraAplicada(regra=por_id[c["id"]], como_se_aplica=c["como_se_aplica"])
                   for c in a.get("regras_aplicadas", [])]
         if not regras:
@@ -250,7 +260,7 @@ class AreaAgent:
         # Fonte de prazo = TODA a politica da area vigente na data (nao so os trechos citados ou recuperados)
         # + o chamado. So as citadas era estrito demais: o modelo menciona o prazo de uma regra ao pedir um dado
         # ou ao dizer que ela nao se aplica.
-        fontes_de_prazo = [r.texto for r in (self._vigentes or self._trechos)] + [
+        fontes_de_prazo = [r.texto for r in (vigentes or trechos)] + [
             str(v) for v in ticket.model_dump().values() if v]
         if inventados := prazos_nao_fundamentados(" ".join([a["conclusao"], *acoes]), fontes_de_prazo):
             problemas.append(f"prazo ou valor que nao esta na politica da area nem no chamado: {', '.join(inventados)}"

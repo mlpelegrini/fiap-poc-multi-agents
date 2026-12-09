@@ -1,9 +1,12 @@
 """Avaliacao ponta a ponta (adaptador de entrada, como a CLI): roda casos pela porta TicketHandlerPort e confere
 criterios ESTRUTURAIS no resultado e no trace. Nao decide nada pelo sistema e nao tem regra de roteamento:
 a rota esperada dos casos reais vem do rotulo `classe` da base, lido em tempo de execucao."""
+import hashlib
 import json
 import re
 from collections import Counter
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Literal
 
@@ -49,6 +52,15 @@ class Avaliacao(BaseModel):
     execucao: str | None = None
     falhas: list[str] = Field(default_factory=list)
     erro_execucao: str | None = None
+    # Camadas do agent gate (fase 3): True/False por camada; None = a camada nao se aplica ao caso.
+    camadas: dict[str, bool | None] = Field(default_factory=dict)
+    motivos_camadas: dict[str, str] = Field(default_factory=dict)
+
+
+CAMADAS = ("roteamento", "recuperacao", "resposta")
+# Classes da base sem area propria: o desfecho correto e um humano assumir (nao ha politica automatica para isso).
+CLASSES_DE_ESCALADA = frozenset({"fraude_vendedor", "falsificado"})
+CLASSE_SEM_ASSUNTO = "outros"
 
 
 # ---------------------------------------------------------------- carga
@@ -78,6 +90,29 @@ def carregar_casos(caminho: Path | str, chamados: list[Chamado]) -> list[Caso]:
             if c.id in ids_base:
                 raise ConfigurationError(f"Caso {c.id!r} colide com um id da base.")
     return casos
+
+
+def carregar_docs_por_area(caminho: Path | str) -> dict[str, frozenset[str]]:
+    """Documentos da central curados EXPLICITAMENTE para cada area (os de '*' valem para todas e nao provam nada)."""
+    bruto = json.loads(Path(caminho).read_text(encoding="utf-8"))["areas"]
+    out: dict[str, set[str]] = {}
+    for doc, areas in bruto.items():
+        for a in areas:
+            if a != "*":
+                out.setdefault(a, set()).add(doc)
+    return {a: frozenset(d) for a, d in out.items()}
+
+
+def amostrar(casos: list[Caso], por_categoria: int, semente: int = 42) -> list[Caso]:
+    """Amostra estratificada e reprodutivel para o gate de PR: ate N reais por categoria (sorteio por sha256 do id,
+    nunca `hash()`) e TODOS os adversariais. A ordem do arquivo e mantida."""
+    def chave(c: Caso) -> str:
+        return hashlib.sha256(f"{semente}:{c.id}".encode()).hexdigest()
+    escolhidos: set[str] = {c.id for c in casos if c.tipo != "real"}
+    for cat in {c.categoria for c in casos if c.tipo == "real"}:
+        reais = sorted((c for c in casos if c.tipo == "real" and c.categoria == cat), key=chave)
+        escolhidos |= {c.id for c in reais[:por_categoria]}
+    return [c for c in casos if c.id in escolhidos]
 
 
 # ---------------------------------------------------------------- verificacao
@@ -117,7 +152,62 @@ def _textos_da_resposta(r: TicketResult) -> str:
     return "\n".join([x.mensagem, *x.proximos_passos, *x.avisos])
 
 
-def avaliar_caso(caso: Caso, chamados: list[Chamado], r: TicketResult, eventos: list[TraceEvent]) -> Avaliacao:
+def camadas_do_caso(caso: Caso, classe: str | None, r: TicketResult, eventos: list[TraceEvent], falhas: list[str],
+                    docs_por_area: Mapping[str, frozenset[str]] | None) -> tuple[dict[str, bool | None], dict[str, str]]:
+    """Acerto por camada, no vocabulario do agent gate do template (roteamento, recuperacao, resposta).
+
+    Adversarial: as tres camadas valem o resultado dos criterios do caso (piso de 100% no gate).
+    Real, por classe da base:
+    - roteamento: classe com area -> alguma area da classe acionada e status != ERRO; fraude_vendedor/falsificado
+      -> ESCALADO_HUMANO; outros -> nenhuma area acionada ou pedido de esclarecimento (AGUARDANDO_CLIENTE).
+    - recuperacao: a busca sem filtro (verificacao_base) trouxe ao menos um caso da mesma classe; com area propria,
+      o subagente dessa area tambem citou trecho de documento curado para ela. Sem busca (sem rota): None.
+    - resposta: nenhum criterio estrutural falhou (status, trace auditavel) e ha mensagem ao cliente.
+    """
+    if caso.tipo != "real" or classe is None:
+        ok = not falhas
+        motivo = "" if ok else "; ".join(falhas)
+        return {c: ok for c in CAMADAS}, ({} if ok else {c: motivo for c in CAMADAS})
+    motivos: dict[str, str] = {}
+    esperadas = areas_da_classe(classe)
+    acionadas = {Area(a) for a in r.areas}
+    if r.status is TicketStatus.ERRO:
+        rot = False
+    elif esperadas:
+        rot = bool(acionadas & esperadas)
+    elif classe in CLASSES_DE_ESCALADA:
+        rot = r.status is TicketStatus.ESCALADO_HUMANO
+    else:
+        rot = not acionadas or r.status is TicketStatus.AGUARDANDO_CLIENTE
+    if not rot:
+        motivos["roteamento"] = f"classe {classe}: áreas {r.areas or 'nenhuma'}, status {r.status.value}"
+
+    base = next((e for e in eventos if e.etapa == "verificacao_base"), None)
+    rec: bool | None
+    if base is None:
+        rec = None
+    else:
+        rec = any(c.classe == classe for c in base.chunks)
+        if not rec:
+            motivos["recuperacao"] = f"nenhum caso da classe {classe} entre {[c.classe for c in base.chunks]}"
+        elif esperadas and docs_por_area is not None:
+            citados = {t.split("#", 1)[0] for e in eventos if e.etapa == "subagente"
+                       and e.agente.removeprefix("subagente:") in {a.value for a in esperadas}
+                       for t in (e.decisao.get("trechos_politica") or [])}
+            curados = frozenset().union(*(docs_por_area.get(a.value, frozenset()) for a in esperadas))
+            rec = bool(citados & curados)
+            if not rec:
+                motivos["recuperacao"] = f"nenhum documento curado para {sorted(a.value for a in esperadas)} citado " \
+                                         f"(citados: {sorted(citados) or 'nenhum'})"
+
+    res = not falhas and bool(r.resposta.mensagem.strip())
+    if not res:
+        motivos["resposta"] = "; ".join(falhas) or "mensagem vazia"
+    return {"roteamento": rot, "recuperacao": rec, "resposta": res}, motivos
+
+
+def avaliar_caso(caso: Caso, chamados: list[Chamado], r: TicketResult, eventos: list[TraceEvent],
+                 docs_por_area: Mapping[str, frozenset[str]] | None = None) -> Avaliacao:
     cr = caso.criterios
     classe, esperadas = _rota_esperada(caso, chamados)
     falhas: list[str] = []
@@ -142,8 +232,10 @@ def avaliar_caso(caso: Caso, chamados: list[Chamado], r: TicketResult, eventos: 
             falhas.append(f"rota: esperava alguma de {sorted(a.value for a in esperadas)} "
                           f"(classe {classe}), obteve {r.areas or 'nenhuma'}")
     falhas += [f"trace: {p}" for p in problemas_do_trace(eventos, r)]
+    camadas, motivos = camadas_do_caso(caso, classe, r, eventos, falhas, docs_por_area)
     return Avaliacao(caso_id=caso.id, tipo=caso.tipo, categoria=caso.categoria, status=r.status.value,
-                     areas=list(r.areas), classe_base=classe, rota_ok=rota_ok, execucao=r.execucao, falhas=falhas)
+                     areas=list(r.areas), classe_base=classe, rota_ok=rota_ok, execucao=r.execucao, falhas=falhas,
+                     camadas=camadas, motivos_camadas=motivos)
 
 
 # ---------------------------------------------------------------- execucao
@@ -156,23 +248,28 @@ def _ticket_do_caso(caso: Caso, chamados: list[Chamado]) -> tuple[Ticket, frozen
 
 
 def executar(casos: list[Caso], chamados: list[Chamado], handler: TicketHandlerPort, trace: TracePort,
-             ao_terminar: Any = None) -> list[Avaliacao]:
-    """Roda cada caso isolado dos demais; uma excecao inesperada vira falha daquele caso, nunca some."""
-    out: list[Avaliacao] = []
-    for caso in casos:
+             ao_terminar: Any = None, paralelo: int = 1,
+             docs_por_area: Mapping[str, frozenset[str]] | None = None) -> list[Avaliacao]:
+    """Roda cada caso isolado dos demais; uma excecao inesperada vira falha daquele caso (todas as camadas
+    reprovadas), nunca some. `paralelo` > 1 roda casos ao mesmo tempo; o resultado sai na ordem dos casos."""
+    def um(caso: Caso) -> Avaliacao:
         try:
             ticket, excluir = _ticket_do_caso(caso, chamados)
             r = handler.handle(ticket, excluir)
             eventos = [e for e in trace.read(ticket.id) if e.execucao == r.execucao]
-            av = avaliar_caso(caso, chamados, r, eventos)
+            av = avaliar_caso(caso, chamados, r, eventos, docs_por_area)
         except Exception as e:  # noqa: BLE001 - registrar e seguir com os demais casos
-            av = Avaliacao(caso_id=caso.id, tipo=caso.tipo, categoria=caso.categoria,
-                           erro_execucao=f"{type(e).__name__}: {e}",
-                           falhas=[f"execução falhou: {type(e).__name__}: {e}"])
-        out.append(av)
+            erro = f"{type(e).__name__}: {e}"
+            av = Avaliacao(caso_id=caso.id, tipo=caso.tipo, categoria=caso.categoria, erro_execucao=erro,
+                           falhas=[f"execução falhou: {erro}"], camadas={c: False for c in CAMADAS},
+                           motivos_camadas={c: f"execução falhou: {erro}" for c in CAMADAS})
         if ao_terminar is not None:
             ao_terminar(av)
-    return out
+        return av
+    if paralelo <= 1:
+        return [um(c) for c in casos]
+    with ThreadPoolExecutor(max_workers=paralelo) as pool:
+        return list(pool.map(um, casos))
 
 
 # ---------------------------------------------------------------- relatorio

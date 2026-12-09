@@ -9,6 +9,7 @@ import uvicorn
 from dotenv import dotenv_values
 from pydantic import BaseModel, SecretStr
 
+from src.adapters.anthropic_federacao import federacao_configurada, problemas_da_federacao
 from src.adapters.central_documentos import PoliticaCentral, carregar_central
 from src.adapters.csv_source import CsvKnowledgeSource
 from src.adapters.embedding_openai import OpenAIEmbedding
@@ -65,7 +66,12 @@ def carregar_ambiente(arquivo_env: Path | str = RAIZ / ".env",
 def provedores_com_chave(env: Mapping[str, str]) -> list[str]:
     """Provedores de LLM cuja chave esta presente (ordem fixa: openai, anthropic)."""
     return [p for p, var in (("openai", "OPENAI_API_KEY"), ("anthropic", "ANTHROPIC_API_KEY"))
-            if (env.get(var) or "").strip()]
+            if (env.get(var) or "").strip() or (p == "anthropic" and federacao_configurada(env))]
+
+
+# Identificadores da federacao da Anthropic (nenhum e segredo). O token OIDC do GitHub fica fora da Config.
+_VARS_FEDERACAO = ("ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID", "ANTHROPIC_SERVICE_ACCOUNT_ID",
+                   "ANTHROPIC_WORKSPACE_ID", "ANTHROPIC_IDENTITY_TOKEN_FILE")
 
 
 AMBIENTES_LOCAIS = frozenset({"", "local", "dev"})
@@ -108,6 +114,8 @@ class Config(BaseModel):
     embedding_model: str
     openai_api_key: SecretStr | None = None      # SecretStr: nunca aparece em repr/log/dump
     anthropic_api_key: SecretStr | None = None
+    # Workload Identity Federation (sem chave): quando configurada, prevalece sobre ANTHROPIC_API_KEY
+    anthropic_federacao: dict[str, str] | None = None
     voyage_api_key: SecretStr | None = None
     openai_reasoning_effort: str | None = None
     data_path: Path = RAIZ / "data" / "chamados-200.csv"
@@ -150,8 +158,11 @@ class Config(BaseModel):
             if not emb_model:
                 problemas.append(f"{var_emb} (ou EMBEDDING_MODEL): modelo de embeddings não definido")
             if provider == "anthropic":
-                if not get("ANTHROPIC_API_KEY"):
-                    problemas.append("ANTHROPIC_API_KEY não definida (necessária com LLM_PROVIDER=anthropic)")
+                if federacao_configurada(env):
+                    problemas += problemas_da_federacao(env)
+                elif not get("ANTHROPIC_API_KEY"):
+                    problemas.append("ANTHROPIC_API_KEY não definida (necessária com LLM_PROVIDER=anthropic, "
+                                     "salvo com a federação ANTHROPIC_FEDERATION_RULE_ID/ANTHROPIC_ORGANIZATION_ID)")
                 if not get("VOYAGE_API_KEY"):
                     problemas.append("VOYAGE_API_KEY não definida (a Anthropic não tem API de embeddings; "
                                      "os embeddings do RAG usam a Voyage AI)")
@@ -187,6 +198,8 @@ class Config(BaseModel):
                    recuperacao_minima=recuperacao,
                    openai_api_key=get("OPENAI_API_KEY") or None,
                    anthropic_api_key=get("ANTHROPIC_API_KEY") or None,
+                   anthropic_federacao=({v: get(v) for v in _VARS_FEDERACAO if get(v)}
+                                        if provider == "anthropic" and federacao_configurada(env) else None),
                    voyage_api_key=get("VOYAGE_API_KEY") or None,
                    openai_reasoning_effort=get("OPENAI_REASONING_EFFORT") or None, **extras)
 
@@ -298,6 +311,11 @@ def montar_servico(config: Config, llm: LLMPort, embedding: EmbeddingPort, db: "
 
 def criar_llm(config: Config) -> LLMPort:
     if config.llm_provider == "anthropic":
+        if config.anthropic_federacao:
+            from src.adapters.anthropic_federacao import credenciais_federadas
+            origem = {k: v for k, v in os.environ.items() if k.startswith("ACTIONS_ID_TOKEN_REQUEST_")}
+            return AnthropicLLM(model=config.llm_model,
+                                credenciais=credenciais_federadas({**origem, **config.anthropic_federacao}))
         return AnthropicLLM(model=config.llm_model, api_key=_segredo(config.anthropic_api_key))
     return OpenAILLM(model=config.llm_model, api_key=_segredo(config.openai_api_key),
                      reasoning_effort=config.openai_reasoning_effort)
