@@ -1,0 +1,91 @@
+# Desligamento dos ambientes (fase 3; ADR 014: ambientes efêmeros).
+# - Todo dia às 23h de Brasília (02:00 UTC): destrói o staging se estiver ligado, a menos que a variable do
+#   repositório MANTER_LIGADO_ATE_STAGING (AAAA-MM-DD) seja hoje ou depois.
+# - À mão: escolha o ambiente e digite o nome dele em "confirmacao".
+# Sobrevive ao destroy (infra/bootstrap): estado, OIDC, roles, ECR, segredos e Budget. Prod entra na etapa 4.
+name: destroy
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: "Ambiente a destruir"
+        type: choice
+        options: [staging]
+        default: staging
+      confirmacao:
+        description: "Digite o nome do ambiente para confirmar"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  destruir:
+    name: Destruir ${{ inputs.ambiente || 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.ambiente || 'staging' }}
+    # Mesmo grupo do cd.yml: nunca destrói no meio de um deploy (e vice-versa).
+    concurrency:
+      group: ambiente-${{ inputs.ambiente || 'staging' }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/ambientes
+    env:
+      AMBIENTE: ${{ inputs.ambiente || 'staging' }}
+      TF_IN_AUTOMATION: "1"
+      # Valores exigidos pelas variáveis; o destroy não os usa.
+      TF_VAR_imagem: "${{ vars.ECR_REPOSITORIO }}:destroy"
+      TF_VAR_llm_modelo: ${{ vars.ANTHROPIC_LLM_MODEL }}
+      TF_VAR_embedding_modelo: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
+    steps:
+      - name: Decidir
+        id: decidir
+        working-directory: .
+        env:
+          EVENTO: ${{ github.event_name }}
+          CONFIRMACAO: ${{ inputs.confirmacao }}
+          MANTER_ATE: ${{ vars.MANTER_LIGADO_ATE_STAGING }}
+        run: |
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            [ "$CONFIRMACAO" = "$AMBIENTE" ] || { echo "::error::Confirmação diferente de '$AMBIENTE'."; exit 1; }
+          elif [ -n "$MANTER_ATE" ] && [[ ! "$(TZ=America/Sao_Paulo date +%F)" > "$MANTER_ATE" ]]; then
+            echo "Mantido ligado até $MANTER_ATE (MANTER_LIGADO_ATE_STAGING)." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "seguir=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.decidir.outputs.seguir == 'true'
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        if: steps.decidir.outputs.seguir == 'true'
+        with:
+          terraform_version: "1.15.5"
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        if: steps.decidir.outputs.seguir == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: destroy-${{ github.run_id }}
+      - name: terraform init
+        if: steps.decidir.outputs.seguir == 'true'
+        run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=$AMBIENTE/terraform.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
+      - name: terraform destroy (se estiver ligado)
+        if: steps.decidir.outputs.seguir == 'true'
+        run: |
+          if [ -z "$(terraform state list)" ]; then
+            echo "$AMBIENTE já está desligado." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          terraform destroy -input=false -auto-approve -lock-timeout=10m -var-file="$AMBIENTE.tfvars"
+          echo "$AMBIENTE destruído em $(TZ=America/Sao_Paulo date '+%F %H:%M') (Brasília)." >> "$GITHUB_STEP_SUMMARY"

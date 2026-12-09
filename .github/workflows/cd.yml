@@ -1,0 +1,159 @@
+# Entrega contínua (fase 3, etapa 3b; ADR 015): trunk-based com promoção por aprovação.
+#   push na main -> imagem única no ECR (tag = SHA, referenciada por digest) -> staging (Terraform + seed + smoke)
+#   [etapa 4] -> aprovação no Environment prod -> o MESMO digest em prod
+# Ligar o staging sem mudança de código (ambientes efêmeros, ADR 014): rode este workflow à mão a partir da main.
+# Credenciais: OIDC, role do GitHub Environment (vars.AWS_ROLE_ARN); nenhuma chave da AWS no GitHub.
+name: cd
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", ".github/ISSUE_TEMPLATE/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Um deploy ou destroy por vez em staging; nunca cancela um apply no meio.
+concurrency:
+  group: ambiente-staging
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: "1.15.5"
+
+jobs:
+  imagem:
+    name: Imagem (build único no ECR)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging # a role de staging é a única que publica no ECR (prod só lê)
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      imagem: ${{ steps.publicar.outputs.imagem }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: cd-imagem-${{ github.run_id }}
+      - name: Publicar a imagem (reaproveita se o SHA já foi publicado)
+        id: publicar
+        env:
+          ECR_REPOSITORIO: ${{ vars.ECR_REPOSITORIO }}
+        run: |
+          nome="${ECR_REPOSITORIO#*/}"
+          digest() {
+            aws ecr describe-images --repository-name "$nome" --image-ids imageTag="$GITHUB_SHA" \
+              --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true
+          }
+          d=$(digest)
+          if [ -z "$d" ] || [ "$d" = "None" ]; then
+            aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORIO%%/*}"
+            docker buildx build --provenance=false --sbom=false --push -t "$ECR_REPOSITORIO:$GITHUB_SHA" .
+            d=$(digest)
+          fi
+          echo "imagem=$ECR_REPOSITORIO@$d" >> "$GITHUB_OUTPUT"
+          echo "Imagem: \`$ECR_REPOSITORIO:$GITHUB_SHA\` = \`$d\`" >> "$GITHUB_STEP_SUMMARY"
+
+  staging:
+    name: Deploy em staging
+    needs: imagem
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: staging
+      url: ${{ steps.saidas.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/ambientes
+    env:
+      AMBIENTE: staging
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_imagem: ${{ needs.imagem.outputs.imagem }}
+      TF_VAR_llm_modelo: ${{ vars.ANTHROPIC_LLM_MODEL }}
+      TF_VAR_embedding_modelo: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: cd-staging-${{ github.run_id }}
+      - name: Segredo da aplicação gravado
+        run: |
+          versoes=$(aws secretsmanager describe-secret --secret-id "quantum-$AMBIENTE-app" \
+            --query VersionIdsToStages --output json)
+          if [ "$versoes" = "null" ] || [ "$versoes" = "{}" ]; then
+            echo "::error::O segredo quantum-$AMBIENTE-app está vazio. Grave o valor com: python -m infra.gravar_segredo $AMBIENTE"
+            exit 1
+          fi
+      - name: terraform init
+        run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=$AMBIENTE/terraform.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
+      - name: terraform apply
+        run: terraform apply -input=false -auto-approve -lock-timeout=10m -var-file="$AMBIENTE.tfvars"
+      - name: Saídas
+        id: saidas
+        run: |
+          for s in url cluster servico task_definition subredes_privadas grupo_seguranca_app log_group; do
+            echo "$s=$(terraform output -raw $s)" >> "$GITHUB_OUTPUT"
+          done
+      - name: Seed (migra e grava a base fictícia; idempotente)
+        working-directory: .
+        env:
+          CLUSTER: ${{ steps.saidas.outputs.cluster }}
+          TASK_DEF: ${{ steps.saidas.outputs.task_definition }}
+          SUBREDES: ${{ steps.saidas.outputs.subredes_privadas }}
+          SG: ${{ steps.saidas.outputs.grupo_seguranca_app }}
+          LOG_GROUP: ${{ steps.saidas.outputs.log_group }}
+        run: |
+          task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEF" --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBREDES],securityGroups=[$SG],assignPublicIp=DISABLED}" \
+            --overrides '{"containerOverrides":[{"name":"app","command":["seed"]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Task da seed: $task"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
+          codigo=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          aws logs get-log-events --log-group-name "$LOG_GROUP" --log-stream-name "app/app/${task##*/}" \
+            --query 'events[].message' --output text | tail -20 || true
+          [ "$codigo" = "0" ] || { echo "::error::A seed terminou com código $codigo"; exit 1; }
+      - name: Serviço estável
+        working-directory: .
+        run: |
+          aws ecs wait services-stable --cluster "${{ steps.saidas.outputs.cluster }}" \
+            --services "${{ steps.saidas.outputs.servico }}"
+      - name: Smoke pela URL pública (CloudFront + WAF)
+        working-directory: .
+        env:
+          URL: ${{ steps.saidas.outputs.url }}
+        run: |
+          # A distribuição nova leva alguns minutos para propagar: tenta por até 15 min.
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 10 "$URL/health/ready" >/dev/null; then break; fi
+            [ "$i" = 60 ] && { echo "::error::$URL/health/ready não respondeu em 15 min"; exit 1; }
+            sleep 15
+          done
+          curl -fsS --max-time 20 -o /dev/null -w "GET /help -> %{http_code}\n" "$URL/help"
+          codigo=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$URL/api/atender" -H "Content-Type: application/json" -d '{"texto":"x"}')
+          [ "$codigo" = "401" ] || { echo "::error::/api/atender sem token deveria responder 401 (respondeu $codigo)"; exit 1; }
+          {
+            echo "### Staging no ar"
+            echo "- URL: $URL"
+            echo "- Imagem: \`$TF_VAR_imagem\`"
+            echo "- Desligamento automático às 23h (Brasília); para manter ligado, defina MANTER_LIGADO_ATE_STAGING=AAAA-MM-DD."
+          } >> "$GITHUB_STEP_SUMMARY"

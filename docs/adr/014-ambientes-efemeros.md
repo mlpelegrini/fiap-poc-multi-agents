@@ -30,3 +30,6 @@ Seguimos a **(c)**.
 
 ## Custo estimado
 ≈ US$ 0,14 por hora por ambiente ligado (≈ US$ 3,30 por dia). Uma tarde de 4 horas custa ≈ US$ 0,55. Bootstrap: ≈ US$ 1 por mês (segredos, ECR e S3).
+
+## Nota de implementação (09/12/2026, etapa 3b)
+"Ligar" é o `cd.yml` disparado à mão a partir da `main`: reaproveita a imagem do SHA se já existir e aplica o ambiente. O desligamento automático vale para o staging, e a variable é `MANTER_LIGADO_ATE_STAGING`. Prod entra na etapa 4: um destroy agendado de prod esperaria a aprovação do Environment todas as noites, e a forma de tratar isso será decidida lá.

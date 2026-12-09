@@ -1,0 +1,70 @@
+# Plano do Terraform dos ambientes (fase 3, etapa 3b). Em todo PR que mexe em infra/ambientes, o plano do staging
+# aparece no resumo do job, para revisão antes do merge. O apply só acontece no cd.yml (main) e o destroy no
+# destroy.yml. Também roda à mão (a partir de qualquer branch) para ver o que o próximo deploy mudaria.
+name: infra
+
+on:
+  pull_request:
+    paths: ["infra/ambientes/**", ".github/workflows/infra.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Terraform plan (staging)
+    # PRs de fork não recebem token OIDC; o plano roda só para branches do repositório.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/ambientes
+    env:
+      AMBIENTE: staging
+      TF_IN_AUTOMATION: "1"
+      # O plano não publica imagem: usa um marcador; o digest real entra no cd.yml.
+      TF_VAR_imagem: "${{ vars.ECR_REPOSITORIO }}:plano"
+      TF_VAR_llm_modelo: ${{ vars.ANTHROPIC_LLM_MODEL }}
+      TF_VAR_embedding_modelo: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.15.5"
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: infra-plan-${{ github.run_id }}
+      - name: terraform init
+        run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=$AMBIENTE/terraform.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
+      - name: terraform plan
+        run: |
+          terraform plan -input=false -lock-timeout=10m -var-file="$AMBIENTE.tfvars" -no-color -out=plano.tfplan \
+            | tee plano.txt
+          {
+            echo "### Plano do staging"
+            echo '```'
+            grep -E '^(Plan:|No changes)' plano.txt || true
+            echo '```'
+            echo "<details><summary>Plano completo</summary>"
+            echo
+            echo '```'
+            grep -E '^\s*(#|[-+~]/?[-+~]?) ' plano.txt | head -400
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
