@@ -14,20 +14,20 @@ Template lido: `mlpelegrini/aie-devops-labs` (idêntico ao upstream `guilherme-a
 
 Esses links vão para o portal reunidos num PPT, PDF ou texto: o `ENTREGA.md` serve de base.
 
-### O que o enunciado completo (`atividade-capstone-aula-06.pdf`, lido em 08/12/2026) fixa
+### O que o enunciado completo (lido em 08/12/2026) fixa
 - **Contrato:** `agente/atender.py` com `atender(texto, categoria)`, que devolve `{"resposta": ..., "categoria": ...}`. O front é `front/app.py` (Streamlit), um formulário HTML ou uma página com `fetch`. O PDF cita `demonstrar_regressao.sh` "no template", mas o template não tem esse arquivo: vamos criá-lo.
 - **Pesos:** esteira 30%, gate 20%, GitOps 15%, rollout 15%, métricas 10%, pitch 10%. O rollout só precisa ser documentado (uma implementação parcial vale bônus).
 - **Gate:** piso **por categoria**, com sugestão de 70–80%. O agente padrão passa e uma regressão deliberada reprova, num PR bloqueado (`required`).
 - **Deploy:** com a AWS Academy indisponível, o PDF lista **três opções aceitas**: Azure Web Apps (padrão, Azure for Students), Cloudflare Workers ou **provedor simulado local** (LocalStack, Floci ou Ministack via Docker, com os comandos para o corretor replicar). Uma conta AWS própria não está na lista, embora o enunciado oficial (PPTX) cite "Azure, AWS, Oracle". **Decidido: AWS própria** (§10, item 8).
 - **Correção:** sai em até 20 dias depois de 09/01. A URL precisa continuar no ar até **~29/01/2027**.
-- **Repositório:** precisa ser público ou compartilhado com o professor. Hoje o `fiap-amai` é **privado**.
+- **Repositório:** precisa ser público ou compartilhado com o professor. **Decidido (09/12/2026): público**, recriado com o histórico filtrado (ver `docs/decisoes.md`).
 
 ---
 
 ## 1. Achados que mudam o plano
 
-### 1.1 O template não tem tudo o que o `Instructions.md` cita
-| Citado no `Instructions.md` | O que existe no template (main e upstream) |
+### 1.1 O template não tem tudo o que as instruções da fase citam
+| Citado nas instruções da fase | O que existe no template (main e upstream) |
 |---|---|
 | `agente/atender.py` com `atender(texto, categoria)` | `agente/atendimento.py` com `atender(chamado) -> {categoria, documento, resposta, prompt_versao, modelo}` |
 | `agent_gate.py`, `limites.yaml` (raiz?) | `agente/agent_gate.py`, `agente/limites.yaml` (pisos por **camada**: roteamento, recuperação, resposta + `tolerancia_ruido`) |
@@ -36,7 +36,7 @@ Esses links vão para o portal reunidos num PPT, PDF ou texto: o `ENTREGA.md` se
 | `roteiros/aula-06.md` | existe: gate com **promptfoo** + Ollama, 3 camadas determinísticas, override por rótulo `override-agent-gate`, deploy em Lambda |
 | golden "derivado dos 200" | `agente/golden/chamados.csv` com **36 casos** (6 por classe, 6 classes, sem `outros`), colunas `chamado,categoria,documento,trecho` |
 
-**Proposta:** criar os dois conjuntos de nomes — os do template (`agente/atendimento.py`, `agente/agent_gate.py`, `agente/limites.yaml`) e os do `Instructions.md` (`agente/atender.py`, `demonstrar_regressao.sh`, `front/app.py`), com um reexportando o outro, para o corretor achar qualquer um. ❓ Se você tiver o **enunciado oficial** do entregável, mande: ele decide quais nomes são obrigatórios.
+**Proposta:** criar os dois conjuntos de nomes — os do template (`agente/atendimento.py`, `agente/agent_gate.py`, `agente/limites.yaml`) e os das instruções da fase (`agente/atender.py`, `demonstrar_regressao.sh`, `front/app.py`), com um reexportando o outro, para o corretor achar qualquer um. ❓ Se você tiver o **enunciado oficial** do entregável, mande: ele decide quais nomes são obrigatórios.
 
 ### 1.2 Pontos de atenção confirmados no código
 | # | Confirmado em | Tratamento proposto |
@@ -129,7 +129,7 @@ Nada em `src/domain` muda. Em `src/application`, só o que está marcado com ⚠
 ## 7. Ordem das entregas (um PR por etapa, CI verde em cada)
 | # | Etapa | Inclui | Depende de você |
 |---|---|---|---|
-| 0 | Fundação ✅ | ADR 001, import do template (`agente/`), `docs/plano-fase3.md`, prompt da fase em `docs/prompts/` | — |
+| 0 | Fundação ✅ | ADR 001, import do template (`agente/`), `docs/plano-fase3.md` | — |
 | 1 | Container + CI verde ✅ (1a: container e CI; 1b: PostgreSQL) | limpeza do ruff no código existente (302 avisos com E/F/W/I, a maioria E501); `ruff format` só em arquivo novo, para não reformatar 142 arquivos; itens 1, 2, 6 do §4; Dockerfile multi-stage, `docker-compose.yml` (app+Postgres+LocalStack opcional); `ci.yml` completo; adaptadores Postgres + contratos | — |
 | 2 | Agent gate | itens 11, 12; golden; `limites.yaml` medido; `agent-gate.yml`; `demonstrar_regressao.sh`; branch protection | secrets `OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`VOYAGE_API_KEY` no GitHub; ligar branch protection |
 | 3 | Infra staging + CD | bootstrap (estado S3 + role OIDC), módulos Terraform, `infra.yml`, `cd.yml` até staging, índice no S3, migrações/seed one-off, Budgets, `destroy.yml` | criar conta, rodar bootstrap, aceitar custo, segredos no Secrets Manager |
@@ -184,7 +184,7 @@ Alertas do Budget: 50% (US$ 50), 80% (US$ 80) e 100% (US$ 100), real e previsto.
 ## 9. Riscos
 | Risco | Mitigação |
 |---|---|
-| Nomes exigidos pelo corretor diferentes dos do template/`Instructions.md` | criar ambos; confirmar com o enunciado oficial |
+| Nomes exigidos pelo corretor diferentes dos do template e das instruções da fase | criar ambos; confirmar com o enunciado oficial |
 | Ruído do LLM reprovar PRs sem mudança | medir 2× a base, pisos com margem, IC de Wilson, repetir só os casos que falharem |
 | Custo do gate/LLM | amostra estratificada no PR, base completa só no merge/noturno, teto de chamadas |
 | Conta AWS indisponível ou cara | Terraform compatível com LocalStack (plano B documentado); `destroy.yml` |

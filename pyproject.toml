@@ -30,7 +30,6 @@ forbidden_modules = ["src.adapters", "src.bootstrap"]
 line-length = 130   # estilo já usado no código (linhas densas, comentários à direita)
 target-version = "py311"
 src = [".", "agente"]
-extend-exclude = ["Aula_07"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]

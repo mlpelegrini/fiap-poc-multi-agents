@@ -14,3 +14,9 @@ data/*.db-shm
 *.tfplan
 *_override.tf
 *.auto.tfvars
+
+# Traces das execuções locais (TRACE_DIR padrão). As evidências versionadas ficam em avaliacao/resultados/*/traces/
+/traces/
+# Material da disciplina e instruções de trabalho: nunca versionar
+/Instructions.md
+/*.pdf

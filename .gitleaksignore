@@ -1,7 +1,13 @@
 # Achados do gitleaks revisados e aceitos (um fingerprint por linha: commit:arquivo:regra:linha).
 # Só entra aqui falso positivo confirmado, com o motivo; segredo real se revoga e se remove do histórico.
+# Os fingerprints citam o commit: foram recalculados quando o histórico foi filtrado para o repositório público.
 
 # Token CURTO de teste ("curto-demais-123", 16 caracteres) que o teste usa para provar que a aplicação recusa
-# API_ATENDER_TOKEN fraco. Não é credencial de nada. Corrigido no commit 514fdd3 (o valor passou a ser gerado
-# no teste); o fingerprint fica porque o commit original continua no histórico do PR #7.
-1c1ca7c0253d2e82f36f81aff7976e8838ca905f:tests/unit/test_bootstrap_quantum.py:generic-api-key:196
+# API_ATENDER_TOKEN fraco. Não é credencial de nada. Depois o valor passou a ser gerado no teste; o fingerprint
+# fica porque o commit original continua no histórico.
+06db2041cd3ec17a7af35616f377b4b2c458ae16:tests/unit/test_bootstrap_quantum.py:generic-api-key:196
+
+# Valores-canário ("SEGREDO-NAO-VAZAR-123/456"): o teste os coloca no ambiente e prova que o trace NÃO os grava.
+# Não são credenciais; o valor precisa parecer chave para o teste ter sentido.
+d1fdd43c26657510be4c8a59680498402994c5f1:tests/unit/test_process_ticket_trace.py:generic-api-key:123
+d1fdd43c26657510be4c8a59680498402994c5f1:tests/unit/test_process_ticket_trace.py:generic-api-key:124
