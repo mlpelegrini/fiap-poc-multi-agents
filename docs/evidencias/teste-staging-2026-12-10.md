@@ -32,7 +32,7 @@
    - Mudança no núcleo, então depende de aprovação.
 2. **Título do bloco de próximos passos (CT12).** Num caso encaminhado a um atendente, o bloco aparece como "Não foi possível seguir por aqui", porque o desfecho `IMPOSSIBILIDADE` cobre também o `ESCALADO_HUMANO`.
    - *Sugestão:* título próprio para a escalada ("Um atendente vai assumir").
-3. **Escalada sem orientação imediata (CT07).** Ao escalar, a resposta do agente fica retida para o operador, e o cliente vê só o aviso padrão. Num contato suspeito pedindo dados do cartão, uma orientação imediata e fixa ("não informe dados do cartão nem senhas fora da plataforma") protegeria o cliente antes da análise humana.
+3. **Escalada sem orientação imediata (CT07).** A proposta retida já orientava o cliente ("não informe número do cartão…"), mas ela só chega depois da ação do operador. Até lá, o cliente vê só o aviso padrão. Num contato suspeito pedindo dados do cartão, uma orientação imediata e fixa ("não informe dados do cartão nem senhas fora da plataforma") protegeria o cliente antes da análise humana.
 
 ## Evidências visuais
 Gravações feitas pelo Claude in Chrome. Só aparecem dados fictícios.
@@ -40,3 +40,12 @@ Gravações feitas pelo Claude in Chrome. Só aparecem dados fictícios.
 **Jornada do cliente (CT01 a CT10):**
 
 ![Jornada do cliente no staging](teste-staging-cliente-2026-12-10.gif)
+
+**Jornada do operador (HITL), no atendimento QC-20261210-E7098C:**
+1. fila com os pendentes (atualizada ao vivo);
+2. o atendimento escalado, com a proposta retida, os motivos da pausa, o diagrama de sequência e o trace com o `tool_use` original do compositor;
+3. "Editar e enviar ao cliente", acrescentando que a plataforma nunca pede dados de cartão, com justificativa;
+4. o diagrama passa a mostrar a ação `EDITAR (teste-operador)`;
+5. o cliente recebe a mensagem como "Atendente humano", com o trecho editado.
+
+![Jornada do operador no staging](teste-staging-operador-2026-12-10.gif)
