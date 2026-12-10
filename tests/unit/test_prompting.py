@@ -1,5 +1,5 @@
 from src.application.classifier import Classifier
-from src.application.prompting import delimit_as_data
+from src.application.prompting import delimit_as_data, feedback_de_validacao
 from src.domain.models import Ticket
 from src.ports.llm import LLMResponse
 from tests.fakes.llm import ScriptedLLM
@@ -27,3 +27,10 @@ def test_classificador_envia_ticket_como_dado_e_declara_isso_no_system_prompt():
     assert "dados" in call["system"].lower() and "nunca" in call["system"].lower()
     for nao_enviar in ("entrega\"", "premium", "Loja X", "categoria_informada"):
         assert nao_enviar not in call["user"], nao_enviar
+
+
+def test_feedback_de_validacao_pede_a_resposta_completa_e_nao_so_o_ponto_corrigido():
+    # "corrija apenas esse ponto" levava o modelo a mandar so o campo corrigido (proximos_passos vazio -> ERRO)
+    fb = feedback_de_validacao("avisos insuficientes", "responder_cliente")
+    assert "COMPLETA" in fb and "todos os campos" in fb and "descartada" in fb
+    assert "apenas esse ponto" not in fb and "avisos insuficientes" in fb and "responder_cliente" in fb
