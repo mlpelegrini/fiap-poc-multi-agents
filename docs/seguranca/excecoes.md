@@ -11,8 +11,12 @@ Adicionar ou renovar uma exceção é um PR com revisão.
 | PYSEC-2026-3814 (CVE-2026-45833) | chromadb 1.5.9 | Mesma superfície (API HTTP autenticada do servidor). Não usada. | 2027-01-31 |
 | PYSEC-2026-3815 (CVE-2026-45831) | chromadb 1.5.9 | Falha no `SimpleRBACAuthorizationProvider` do servidor. Sem servidor, sem RBAC. | 2027-01-31 |
 | PYSEC-2026-3813 (CVE-2026-45830) | chromadb 1.5.9 | Autorização entre *tenants* no servidor. Um único processo e um único índice efêmero. | 2027-01-31 |
+| PYSEC-2026-4403 (CVE-2026-111182) | orjson 3.13.0 | Colisão de hash em `orjson.loads()`. O `orjson` entra só como dependência do chromadb, que o usa apenas no cliente e no servidor HTTP (`chromadb/api/fastapi.py`, `base_http_client.py`, `server/fastapi`). Usamos o `EphemeralClient`, dentro do processo: esse código não roda. A aplicação não importa o `orjson` nem usa `ORJSONResponse` do FastAPI. Publicada em 10/12/2026, sem versão corrigida: atualizar o lock assim que sair. | 2027-01-31 |
+| PYSEC-2026-4404 (CVE-2026-111186) | orjson 3.13.0 | *Heap overflow* em `orjson.dumps()`. Mesma superfície: só o HTTP do chromadb, não usado. Sem correção publicada. | 2027-01-31 |
+| PYSEC-2026-4405 (CVE-2026-111189) | orjson 3.13.0 | *Use-after-free* em `orjson.loads()` com `memoryview`. Mesma superfície. Sem correção publicada. | 2027-01-31 |
+| PYSEC-2026-4406 (CVE-2026-120506) | orjson 3.13.0 | *Heap overflow* em `orjson.dumps()` com listas aninhadas. Mesma superfície. Sem correção publicada. | 2027-01-31 |
 
-Saída definitiva: o ADR 006 avalia carregar o índice do artefato no S3 num índice em memória sem o Chroma. Se for adotado, a dependência e estas exceções saem juntas.
+Saída definitiva: o ADR 006 avalia carregar o índice do artefato no S3 num índice em memória sem o Chroma. Se for adotado, a dependência e estas exceções (inclusive as do `orjson`, que só entra pelo chromadb) saem juntas.
 
 ## Imagem (Trivy)
 
