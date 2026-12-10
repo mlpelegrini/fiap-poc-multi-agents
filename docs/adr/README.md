@@ -12,7 +12,7 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | 005 | SSE entre tasks | Proposto (etapa 1) |
 | 006 | Índice vetorial como artefato no S3 | Proposto (etapa 3) |
 | 007 | Provedores de modelo (Anthropic + Voyage), Bedrock e AgentCore | Proposto (etapa 2) |
-| 008 | GitOps sincronizado para o SSM Parameter Store | Proposto (etapa 5) |
+| [008](008-gitops.md) | GitOps: `gitops/<amb>/agents.yaml` aplicado pelo deploy (task definition + SSM), trava de versão dos prompts | Aceito |
 | 009 | LLM do agent gate | Proposto (etapa 2) |
 | [010](010-rollout.md) | Rollout: promoção com aprovação e canário nativo do ECS com rollback por alarme | Aceito |
 | 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |

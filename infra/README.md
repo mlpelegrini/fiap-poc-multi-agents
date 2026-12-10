@@ -41,7 +41,7 @@ O valor dos segredos `quantum-<amb>-app` vem dos **secrets do GitHub** e é publ
 | Repositório | `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY` (também usados pelo agent gate) |
 | Environment `staging` e Environment `prod` | `OPERADOR_USUARIO`, `OPERADOR_SENHA` (≥ 8), `SESSAO_SEGREDO` (≥ 16), `API_ATENDER_TOKEN` (≥ 32) |
 
-Os modelos não são segredo: ficam nas *variables* do repositório `ANTHROPIC_LLM_MODEL` e `VOYAGE_EMBEDDING_MODEL`, e o deploy as leva para a task definition. `SESSAO_SEGREDO` (assina o cookie de sessão) e `API_ATENDER_TOKEN` (token do `POST /api/atender`) são valores aleatórios da própria aplicação, criados uma vez por ambiente.
+Os modelos não são segredo: ficam em `gitops/<amb>/agents.yaml` (ADR 008), e o deploy os leva para a task definition e para o SSM. `SESSAO_SEGREDO` (assina o cookie de sessão) e `API_ATENDER_TOKEN` (token do `POST /api/atender`) são valores aleatórios da própria aplicação, criados uma vez por ambiente.
 
 Gerar os valores aleatórios direto no GitHub, sem que apareçam na tela:
 
