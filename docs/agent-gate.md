@@ -83,6 +83,14 @@ A escolha foi **medir o ruído repetindo a base inteira e calibrar as margens a 
   - o push na `main` só roda a base completa quando o agente muda (`paths` no `agent-gate.yml`). Mudanças de infraestrutura ou documentação não pagam a avaliação;
   - o `ERRO` intermitente do compositor fica registrado para investigação (`docs/decisoes.md`).
 
+### Custo por execução (medido em 10/12/2026)
+| Modo | Casos | Duração | Custo (Anthropic) | Como foi medido |
+|---|---|---|---|---|
+| Completa | 216 | ~9 min (6 em paralelo) | **US$ 0,53** | Saldo do console antes (US$ 19,98) e depois (US$ 19,45) da execução 48605798598 |
+| Amostra | 51 | ~4 min | ≈ US$ 0,13 (proporcional) | Estimativa: 51/216 da completa |
+
+Modelo `claude-haiku-5-5`. Os embeddings da Voyage não entram nessa conta (plano gratuito). Cada chamado no staging custa ≈ US$ 0,003.
+
 ## Limites calibrados (`agente/limites.yaml`)
 
 | Limite | Amostra (PR) | Completa |
