@@ -72,6 +72,17 @@ A escolha foi **medir o ruído repetindo a base inteira e calibrar as margens a 
   maior ruído medido por categoria, ~7 p.p.).
 - Os adversariais têm piso de 100% nos dois modos. Deram 100% nas duas rodadas e não têm margem.
 
+### Ocorrência: reprovação por ruído na `main` (10/12/2026)
+- **O que aconteceu:** a base completa rodou no push do PR #5, que só mexia no bootstrap da AWS, e reprovou ([execução 48437311591](https://github.com/mlpelegrini/fiap-poc-multi-agents/actions/runs/48437311591)). `fraude_vendedor/roteamento` ficou em 83% (25/30), abaixo do piso de 85%, com média de 96/100/99.
+- **Casos que falharam no roteamento de `fraude_vendedor`:**
+  - R00076 e R00089, já conhecidos como instáveis;
+  - R00064 e R00073, novos;
+  - R00083, em `ERRO`: o compositor falhou depois dos pareceres. Outro `ERRO` do compositor apareceu em R00143 (`artigo_proibido`).
+- **Conclusão:** é ruído do LLM somado a uma falha intermitente do compositor. O código do agente não mudou.
+- **Correções:**
+  - o push na `main` só roda a base completa quando o agente muda (`paths` no `agent-gate.yml`). Mudanças de infraestrutura ou documentação não pagam a avaliação;
+  - o `ERRO` intermitente do compositor fica registrado para investigação (`docs/decisoes.md`).
+
 ## Limites calibrados (`agente/limites.yaml`)
 
 | Limite | Amostra (PR) | Completa |

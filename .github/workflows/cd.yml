@@ -8,7 +8,8 @@ name: cd
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**/*.md", ".github/ISSUE_TEMPLATE/**"]
+    # Não muda a imagem nem o ambiente: documentação, testes e o bootstrap (aplicado à mão por um administrador).
+    paths-ignore: ["docs/**", "**/*.md", "tests/**", "infra/bootstrap/**", ".github/ISSUE_TEMPLATE/**"]
   workflow_dispatch:
 
 permissions:

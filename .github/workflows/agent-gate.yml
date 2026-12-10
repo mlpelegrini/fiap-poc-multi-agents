@@ -4,7 +4,8 @@
 # - PR: amostra estratificada (5 reais por categoria + todos os adversariais), provedor de produção (Anthropic + Voyage).
 #   Só roda se o PR mexe no agente (src/, agente/, data/, dependências); senão o job passa sem chamar o LLM.
 #   O job "Agent gate" é o check obrigatório da branch protection.
-# - push na main: base completa (200 reais + adversariais); as taxas viram a baseline dos próximos PRs (artefato).
+# - push na main que mexe no agente: base completa (200 reais + adversariais); as taxas viram a baseline dos
+#   próximos PRs (artefato).
 # - rótulo `agent-gate-completo` no PR: base completa no PR (medir ruído, calibrar pisos, mudança grande no agente).
 # - manual (a partir da main): escolher amostra ou base completa.
 # Override: rótulo `override-agent-gate` no PR (só quem tem escrita aplica); fica registrado no resumo e no PR.
@@ -19,6 +20,8 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
+    # Base completa só quando o agente muda (custo do LLM; uma mudança só de infra ou docs não mexe no agente).
+    paths: ["src/**", "agente/**", "data/**", "requirements*", ".github/workflows/agent-gate.yml"]
   workflow_dispatch:
     inputs:
       modo:
