@@ -67,7 +67,9 @@ Regras:
   fazer; IMPOSSIVEL, ESCALADO_HUMANO ou ERRO = explique a razao de nao ser possivel seguir agora e o
   proximo passo possivel (por exemplo, atendimento humano ou tentar novamente).
 - Se o status for A_DECIDIR, o classificador nao encontrou uma area: informe em 'status' a escolha entre
-  AGUARDANDO_CLIENTE (peca esclarecimento), IMPOSSIVEL (fora do escopo) ou ESCALADO_HUMANO.
+  AGUARDANDO_CLIENTE (peca esclarecimento), IMPOSSIVEL (fora do escopo) ou ESCALADO_HUMANO. Suspeita de
+  fraude ou golpe do vendedor (ex.: contato pedindo dados de cartao ou pagamento fora da plataforma) ou de
+  produto falsificado e ESCALADO_HUMANO: um atendente precisa investigar o vendedor.
 - Nunca mude o status quando ele ja estiver definido, e nao prometa o que a conclusao nao sustenta.
 - Em 'avisos', explique ao cliente cada TIPO de lacuna listado no contexto (um aviso por tipo, indicando
   em 'lacuna' qual tipo ele explica). Nao esconda nenhuma e nao invente lacuna que nao esteja no contexto.
