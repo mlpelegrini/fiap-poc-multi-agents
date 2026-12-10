@@ -46,16 +46,6 @@ variable "tasks" {
   default     = 1
 }
 
-variable "llm_modelo" {
-  description = "Modelo da Anthropic (o mesmo calibrado no agent gate)."
-  type        = string
-}
-
-variable "embedding_modelo" {
-  description = "Modelo de embeddings da Voyage (o mesmo calibrado no agent gate)."
-  type        = string
-}
-
 variable "banco_classe" {
   type    = string
   default = "db.t4g.micro"
@@ -122,4 +112,16 @@ variable "segredo_versao" {
   description = "Versão (hash) do segredo da aplicação publicada no deploy (ADR 016). Mudou -> nova task definition, e as tasks leem o valor novo."
   type        = string
   default     = "desconhecida"
+}
+
+variable "slo_erro_percentual" {
+  description = "SLO de disponibilidade: % máximo de respostas 5xx em janela de 5 min (99,5% de sucesso)."
+  type        = number
+  default     = 0.5
+}
+
+variable "slo_latencia_p95_segundos" {
+  description = "SLO de latência: p95 máximo do tempo de resposta da aplicação (páginas e API, sem a análise assíncrona)."
+  type        = number
+  default     = 1.5
 }

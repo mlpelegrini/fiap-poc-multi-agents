@@ -79,7 +79,14 @@ resource "aws_ecs_cluster" "principal" {
 }
 
 resource "aws_ecs_task_definition" "app" {
-  family                   = "${local.nome}-app"
+  family = "${local.nome}-app"
+
+  lifecycle {
+    precondition {
+      condition     = local.prompts_versao_codigo == local.gitops.prompts.versao
+      error_message = "Os prompts do código (${local.prompts_versao_codigo}) não são a versão declarada em gitops/${var.ambiente}/agents.yaml (${local.gitops.prompts.versao}). Promover um prompt novo = PR atualizando prompts.versao nesse arquivo (ADR 008)."
+    }
+  }
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = var.cpu
@@ -107,12 +114,9 @@ resource "aws_ecs_task_definition" "app" {
       { sourceVolume = "tmp", containerPath = "/tmp", readOnly = false },
       { sourceVolume = "dados", containerPath = "/dados", readOnly = false },
     ]
-    environment = [
+    environment = concat(local.gitops_env, [ # modelo, decodificação e recuperação: gitops.tf
       { name = "AMBIENTE", value = var.ambiente },
       { name = "SEGREDO_VERSAO", value = var.segredo_versao }, # hash, não o valor: força tasks novas quando muda
-      { name = "LLM_PROVIDER", value = "anthropic" },
-      { name = "ANTHROPIC_LLM_MODEL", value = var.llm_modelo },
-      { name = "VOYAGE_EMBEDDING_MODEL", value = var.embedding_modelo },
       { name = "DATABASE_URL", value = "postgresql://quantum@${aws_db_instance.principal.address}:5432/quantum?sslmode=require" },
       { name = "HOST", value = "0.0.0.0" },
       { name = "PORT", value = "8080" },
@@ -120,7 +124,7 @@ resource "aws_ecs_task_definition" "app" {
       { name = "COOKIE_SEGURO", value = "1" },
       # O CloudFront repassa o Host do visitante (política AllViewer): a aplicação só aceita o domínio da distribuição.
       { name = "HOSTS_PERMITIDOS", value = aws_cloudfront_distribution.principal.domain_name },
-    ]
+    ])
     secrets = concat(
       [for k in local.chaves_do_app : { name = k, valueFrom = "${data.aws_secretsmanager_secret.app.arn}:${k}::" }],
       [{ name = "PGPASSWORD", valueFrom = "${local.segredo_banco}:password::" }],

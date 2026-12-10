@@ -16,7 +16,7 @@
    | Repositório | `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY` (compartilhados pelo gate e pelos dois ambientes) |
    | Environment `staging` e `prod` | `OPERADOR_USUARIO`, `OPERADOR_SENHA`, `SESSAO_SEGREDO`, `API_ATENDER_TOKEN` |
 
-   O que não é segredo continua em *variables* do GitHub, lidas pelo gate e pelo deploy: os modelos (`ANTHROPIC_LLM_MODEL`, `VOYAGE_EMBEDDING_MODEL`), a região, o bucket e o ECR. O deploy passa os modelos para a task definition pelo Terraform.
+   O que não é segredo continua em *variables* do GitHub, lidas pelo gate e pelo deploy: a região, o bucket e o ECR. Os modelos saíram das *variables* e passaram para `gitops/<amb>/agents.yaml` (ADR 008).
 
    `SESSAO_SEGREDO` (assina o cookie de sessão do `/help` e do `/operador`) e `API_ATENDER_TOKEN` (exigido em `POST /api/atender`) não vêm de fornecedor. São valores aleatórios criados uma vez por ambiente.
 

@@ -125,6 +125,9 @@ class Config(BaseModel):
     recuperacao_minima: float = LIMIARES.recuperacao_minima
     trace_dir: Path = RAIZ / "traces"
     k: int = 5
+    # Decodificação (GitOps, ADR 008): max_tokens = o padrão de sempre; temperature None = padrão do provedor.
+    llm_max_tokens: int = 4096
+    llm_temperature: float | None = None
 
     @property
     def embedding_provider(self) -> str:
@@ -185,6 +188,22 @@ class Config(BaseModel):
                     raise ValueError
             except ValueError:
                 problemas.append(f"RECUPERACAO_MINIMA inválido ({get('RECUPERACAO_MINIMA')!r}); use um número entre 0 e 1")
+        max_tokens = 4096
+        if get("LLM_MAX_TOKENS"):
+            try:
+                max_tokens = int(get("LLM_MAX_TOKENS"))
+                if max_tokens < 256:
+                    raise ValueError
+            except ValueError:
+                problemas.append(f"LLM_MAX_TOKENS inválido ({get('LLM_MAX_TOKENS')!r}); use um inteiro >= 256")
+        temperature = None
+        if get("LLM_TEMPERATURE"):
+            try:
+                temperature = float(get("LLM_TEMPERATURE"))
+                if not 0 <= temperature <= 1:
+                    raise ValueError
+            except ValueError:
+                problemas.append(f"LLM_TEMPERATURE inválido ({get('LLM_TEMPERATURE')!r}); use um número entre 0 e 1")
         if problemas:
             raise ConfigurationError(
                 "Configuração incompleta ou inválida:\n  - " + "\n  - ".join(problemas)
@@ -195,7 +214,7 @@ class Config(BaseModel):
         if get("TRACE_DIR"):
             extras["trace_dir"] = Path(get("TRACE_DIR"))
         return cls(llm_provider=provider, llm_model=llm_model, embedding_model=emb_model, k=k,
-                   recuperacao_minima=recuperacao,
+                   recuperacao_minima=recuperacao, llm_max_tokens=max_tokens, llm_temperature=temperature,
                    openai_api_key=get("OPENAI_API_KEY") or None,
                    anthropic_api_key=get("ANTHROPIC_API_KEY") or None,
                    anthropic_federacao=({v: get(v) for v in _VARS_FEDERACAO if get(v)}
@@ -334,9 +353,11 @@ def criar_llm(config: Config) -> LLMPort:
         if config.anthropic_federacao:
             from src.adapters.anthropic_federacao import credenciais_federadas
             origem = {k: v for k, v in os.environ.items() if k.startswith("ACTIONS_ID_TOKEN_REQUEST_")}
-            return AnthropicLLM(model=config.llm_model,
+            return AnthropicLLM(model=config.llm_model, max_tokens=config.llm_max_tokens,
+                                temperature=config.llm_temperature,
                                 credenciais=credenciais_federadas({**origem, **config.anthropic_federacao}))
-        return AnthropicLLM(model=config.llm_model, api_key=_segredo(config.anthropic_api_key))
+        return AnthropicLLM(model=config.llm_model, max_tokens=config.llm_max_tokens,
+                            temperature=config.llm_temperature, api_key=_segredo(config.anthropic_api_key))
     return OpenAILLM(model=config.llm_model, api_key=_segredo(config.openai_api_key),
                      reasoning_effort=config.openai_reasoning_effort)
 

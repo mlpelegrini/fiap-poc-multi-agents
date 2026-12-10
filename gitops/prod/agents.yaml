@@ -1,0 +1,41 @@
+# Configuração ativa do multiagente em prod (GitOps, ADR 008). Mudar este arquivo é mudar o prod:
+# o PR passa pelo CI (validação) e, no merge, o deploy grava a configuração no SSM (/quantum/prod/agents)
+# e troca as tasks com o mesmo rollout canário e rollback por alarme de uma imagem nova.
+versao: 1
+ambiente: prod
+
+# Modelos de cada papel. Hoje todos os agentes (atendimento, classificador, subagentes de área e compositor)
+# usam o mesmo LLM; o agent gate avalia exatamente este par (LLM + embeddings) em gitops/staging.
+modelo:
+  provedor: anthropic
+  llm: claude-haiku-5-5
+  embedding: voyage-code-4
+
+# Versão do pacote de prompts: hash dos arquivos que definem os prompts (16 hex do SHA-256, finais de linha LF).
+# O CI recusa o PR se o hash do código não bater com o de gitops/staging; o deploy de cada ambiente recusa o
+# apply se não bater com o deste arquivo. Promover um prompt novo para prod = atualizar este campo em gitops/prod.
+# Recalcular: python -m infra.gitops hash
+prompts:
+  versao: 99e8aa91f494cd4d
+  arquivos:
+    - src/application/agente_atendimento.py
+    - src/application/classifier.py
+    - src/application/composer.py
+    - src/application/prompting.py
+    - src/application/area_prompts.py
+
+# Parâmetros de decodificação. temperature nulo = padrão do provedor (não é enviado na chamada).
+decodificacao:
+  temperature: null
+  max_tokens: 4096
+
+# Recuperação (RAG): trechos por consulta e similaridade mínima para considerar a evidência suficiente.
+recuperacao:
+  k: 5
+  similaridade_minima: 0.55
+
+# Feature flags. As marcadas "proposta" ainda não são lidas pela aplicação (ADR 008, próximos passos);
+# o validador aceita só os valores que o sistema de hoje honra.
+flags:
+  multiagente_ativado: true      # proposta: hoje o roteamento multiagente é o único modo
+  hitl_escalada_ativo: true      # proposta: fraude e falsificado sempre passam pelo operador (hoje fixo no código)

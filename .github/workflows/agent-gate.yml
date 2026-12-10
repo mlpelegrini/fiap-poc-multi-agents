@@ -19,7 +19,7 @@ on:
   push:
     branches: [main]
     # Base completa só quando o agente muda (custo do LLM; uma mudança só de infra ou docs não mexe no agente).
-    paths: ["src/**", "agente/**", "data/**", "requirements*", ".github/workflows/agent-gate.yml"]
+    paths: ["src/**", "agente/**", "data/**", "gitops/staging/**", "requirements*", ".github/workflows/agent-gate.yml"]
   workflow_dispatch:
     inputs:
       modo:
@@ -46,9 +46,6 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.12"
-  LLM_PROVIDER: anthropic
-  ANTHROPIC_LLM_MODEL: ${{ vars.ANTHROPIC_LLM_MODEL }}
-  VOYAGE_EMBEDDING_MODEL: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
   AMOSTRA_POR_CATEGORIA: "5"
   SEMENTE: "42"
 
@@ -72,7 +69,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "rodar=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          mudou=$(git diff --name-only "$BASE"...HEAD | grep -E '^(src/|agente/|data/|requirements|\.github/workflows/agent-gate\.yml)' || true)
+          mudou=$(git diff --name-only "$BASE"...HEAD | grep -E '^(src/|agente/|data/|gitops/staging/|requirements|\.github/workflows/agent-gate\.yml)' || true)
           if [ -n "$mudou" ]; then
             echo "rodar=true" >> "$GITHUB_OUTPUT"
             printf 'Arquivos do agente alterados:\n%s\n' "$mudou"
@@ -90,9 +87,6 @@ jobs:
           falta=""
           [ "$TEM_ANTHROPIC" = "true" ] || falta="$falta secret ANTHROPIC_API_KEY;"
           [ "$TEM_VOYAGE" = "true" ] || falta="$falta secret VOYAGE_API_KEY;"
-          for v in ANTHROPIC_LLM_MODEL VOYAGE_EMBEDDING_MODEL; do
-            [ -n "${!v}" ] || falta="$falta variable $v;"
-          done
           if [ -n "$falta" ]; then
             echo "::error::Faltam:$falta um mantenedor roda o gate pela branch do repositório."
             exit 1
@@ -106,6 +100,14 @@ jobs:
           cache-dependency-path: requirements*.txt
       - if: steps.escopo.outputs.rodar == 'true'
         run: pip install -r requirements-dev.txt
+
+      # GitOps (ADR 008): o gate avalia a configuração de staging (modelo, decodificação, recuperação) declarada em
+      # gitops/staging/agents.yaml, a mesma que o deploy leva para a task definition.
+      - name: Configuração de staging (GitOps)
+        if: steps.escopo.outputs.rodar == 'true'
+        run: |
+          python -m infra.gitops validar
+          python -m infra.gitops env staging | tee -a "$GITHUB_ENV"
 
       - name: Golden em dia com a base
         if: steps.escopo.outputs.rodar == 'true'
