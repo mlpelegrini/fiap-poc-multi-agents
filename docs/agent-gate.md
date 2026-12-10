@@ -89,7 +89,7 @@ A escolha foi **medir o ruído repetindo a base inteira e calibrar as margens a 
 | Completa | 216 | ~9 min (6 em paralelo) | **US$ 0,53** | Saldo do console antes (US$ 19,98) e depois (US$ 19,45) da execução 48605798598 |
 | Amostra | 51 | ~4 min | ≈ US$ 0,13 (proporcional) | Estimativa: 51/216 da completa |
 
-Modelo `claude-haiku-5-5`. Os embeddings da Voyage não entram nessa conta (plano gratuito). Cada chamado no staging custa ≈ US$ 0,003.
+Modelo `claude-haiku-5-5`. O custo dos embeddings da Voyage não está incluído (não medido). Cada chamado no staging custa ≈ US$ 0,003.
 
 ## Limites calibrados (`agente/limites.yaml`)
 
