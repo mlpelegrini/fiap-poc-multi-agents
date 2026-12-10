@@ -46,16 +46,6 @@ variable "tasks" {
   default     = 1
 }
 
-variable "llm_modelo" {
-  description = "Modelo da Anthropic (o mesmo calibrado no agent gate)."
-  type        = string
-}
-
-variable "embedding_modelo" {
-  description = "Modelo de embeddings da Voyage (o mesmo calibrado no agent gate)."
-  type        = string
-}
-
 variable "banco_classe" {
   type    = string
   default = "db.t4g.micro"

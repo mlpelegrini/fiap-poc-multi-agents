@@ -90,6 +90,8 @@ def test_chaves_em_branco_contam_como_ausentes():
     ({**OK, "LLM_PROVIDER": "gemini"}, "LLM_PROVIDER"),
     ({**OK, "RETRIEVAL_K": "zero"}, "RETRIEVAL_K"),
     ({**OK, "RETRIEVAL_K": "0"}, "RETRIEVAL_K"),
+    ({**OK, "LLM_MAX_TOKENS": "100"}, "LLM_MAX_TOKENS"),
+    ({**OK, "LLM_TEMPERATURE": "1.5"}, "LLM_TEMPERATURE"),
 ])
 def test_valores_invalidos_geram_erro_claro(env, trecho):
     with pytest.raises(ConfigurationError, match=trecho):
@@ -134,3 +136,10 @@ def test_limiar_de_recuperacao_fraca_vem_do_dominio_e_pode_ser_recalibrado_por_a
     for ruim in ("abc", "1.5", "0"):
         with pytest.raises(ConfigurationError, match="RECUPERACAO_MINIMA"):
             Config.from_env({**OK, "RECUPERACAO_MINIMA": ruim})
+
+
+def test_decodificacao_vem_do_ambiente_e_tem_padrao_de_sempre():
+    padrao = Config.from_env(OK)
+    assert padrao.llm_max_tokens == 4096 and padrao.llm_temperature is None
+    c = Config.from_env({**OK, "LLM_MAX_TOKENS": "2048", "LLM_TEMPERATURE": "0.2"})
+    assert c.llm_max_tokens == 2048 and c.llm_temperature == 0.2

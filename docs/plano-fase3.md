@@ -135,7 +135,7 @@ Nada em `src/domain` muda. Em `src/application`, só o que está marcado com ⚠
 | 3 | Infra staging + CD | bootstrap (estado S3 + role OIDC), módulos Terraform, `infra.yml`, `cd.yml` até staging, índice no S3, migrações/seed one-off, Budgets, `destroy.yml` | criar conta, rodar bootstrap, aceitar custo, segredos no Secrets Manager |
 | 4 | Prod + rollout | env `prod` com aprovação manual, blue/green ECS, smoke, rollback por alarme; doc de rollout | aprovar deploys |
 | 4b | Segredos pelo GitHub ⚠️ urgente (ADR 016) | secrets do GitHub → Secrets Manager no deploy, sem `.env`; chave única da Anthropic (gate e aplicação); fim da federação no gate | secrets no GitHub; reaplicar o bootstrap |
-| 5 | GitOps | itens 8, 9, 10; `gitops/`; sync para SSM/AppConfig | aprovar mudança no núcleo (⚠️) |
+| 5 | GitOps ✅ (ADR 008) | `gitops/<amb>/agents.yaml` → task definition + SSM; trava de versão dos prompts; item 10 (decodificação vinda da config) feito no adaptador; itens 8 e 9 ficam como próximos passos do ADR 008 | aprovar mudança no núcleo (⚠️) para os itens 8 e 9 |
 | 6 | Observabilidade | ADOT, EMF, dashboards, alarmes, book de métricas, `nightly-eval.yml` | — |
 | 7 | Documentação e evidências | diagramas, `RELATORIO.md` fase 3, `ENTREGA.md`, `docs/evidencias/`, plano de testes + prompts, roteiro do pitch | gravar prints/vídeos |
 | 8 | Opcionais | flag de canário com HITL forçado + simulação; Bedrock; AgentCore (só ADR) | — |

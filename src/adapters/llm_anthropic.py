@@ -29,7 +29,7 @@ class AnthropicLLM:
 
     # 1024 cortava a 3a tool paralela do classificador no meio (R00062); a resposta cortada agora e erro explicito
     def __init__(self, client: Any = None, model: str | None = None, max_tokens: int = 4096,
-                 api_key: str | None = None, credenciais: Any = None):
+                 api_key: str | None = None, credenciais: Any = None, temperature: float | None = None):
         self._model = model or os.getenv("LLM_MODEL")
         if not self._model:
             raise ConfigurationError("LLM_MODEL ausente. Defina o modelo no ambiente ou em .env.")
@@ -44,6 +44,7 @@ class AnthropicLLM:
             client = anthropic.Anthropic(api_key=key)
         self._client = client
         self._max_tokens = max_tokens
+        self._temperature = temperature   # None: não envia (padrão do provedor)
 
     def chat(self, system: str, user: str, tools: list[ToolSpec] | None = None,
              tool_choice: str | None = None) -> LLMResponse:
@@ -51,6 +52,8 @@ class AnthropicLLM:
             "model": self._model, "max_tokens": self._max_tokens, "system": system,
             "messages": [{"role": "user", "content": user}],
         }
+        if self._temperature is not None:
+            kwargs["temperature"] = self._temperature
         if tools:
             kwargs["tools"] = [{"name": t.name, "description": t.description, "strict": True,
                                 "input_schema": _fechar(t.parameters)} for t in tools]
