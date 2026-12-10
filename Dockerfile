@@ -38,13 +38,15 @@ RUN apt-get update \
  && (python -m pip uninstall -y pip setuptools wheel >/dev/null 2>&1 || true) \
  && groupadd --system --gid 10001 quantum \
  && useradd --system --uid 10001 --gid quantum --home-dir /nonexistent --shell /usr/sbin/nologin quantum \
- && mkdir -p /dados && chown quantum:quantum /dados
+ && mkdir -p /dados /tmp/traces && chown quantum:quantum /dados /tmp/traces && chmod 1777 /tmp
 WORKDIR /app
 COPY --from=dependencias /opt/venv /opt/venv
 COPY --chown=root:root src/ src/
 COPY --chown=root:root data/ data/
 USER 10001:10001
-VOLUME ["/dados"]
+# No Fargate, um volume da task montado num diretório herda dono e permissões da imagem só se o diretório estiver
+# declarado em VOLUME; sem isso nasce root:0755 e o usuário 10001 não grava (ex.: trace em /tmp/traces).
+VOLUME ["/tmp", "/dados"]
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=120s --retries=3 \
   CMD ["python", "-c", "import os,sys,urllib.request as u; sys.exit(0 if u.urlopen(f\"http://127.0.0.1:{os.environ.get('PORT','8080')}/health/live\", timeout=2).status == 200 else 1)"]
