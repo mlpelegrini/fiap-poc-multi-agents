@@ -1,8 +1,9 @@
 # Desligamento dos ambientes (fase 3; ADR 014: ambientes efêmeros).
 # - Todo dia às 23h de Brasília (02:00 UTC): destrói o staging se estiver ligado, a menos que a variable do
 #   repositório MANTER_LIGADO_ATE_STAGING (AAAA-MM-DD) seja hoje ou depois.
-# - À mão: escolha o ambiente e digite o nome dele em "confirmacao".
-# Sobrevive ao destroy (infra/bootstrap): estado, OIDC, roles, ECR, segredos e Budget. Prod entra na etapa 4.
+# - À mão: escolha o ambiente e digite o nome dele em "confirmacao". Prod passa pela aprovação do Environment e
+#   tira snapshot final do RDS (prod.tfvars); o desligamento agendado de prod está em aberto (ADR 014, nota da etapa 4).
+# Sobrevive ao destroy (infra/bootstrap): estado, OIDC, roles, ECR, segredos e Budget.
 name: destroy
 
 on:
@@ -13,7 +14,7 @@ on:
       ambiente:
         description: "Ambiente a destruir"
         type: choice
-        options: [staging]
+        options: [staging, prod]
         default: staging
       confirmacao:
         description: "Digite o nome do ambiente para confirmar"

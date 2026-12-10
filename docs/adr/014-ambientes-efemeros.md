@@ -33,3 +33,6 @@ Seguimos a **(c)**.
 
 ## Nota de implementação (09/12/2026, etapa 3b)
 "Ligar" é o `cd.yml` disparado à mão a partir da `main`: reaproveita a imagem do SHA se já existir e aplica o ambiente. O desligamento automático vale para o staging, e a variable é `MANTER_LIGADO_ATE_STAGING`. Prod entra na etapa 4: um destroy agendado de prod esperaria a aprovação do Environment todas as noites, e a forma de tratar isso será decidida lá.
+
+## Nota de implementação (10/12/2026, etapa 4)
+Prod é desligado à mão pelo `destroy.yml`, com a aprovação do Environment `prod` e o snapshot final do RDS (`prod.tfvars`). O desligamento agendado de prod continua em aberto, porque a role de prod só é emitida depois de uma aprovação. Para a correção, prod fica ligado do início ao fim do período de avaliação.

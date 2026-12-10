@@ -27,11 +27,14 @@ Um conjunto por ambiente (`<amb>` = `staging` ou `prod`), todos com a tag `ambie
 | Endpoint gateway do S3 | `quantum-<amb>-s3` | Camadas da imagem sem passar pelo NAT | 0 | 012 |
 | Grupos de segurança ×3 | `quantum-<amb>-{alb,app,banco}` | CloudFront → ALB → tasks → RDS | 0 | 012 |
 | RDS PostgreSQL 17 `db.t4g.micro`, 20 GB gp3, TLS obrigatório | `quantum-<amb>-db` | Atendimentos, eventos do SSE, trace | ≈ 0,019 | 004 |
+| Snapshot final do RDS (só prod, a cada destroy) | `quantum-prod-db-final-<data>` | Guardar os dados de prod entre ligações | ≈ 2/mês por snapshot | 014 |
 | Segredo da senha do RDS (gerado pelo RDS) | `rds!db-…` | Senha do banco, nunca no Terraform | incluso | 004 |
 | CloudWatch Logs | `/quantum/<amb>/app` (7 dias) | Logs da aplicação e da seed | por uso | 011 |
 | IAM role (limite `quantum-limite-<amb>`) | `quantum-<amb>-execucao` | ECS puxa a imagem, grava logs, lê os dois segredos | 0 | 013 |
+| IAM role (limite `quantum-limite-<amb>`) | `quantum-<amb>-ecs-infra` | ECS troca os pesos da regra do ALB e registra as tasks durante o canário | 0 | 010 |
 | ECS cluster, task definition, serviço (Fargate 0,5 vCPU/1 GB, 1 task) | `quantum-<amb>-{cluster,app}` | Aplicação | ≈ 0,025 | 003 |
-| ALB interno + target group + listener :80 | `quantum-<amb>-{alb,app}` | Balanceamento e health check | ≈ 0,03 | 003 |
+| ALB interno + 2 target groups (azul/verde) + listener :80 + regra de produção | `quantum-<amb>-{alb,azul,verde}` | Balanceamento, health check e troca de tráfego do canário | ≈ 0,03 | 003, 010 |
+| CloudWatch alarms ×2 | `quantum-<amb>-5xx-{aplicacao,alb}` | Rollback automático do deploy | 0,20/mês | 010 |
 | CloudFront VPC origin + distribuição | `quantum-<amb>-alb` | HTTPS público (`*.cloudfront.net`) até o ALB privado | camada grátis | 003 |
 | WAF (CommonRuleSet, KnownBadInputs, rate limit por IP) | `quantum-<amb>-waf` | Proteção e limite de custo do LLM | ≈ 0,011 | 003 |
 | **Total por ambiente ligado** | | | **≈ 0,14/h (≈ 3,30/dia)** | 014 |
