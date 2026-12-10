@@ -45,7 +45,7 @@ que mede a qualidade por categoria e reprova qualquer regressão, mesmo que a m�
 | Repositório | <https://github.com/mlpelegrini/fiap-poc-multi-agents> |
 | Agente publicado (produção) | Cliente: <https://dg5tpmvv1qmw3.cloudfront.net/help>. Operador: <https://dg5tpmvv1qmw3.cloudfront.net/operador> (login com credencial do ambiente) |
 | Pitch de 5 minutos | [a incluir: link do vídeo] |
-| Apresentação | [a incluir: PDF exportado da apresentação]. Roteiro em [`docs/pitch.md`](docs/pitch.md) |
+| Apresentação | Entregue em PDF no portal. Roteiro em [`docs/pitch.md`](docs/pitch.md) |
 | Esteira publicando o agente | [Execução do `cd`](https://github.com/mlpelegrini/fiap-poc-multi-agents/actions/runs/48611317812): imagem, staging, aprovação e prod com o mesmo digest. Registro em [`docs/evidencias/promocao-prod-2026-12-10.md`](docs/evidencias/promocao-prod-2026-12-10.md) |
 | Agent gate reprovando uma regressão | [PR #2](https://github.com/mlpelegrini/fiap-poc-multi-agents/pull/2), aberto por [`demonstrar_regressao.sh`](demonstrar_regressao.sh) e bloqueado para merge |
 | Prompts do plano de testes | [`docs/testes/prompts/`](docs/testes/prompts/). O plano resultante está em [`docs/plano-de-testes.md`](docs/plano-de-testes.md) |
