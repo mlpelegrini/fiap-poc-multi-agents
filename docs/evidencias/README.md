@@ -10,7 +10,7 @@ O que cada evidência prova e onde ela está.
 | Teste ponta a ponta em prod | As mesmas jornadas em produção: 13/13 | [`promocao-prod-2026-12-10.md`](promocao-prod-2026-12-10.md), [cliente](teste-prod-cliente-2026-12-10.gif), [operador](teste-prod-operador-2026-12-10.gif) |
 | Agent gate na base completa | Acerto por categoria, adversariais, `ERRO` e "não sei" medidos na `main` | Resumo da [execução 48611317733](https://github.com/mlpelegrini/fiap-poc-multi-agents/actions/runs/48611317733) |
 | Métricas da esteira | SLIs medidos pela API do GitHub | [`docs/metricas.md`](../metricas.md), workflow `metricas` |
+| Painel e alarmes de SLO em prod | Os 4 alarmes (rollback por 5xx do ALB e da aplicação, SLO de disponibilidade e de latência) em OK; requisições, 5xx, latência p50/p95/p99 contra o SLO de 1,5 s, CPU e memória das tasks e do banco, nas últimas 3 horas | [Alarmes e gráficos](cloudwatch-prod-slos-2026-12-10.png), [saturação](cloudwatch-prod-servico-2026-12-10.png) |
 
 ## A capturar
-- Painel `quantum-prod-servico` e alarmes `quantum-prod-slo-*` no CloudWatch.
 - Captura do PR #2 com o check do agent gate reprovado e o merge bloqueado.
