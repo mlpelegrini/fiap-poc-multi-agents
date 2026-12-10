@@ -56,6 +56,8 @@ jobs:
         run: lint-imports
       - name: CSV original intacto
         run: sha256sum -c tests/csv.sha256
+      - name: GitOps (gitops/<amb>/agents.yaml válidos; prompts de staging no hash do código)
+        run: python -m infra.gitops validar
       - name: Testes unitários e de contrato (sem chave de API; SQLite e PostgreSQL)
         env:
           TEST_DATABASE_URL: postgresql://quantum:quantum-ci@localhost:5432/quantum_teste

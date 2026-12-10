@@ -45,8 +45,6 @@ jobs:
       TF_IN_AUTOMATION: "1"
       # Valores exigidos pelas variáveis; o destroy não os usa.
       TF_VAR_imagem: "${{ vars.ECR_REPOSITORIO }}:destroy"
-      TF_VAR_llm_modelo: ${{ vars.ANTHROPIC_LLM_MODEL }}
-      TF_VAR_embedding_modelo: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
     steps:
       - name: Decidir
         id: decidir

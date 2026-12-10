@@ -105,6 +105,14 @@ def test_anthropic_converte_tools_e_devolve_tool_use_original():
     assert resp.text == "vou rotear" and resp.raw == {"dump": True}
 
 
+def test_anthropic_decodificacao_so_envia_temperature_quando_configurada():
+    cli = FakeAnthropicClient([NS(type="text", text="ok")])
+    AnthropicLLM(client=cli, model="m").chat("s", "u")
+    assert cli.sent["max_tokens"] == 4096 and "temperature" not in cli.sent   # padrao do provedor
+    AnthropicLLM(client=cli, model="m", max_tokens=2048, temperature=0.2).chat("s", "u")
+    assert cli.sent["max_tokens"] == 2048 and cli.sent["temperature"] == 0.2
+
+
 def test_anthropic_falha_do_sdk_vira_llm_error():
     with pytest.raises(LLMError, match="limite"):
         AnthropicLLM(client=FakeAnthropicClient(exc=RuntimeError("limite")), model="m").chat("s", "u")
