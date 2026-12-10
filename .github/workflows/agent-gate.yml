@@ -9,10 +9,8 @@
 # - rótulo `agent-gate-completo` no PR: base completa no PR (medir ruído, calibrar pisos, mudança grande no agente).
 # - manual (a partir da main): escolher amostra ou base completa.
 # Override: rótulo `override-agent-gate` no PR (só quem tem escrita aplica); fica registrado no resumo e no PR.
-# Anthropic SEM chave: Workload Identity Federation. O job pede ao GitHub um token OIDC (id-token: write) e o SDK
-# troca por um token de acesso temporário; a regra no Console da Anthropic só aceita este repositório.
-# Os IDs da federação não são segredo (variables). A Voyage (embeddings) ainda usa o secret VOYAGE_API_KEY.
-# PRs de fork não recebem token OIDC nem segredos: nesse caso o gate reprova com a instrução, em vez de passar.
+# Credenciais (ADR 016, padrão único com o deploy): secrets ANTHROPIC_API_KEY e VOYAGE_API_KEY do repositório.
+# PRs de fork não recebem segredos: nesse caso o gate reprova com a instrução, em vez de passar.
 name: agent-gate
 
 on:
@@ -50,10 +48,6 @@ env:
   PYTHON_VERSION: "3.12"
   LLM_PROVIDER: anthropic
   ANTHROPIC_LLM_MODEL: ${{ vars.ANTHROPIC_LLM_MODEL }}
-  ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-  ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-  ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-  ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
   VOYAGE_EMBEDDING_MODEL: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
   AMOSTRA_POR_CATEGORIA: "5"
   SEMENTE: "42"
@@ -66,7 +60,6 @@ jobs:
     permissions:
       contents: read
       actions: read         # baixar a baseline publicada pela última execução da main
-      id-token: write       # token OIDC para a federação da Anthropic (sem chave guardada)
       pull-requests: write  # comentário com o resultado no PR
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,14 +84,15 @@ jobs:
       - name: Credenciais disponíveis
         if: steps.escopo.outputs.rodar == 'true'
         env:
+          TEM_ANTHROPIC: ${{ secrets.ANTHROPIC_API_KEY != '' }}
           TEM_VOYAGE: ${{ secrets.VOYAGE_API_KEY != '' }}
         run: |
           falta=""
+          [ "$TEM_ANTHROPIC" = "true" ] || falta="$falta secret ANTHROPIC_API_KEY;"
           [ "$TEM_VOYAGE" = "true" ] || falta="$falta secret VOYAGE_API_KEY;"
-          for v in ANTHROPIC_LLM_MODEL VOYAGE_EMBEDDING_MODEL ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID; do
+          for v in ANTHROPIC_LLM_MODEL VOYAGE_EMBEDDING_MODEL; do
             [ -n "${!v}" ] || falta="$falta variable $v;"
           done
-          [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || falta="$falta token OIDC (id-token: write; PR de fork não recebe);"
           if [ -n "$falta" ]; then
             echo "::error::Faltam:$falta um mantenedor roda o gate pela branch do repositório."
             exit 1
@@ -137,6 +131,7 @@ jobs:
       - name: Avaliar o agente (${{ steps.modo.outputs.modo }})
         if: steps.escopo.outputs.rodar == 'true'
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
           TRACE_DIR: resultado/traces
         run: |

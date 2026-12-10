@@ -54,6 +54,10 @@ jobs:
           -backend-config="region=${{ vars.AWS_REGION }}" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
       - name: terraform plan
         run: |
+          # a versão do segredo publicada (tag, não o valor) evita uma troca de task definition falsa no plano
+          TF_VAR_segredo_versao=$(aws secretsmanager describe-secret --secret-id "quantum-$AMBIENTE-app" \
+            --query "Tags[?Key=='versao'].Value | [0]" --output text)
+          export TF_VAR_segredo_versao
           terraform plan -input=false -lock-timeout=10m -var-file="$AMBIENTE.tfvars" -no-color -out=plano.tfplan \
             | tee plano.txt
           {

@@ -20,3 +20,4 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | [013](013-oidc-github-aws.md) | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment, actions por extenso | Aceito |
 | [014](014-ambientes-efemeros.md) | Ambientes efêmeros com desligamento diário | Aceito |
 | [015](015-trunk-based-promocao.md) | Trunk-based com promoção por aprovação | Aceito |
+| [016](016-segredos-do-github.md) | Segredos da aplicação vindos do GitHub e chave única da Anthropic | Aceito |

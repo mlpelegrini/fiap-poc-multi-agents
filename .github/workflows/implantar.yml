@@ -61,20 +61,28 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: cd-${{ inputs.ambiente }}-${{ github.run_id }}
-      - name: Segredo da aplicação gravado
-        run: |
-          versoes=$(aws secretsmanager describe-secret --secret-id "quantum-$AMBIENTE-app" \
-            --query VersionIdsToStages --output json)
-          if [ "$versoes" = "null" ] || [ "$versoes" = "{}" ]; then
-            echo "::error::O segredo quantum-$AMBIENTE-app está vazio. Grave o valor com: python -m infra.gravar_segredo $AMBIENTE"
-            exit 1
-          fi
+      # ADR 016: os valores vêm dos secrets do GitHub (repositório: ANTHROPIC_API_KEY e VOYAGE_API_KEY; Environment:
+      # OPERADOR_USUARIO, OPERADOR_SENHA, SESSAO_SEGREDO, API_ATENDER_TOKEN). Nada vem de arquivo local; o GitHub
+      # mascara os valores no log e o script nunca os imprime. Só grava se a versão (hash) mudou.
+      - name: Segredo da aplicação (secrets do GitHub -> Secrets Manager)
+        id: segredo
+        working-directory: .
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+          OPERADOR_USUARIO: ${{ secrets.OPERADOR_USUARIO }}
+          OPERADOR_SENHA: ${{ secrets.OPERADOR_SENHA }}
+          SESSAO_SEGREDO: ${{ secrets.SESSAO_SEGREDO }}
+          API_ATENDER_TOKEN: ${{ secrets.API_ATENDER_TOKEN }}
+        run: python3 -m infra.publicar_segredo "$AMBIENTE"
       - name: terraform init
         run: >
           terraform init -input=false
           -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=$AMBIENTE/terraform.tfstate"
           -backend-config="region=${{ vars.AWS_REGION }}" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
       - name: terraform apply
+        env:
+          TF_VAR_segredo_versao: ${{ steps.segredo.outputs.versao }} # segredo mudou -> tasks novas leem o valor novo
         run: terraform apply -input=false -auto-approve -lock-timeout=10m -var-file="$AMBIENTE.tfvars"
       - name: Saídas
         id: saidas
