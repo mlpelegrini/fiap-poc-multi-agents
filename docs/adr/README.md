@@ -14,7 +14,7 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | 007 | Provedores de modelo (Anthropic + Voyage), Bedrock e AgentCore | Proposto (etapa 2) |
 | 008 | GitOps sincronizado para o SSM Parameter Store | Proposto (etapa 5) |
 | 009 | LLM do agent gate | Proposto (etapa 2) |
-| 010 | Estratégia de rollout | Proposto (etapa 4) |
+| [010](010-rollout.md) | Rollout: promoção com aprovação e canário nativo do ECS com rollback por alarme | Aceito |
 | 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |
 | [012](012-rede-nat-endpoints.md) | Rede: VPC por ambiente, um NAT Gateway, sem endpoints de interface | Aceito |
 | [013](013-oidc-github-aws.md) | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment, actions por extenso | Aceito |

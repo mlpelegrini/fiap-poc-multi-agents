@@ -1,0 +1,143 @@
+# Deploy de um ambiente com uma imagem já publicada (chamado pelo cd.yml). Mesmo código para staging e prod:
+# terraform apply -> seed -> deploy nativo do ECS (canário + espera, rollback por alarme) -> smoke pela URL pública.
+name: implantar
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        type: string
+        required: true
+      imagem:
+        description: "Imagem por digest (<repo>@sha256:...)"
+        type: string
+        required: true
+    outputs:
+      url:
+        value: ${{ jobs.implantar.outputs.url }}
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: "1.15.5"
+
+jobs:
+  implantar:
+    name: Deploy em ${{ inputs.ambiente }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    # Em prod, o GitHub Environment exige aprovação (revisor obrigatório) antes deste job começar: o token OIDC
+    # da role de prod só existe depois dela.
+    environment:
+      name: ${{ inputs.ambiente }}
+      url: ${{ steps.saidas.outputs.url }}
+    # Um deploy ou destroy por vez em cada ambiente (mesmo grupo do destroy.yml); nunca cancela um apply no meio.
+    concurrency:
+      group: ambiente-${{ inputs.ambiente }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      url: ${{ steps.saidas.outputs.url }}
+    defaults:
+      run:
+        working-directory: infra/ambientes
+    env:
+      AMBIENTE: ${{ inputs.ambiente }}
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_imagem: ${{ inputs.imagem }}
+      TF_VAR_llm_modelo: ${{ vars.ANTHROPIC_LLM_MODEL }}
+      TF_VAR_embedding_modelo: ${{ vars.VOYAGE_EMBEDDING_MODEL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: cd-${{ inputs.ambiente }}-${{ github.run_id }}
+      - name: Segredo da aplicação gravado
+        run: |
+          versoes=$(aws secretsmanager describe-secret --secret-id "quantum-$AMBIENTE-app" \
+            --query VersionIdsToStages --output json)
+          if [ "$versoes" = "null" ] || [ "$versoes" = "{}" ]; then
+            echo "::error::O segredo quantum-$AMBIENTE-app está vazio. Grave o valor com: python -m infra.gravar_segredo $AMBIENTE"
+            exit 1
+          fi
+      - name: terraform init
+        run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=$AMBIENTE/terraform.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
+      - name: terraform apply
+        run: terraform apply -input=false -auto-approve -lock-timeout=10m -var-file="$AMBIENTE.tfvars"
+      - name: Saídas
+        id: saidas
+        run: |
+          for s in url cluster servico task_definition subredes_privadas grupo_seguranca_app log_group; do
+            echo "$s=$(terraform output -raw $s)" >> "$GITHUB_OUTPUT"
+          done
+      - name: Seed (migra e grava a base fictícia; idempotente)
+        working-directory: .
+        env:
+          CLUSTER: ${{ steps.saidas.outputs.cluster }}
+          TASK_DEF: ${{ steps.saidas.outputs.task_definition }}
+          SUBREDES: ${{ steps.saidas.outputs.subredes_privadas }}
+          SG: ${{ steps.saidas.outputs.grupo_seguranca_app }}
+          LOG_GROUP: ${{ steps.saidas.outputs.log_group }}
+        run: |
+          task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEF" --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBREDES],securityGroups=[$SG],assignPublicIp=DISABLED}" \
+            --overrides '{"containerOverrides":[{"name":"app","command":["seed"]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Task da seed: $task"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
+          codigo=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          aws logs get-log-events --log-group-name "$LOG_GROUP" --log-stream-name "app/app/${task##*/}" \
+            --query 'events[].message' --output text | tail -20 || true
+          [ "$codigo" = "0" ] || { echo "::error::A seed terminou com código $codigo"; exit 1; }
+      - name: Deploy concluído (canário + espera) e sem rollback
+        working-directory: .
+        env:
+          CLUSTER: ${{ steps.saidas.outputs.cluster }}
+          SERVICO: ${{ steps.saidas.outputs.servico }}
+          TASK_DEF: ${{ steps.saidas.outputs.task_definition }}
+        run: |
+          # O canário + a espera passam dos 10 min de um "wait services-stable": espera até 3 vezes.
+          for _ in 1 2 3; do aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICO" && break; done
+          em_uso=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICO" \
+            --query 'services[0].taskDefinition' --output text)
+          echo "Task definition em uso: ${em_uso##*/}"
+          ultimo=$(aws ecs list-service-deployments --cluster "$CLUSTER" --service "$SERVICO" --max-results 1 \
+            --query 'serviceDeployments[0].[status,statusReason]' --output text 2>/dev/null || true)
+          echo "Último deploy do ECS: $ultimo"
+          if [ "$em_uso" != "$TASK_DEF" ]; then
+            echo "::error::O ECS fez rollback (alarme ou tasks não saudáveis): continua em ${em_uso##*/}, não em ${TASK_DEF##*/}."
+            exit 1
+          fi
+      - name: Smoke pela URL pública (CloudFront + WAF)
+        working-directory: .
+        env:
+          URL: ${{ steps.saidas.outputs.url }}
+        run: |
+          # A distribuição nova leva alguns minutos para propagar: tenta por até 15 min.
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 10 "$URL/health/ready" >/dev/null; then break; fi
+            [ "$i" = 60 ] && { echo "::error::$URL/health/ready não respondeu em 15 min"; exit 1; }
+            sleep 15
+          done
+          curl -fsS --max-time 20 -o /dev/null -w "GET /help -> %{http_code}\n" "$URL/help"
+          codigo=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$URL/api/atender" -H "Content-Type: application/json" -d '{"texto":"x"}')
+          [ "$codigo" = "401" ] || { echo "::error::/api/atender sem token deveria responder 401 (respondeu $codigo)"; exit 1; }
+          {
+            echo "### $AMBIENTE no ar"
+            echo "- URL: $URL"
+            echo "- Imagem: \`$TF_VAR_imagem\`"
+            echo "- Desligamento: ver destroy.yml (variable MANTER_LIGADO_ATE_${AMBIENTE^^})."
+          } >> "$GITHUB_STEP_SUMMARY"

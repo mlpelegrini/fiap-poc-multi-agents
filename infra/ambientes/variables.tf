@@ -83,3 +83,37 @@ variable "limite_requisicoes_5min" {
   type        = number
   default     = 300
 }
+
+variable "estrategia" {
+  description = "Estratégia de deploy do ECS (ADR 010): CANARY, BLUE_GREEN ou ROLLING."
+  type        = string
+  default     = "CANARY"
+  validation {
+    condition     = contains(["CANARY", "BLUE_GREEN", "ROLLING"], var.estrategia)
+    error_message = "estrategia precisa ser CANARY, BLUE_GREEN ou ROLLING."
+  }
+}
+
+variable "canario_percentual" {
+  description = "Parcela do tráfego que vai para a versão nova durante o canário."
+  type        = number
+  default     = 10
+}
+
+variable "canario_minutos" {
+  description = "Tempo com o canário recebendo só a parcela do tráfego."
+  type        = number
+  default     = 3
+}
+
+variable "espera_minutos" {
+  description = "Depois de 100% na versão nova, tempo com a anterior de prontidão para rollback instantâneo."
+  type        = number
+  default     = 3
+}
+
+variable "alarme_5xx_por_minuto" {
+  description = "Respostas 5xx (da aplicação ou do ALB) por minuto que disparam o rollback."
+  type        = number
+  default     = 5
+}

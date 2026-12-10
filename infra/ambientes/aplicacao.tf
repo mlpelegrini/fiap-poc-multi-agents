@@ -145,8 +145,11 @@ resource "aws_lb" "app" {
   idle_timeout               = 120 # SSE manda batimento a cada 15 s; respostas do agente podem levar dezenas de segundos
 }
 
+# Dois target groups: o ECS alterna entre eles a cada deploy (blue/green nativo, ADR 010). "azul" e "verde" são
+# só nomes; a cada deploy a versão nova sobe no que estiver livre.
 resource "aws_lb_target_group" "app" {
-  name                 = "${local.nome}-app"
+  for_each             = toset(["azul", "verde"])
+  name                 = "${local.nome}-${each.key}"
   port                 = 8080
   protocol             = "HTTP"
   target_type          = "ip"
@@ -171,10 +174,94 @@ resource "aws_lb_listener" "http" {
   port              = 80
   protocol          = "HTTP"
 
+  # Todo o tráfego passa pela regra abaixo, cujos pesos o ECS controla durante o deploy.
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.app.arn
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "nao encontrado"
+      status_code  = "404"
+    }
   }
+}
+
+resource "aws_lb_listener_rule" "producao" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 1
+
+  action {
+    type = "forward"
+    forward {
+      target_group {
+        arn    = aws_lb_target_group.app["azul"].arn
+        weight = 100
+      }
+      target_group {
+        arn    = aws_lb_target_group.app["verde"].arn
+        weight = 0
+      }
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = ["/*"]
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [action] # o ECS muda os pesos a cada deploy
+  }
+}
+
+# Role de infraestrutura do ECS: troca os pesos da regra e registra as tasks nos target groups durante o deploy.
+data "aws_iam_policy_document" "confianca_ecs_infra" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ecs.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.conta]
+    }
+  }
+}
+
+resource "aws_iam_role" "ecs_infra" {
+  name                 = "${local.nome}-ecs-infra"
+  assume_role_policy   = data.aws_iam_policy_document.confianca_ecs_infra.json
+  permissions_boundary = local.limite_permissoes
+}
+
+data "aws_iam_policy_document" "ecs_infra" {
+  statement {
+    sid = "TrocaDeTrafego"
+    actions = [
+      "elasticloadbalancing:ModifyListener", "elasticloadbalancing:ModifyRule",
+      "elasticloadbalancing:RegisterTargets", "elasticloadbalancing:DeregisterTargets",
+    ]
+    resources = concat(
+      [aws_lb_listener.http.arn, aws_lb_listener_rule.producao.arn],
+      [for tg in aws_lb_target_group.app : tg.arn],
+    )
+  }
+  statement {
+    sid = "LeituraDoBalanceador" # Describe* do ELB não aceita restrição por recurso
+    actions = [
+      "elasticloadbalancing:DescribeListeners", "elasticloadbalancing:DescribeRules",
+      "elasticloadbalancing:DescribeTargetGroups", "elasticloadbalancing:DescribeTargetHealth",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ecs_infra" {
+  name   = "${local.nome}-ecs-infra"
+  role   = aws_iam_role.ecs_infra.id
+  policy = data.aws_iam_policy_document.ecs_infra.json
 }
 
 resource "aws_ecs_service" "app" {
@@ -185,13 +272,33 @@ resource "aws_ecs_service" "app" {
   launch_type     = "FARGATE"
 
   # A indexação da base (embeddings) roda ao subir: a task tem até 5 min antes de contar o health check.
-  health_check_grace_period_seconds  = 300
-  deployment_minimum_healthy_percent = 100
-  deployment_maximum_percent         = 200
+  health_check_grace_period_seconds = 300
+
+  # Rollout (ADR 010): canário nativo do ECS. A versão nova sobe inteira no target group livre, recebe
+  # var.canario_percentual do tráfego por var.canario_minutos, depois 100%; a anterior fica de prontidão por
+  # var.espera_minutos. Se um alarme de alarmes.tf disparar em qualquer fase, o ECS volta o tráfego sozinho.
+  deployment_configuration {
+    strategy             = var.estrategia
+    bake_time_in_minutes = var.espera_minutos
+
+    dynamic "canary_configuration" {
+      for_each = var.estrategia == "CANARY" ? [1] : []
+      content {
+        canary_percent              = var.canario_percentual
+        canary_bake_time_in_minutes = var.canario_minutos
+      }
+    }
+  }
 
   deployment_circuit_breaker {
     enable   = true
-    rollback = true # deploy que não fica saudável volta sozinho para a versão anterior
+    rollback = true # tasks que não ficam saudáveis: o deploy volta sozinho
+  }
+
+  alarms {
+    alarm_names = [for a in aws_cloudwatch_metric_alarm.rollback : a.alarm_name]
+    enable      = true
+    rollback    = true
   }
 
   network_configuration {
@@ -201,10 +308,21 @@ resource "aws_ecs_service" "app" {
   }
 
   load_balancer {
-    target_group_arn = aws_lb_target_group.app.arn
+    target_group_arn = aws_lb_target_group.app["azul"].arn
     container_name   = "app"
     container_port   = 8080
+
+    advanced_configuration {
+      alternate_target_group_arn = aws_lb_target_group.app["verde"].arn
+      production_listener_rule   = aws_lb_listener_rule.producao.arn
+      role_arn                   = aws_iam_role.ecs_infra.arn
+    }
   }
 
-  depends_on = [aws_lb_listener.http]
+  lifecycle {
+    # A cada deploy o ECS inverte os papéis dos target groups; o Terraform não deve desfazer.
+    ignore_changes = [load_balancer]
+  }
+
+  depends_on = [aws_lb_listener_rule.producao, aws_iam_role_policy.ecs_infra]
 }
