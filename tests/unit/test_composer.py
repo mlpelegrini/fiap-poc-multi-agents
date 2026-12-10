@@ -313,3 +313,9 @@ def test_feedback_de_aviso_faltante_lista_todas_as_lacunas_exigidas_e_nao_so_a_f
     compor(llm, status=S.AGUARDANDO_CLIENTE, pareceres=[parecer(S.AGUARDANDO_CLIENTE, acoes=["Envie"], gaps=gaps)])
     fb = llm.calls[1]["user"]
     assert "recuperacao_fraca" in fb and "ausente, incompleto, recuperacao_fraca" in fb
+
+
+def test_sem_area_suspeita_de_fraude_do_vendedor_orienta_escalada():
+    # R00064: contato "do vendedor" pedindo dados do cartao, sem area -> deve ir para um atendente
+    from src.application.composer import _SYSTEM
+    assert "fraude ou golpe do vendedor" in _SYSTEM and "ESCALADO_HUMANO: um atendente" in _SYSTEM

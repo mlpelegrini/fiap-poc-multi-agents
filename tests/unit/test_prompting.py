@@ -34,3 +34,10 @@ def test_feedback_de_validacao_pede_a_resposta_completa_e_nao_so_o_ponto_corrigi
     fb = feedback_de_validacao("avisos insuficientes", "responder_cliente")
     assert "COMPLETA" in fb and "todos os campos" in fb and "descartada" in fb
     assert "apenas esse ponto" not in fb and "avisos insuficientes" in fb and "responder_cliente" in fb
+
+
+def test_classificador_orienta_escalar_suspeita_de_fraude_do_vendedor():
+    # fraude_vendedor caia em AGUARDANDO_CLIENTE (caixa vazia, tijolo, papelao) sem precisa_escalar
+    from src.application.classifier import _SYSTEM
+    for trecho in ("fraude ou golpe do vendedor", "precisa_escalar=true", "caixa vazia", "falsificado"):
+        assert trecho in _SYSTEM, trecho
