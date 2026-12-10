@@ -137,7 +137,7 @@ Nada em `src/domain` muda. Em `src/application`, só o que está marcado com ⚠
 | 4b | Segredos pelo GitHub ⚠️ urgente (ADR 016) | secrets do GitHub → Secrets Manager no deploy, sem `.env`; chave única da Anthropic (gate e aplicação); fim da federação no gate | secrets no GitHub; reaplicar o bootstrap |
 | 5 | GitOps ✅ (ADR 008) | `gitops/<amb>/agents.yaml` → task definition + SSM; trava de versão dos prompts; item 10 (decodificação vinda da config) feito no adaptador; itens 8 e 9 ficam como próximos passos do ADR 008 | aprovar mudança no núcleo (⚠️) para os itens 8 e 9 |
 | 6 | Observabilidade ✅ (parcial) | book de métricas (`docs/metricas.md`); SLIs da esteira (`infra/metricas_esteira.py`, workflow `metricas` manual); SLOs do serviço (alarmes e painel no CloudWatch); "não sei quando deveria saber" no gate. ADOT, EMF e avaliação periódica ficam como próximos passos | — |
-| 7 | Documentação e evidências | diagramas, `RELATORIO.md` fase 3, `ENTREGA.md`, `docs/evidencias/`, plano de testes + prompts, roteiro do pitch | gravar prints/vídeos |
+| 7 | Documentação e evidências ✅ | diagramas, `docs/relatorio.md` seção 11 (fase 3), README como índice da entrega (no lugar do `ENTREGA.md`), `docs/evidencias/`, plano de testes + prompts, roteiro do pitch | gravar prints/vídeos |
 | 8 | Opcionais | flag de canário com HITL forçado + simulação; Bedrock; AgentCore (só ADR) | — |
 
 Sugestão de calendário: etapas 0–2 até 18/12; 3 até 23/12; 4–5 até 30/12; 6–7 até 06/01; folga até 09/01.

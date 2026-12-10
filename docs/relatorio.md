@@ -360,8 +360,8 @@ iguais. A nuvem entrou como adaptadores novos atrás das portas existentes (Post
 trace), cobertos pelos mesmos testes de contrato. O domínio e a aplicação não dependem da AWS.
 
 A estratégia completa, com diagrama, passo a passo e trade-offs, está no README, no capítulo
-[Estratégia de CI/CD](README.md#estratégia-de-cicd). As decisões estão nos [ADRs](docs/adr/README.md) e no
-[registro de decisões](docs/decisoes.md).
+[Estratégia de CI/CD](../README.md#estratégia-de-cicd). As decisões estão nos [ADRs](adr/README.md) e no
+[registro de decisões](decisoes.md).
 
 ### 11.2 O que foi feito
 
