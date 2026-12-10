@@ -349,3 +349,64 @@ python -m src avaliar                                         # 37 casos, LLM re
 python -m avaliacao.politicas.medir_recuperacao               # 62 perguntas de KM&PE
 python -m src atender --chamado R00152 --debug                # um chamado, com o trace na tela
 ```
+
+## 11. Fase 3: deploy e CI/CD na AWS
+
+### 11.1 Escopo
+
+Levar o sistema das fases 1 e 2 para produção na AWS com uma esteira que prove, a cada mudança, que o atendimento
+não piorou. Os papéis dos agentes, o fluxo classificador → tool call → subagente com RAG → compositor e o HITL ficaram
+iguais. A nuvem entrou como adaptadores novos atrás das portas existentes (PostgreSQL para repositórios, eventos e
+trace), cobertos pelos mesmos testes de contrato. O domínio e a aplicação não dependem da AWS.
+
+A estratégia completa, com diagrama, passo a passo e trade-offs, está no README, no capítulo
+[Estratégia de CI/CD](README.md#estratégia-de-cicd). As decisões estão nos [ADRs](docs/adr/README.md) e no
+[registro de decisões](docs/decisoes.md).
+
+### 11.2 O que foi feito
+
+| Etapa | Resultado | Onde |
+|---|---|---|
+| Container e CI | Imagem multi-stage, usuário sem privilégios, somente leitura, sondas de saúde; CI com qualidade, segurança, imagem e smoke | `Dockerfile`, `.github/workflows/ci.yml` |
+| Agent gate | Golden de 200 chamados + 16 adversariais, piso por categoria e camada, baseline da `main`, PR de regressão reprovado | `agente/`, `docs/agent-gate.md`, PR #2 |
+| Infra e CD | Dois ambientes em Terraform (VPC, ECS Fargate, ALB interno, RDS, CloudFront, WAF), OIDC, imagem única por digest | `infra/`, `.github/workflows/cd.yml`, `implantar.yml` |
+| Prod e rollout | Aprovação no Environment `prod`, canário do ECS com rollback por alarme | `docs/rollout.md`, ADR 010 e 015 |
+| GitOps | `gitops/<amb>/agents.yaml` aplicado na task e no SSM, com trava de versão dos prompts | `gitops/`, ADR 008 |
+| Métricas | Book de métricas, SLIs da esteira, alarmes de SLO e painel no CloudWatch, "não sei quando deveria saber" no gate | `docs/metricas.md` |
+| Testes e evidências | Plano de testes gerado com IA, teste ponta a ponta no navegador em staging e prod | `docs/plano-de-testes.md`, `docs/evidencias/` |
+
+### 11.3 Medições
+
+| Medida | Valor | Fonte |
+|---|---|---|
+| Acerto por categoria com área (base completa, 216 casos) | 97% a 100% (`outros`: 80%) | execução 48611317733 do agent gate |
+| Adversariais | 100% (16 casos) | idem |
+| "Não sei" quando a política tinha a resposta | 5,6% (5 de 90) | idem |
+| `ERRO` | 0,5% (1 de 216) | idem |
+| Custo do gate | amostra ≈ US$ 0,13; base completa US$ 0,53; ≈ US$ 0,003 por atendimento | `docs/metricas.md` |
+| CI no PR, p95 | 3,8 min | API do GitHub Actions |
+| Merge até staging, p95 | 19,9 min | idem |
+| Taxa de falha de deploy | 25% (2 de 8), acima do SLO de 20% | idem |
+| Latência em prod, p95 | 0,15 s (páginas e API, sem o SSE) | CloudWatch, 10/12/2026 |
+| Disponibilidade em prod | 99,0% na janela medida: 2 respostas 5xx do ALB em 201, na troca de tasks de um deploy | idem |
+| Ponta a ponta no navegador | 13/13 em staging e 13/13 em prod | `docs/evidencias/` |
+
+### 11.4 O que os testes automáticos não pegaram
+
+Dois problemas passaram pelos testes unitários, pelo gate e pelo smoke, e só apareceram na jornada real no navegador:
+
+- um erro 500 ao abrir um chamado, porque o `/tmp` não tinha permissão de escrita no Fargate com sistema de arquivos
+  somente leitura;
+- um 401 do provedor de LLM no ambiente publicado.
+
+Por isso o teste ponta a ponta no navegador entrou no plano de testes, e automatizá-lo é o primeiro próximo passo.
+
+### 11.5 Limitações da fase 3
+
+- O índice vetorial ainda é recalculado quando a task sobe (o artefato no S3 do ADR 006 não foi implementado).
+- O canário é por requisição, não por atendimento, e não há HITL forçado na versão nova.
+- As versões de prompt, modelo e configuração ainda não ficam gravadas no trace de cada atendimento.
+- Sem OpenTelemetry (ADOT) nem métricas de negócio em EMF; os SLOs usam as métricas do ALB.
+- O plano B com LocalStack não foi implementado, porque a conta AWS ficou disponível durante todo o projeto.
+- Exceções de vulnerabilidade em duas dependências (chromadb e `orjson`), aceitas com justificativa em
+  `docs/seguranca/excecoes.md`.
