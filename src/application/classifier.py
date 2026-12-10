@@ -58,6 +58,12 @@ _SYSTEM = (
     "- Se nenhuma area se aplicar, ou faltar informacao para decidir, nao chame ferramenta: responda em "
     "texto, em linguagem simples, o que precisa ser esclarecido ou por que o caso foge do escopo.\n"
     "- Informe sua confianca real; use precisa_escalar quando um humano deveria assumir.\n"
+    "- Suspeita de fraude ou golpe do vendedor exige humano: marque precisa_escalar=true em toda area "
+    "chamada. Exemplos: caixa vazia ou com objeto sem valor no lugar do produto (tijolo, papelao, pedra), "
+    "vendedor pedindo dados de cartao, senha ou pagamento fora da plataforma, vendedor que some com o "
+    "dinheiro, cliente pedindo bloqueio da loja por golpe. Tambem suspeita de produto falsificado. Se nenhuma "
+    "area se aplicar a uma suspeita dessas, responda em texto dizendo que o caso sera encaminhado a um "
+    "atendente.\n"
     + REGRA_DADOS
 )
 
