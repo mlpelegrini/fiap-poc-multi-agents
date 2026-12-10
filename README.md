@@ -23,7 +23,7 @@ que mede a qualidade por categoria e reprova qualquer regressão, mesmo que a m�
 ## Sumário
 
 - [Entrega da fase 3](#entrega-da-fase-3)
-- [Mapa da documentação](#mapa-da-documentação)
+- [Índice da documentação](#índice-da-documentação)
 - [Arquitetura](#arquitetura)
 - [Estratégia de CI/CD](#estratégia-de-cicd)
 - [Operação na AWS](#operação-na-aws)
@@ -62,25 +62,60 @@ que mede a qualidade por categoria e reprova qualquer regressão, mesmo que a m�
 | 5. Book de métricas (10%) | SLIs e SLOs da esteira (API do GitHub), do serviço (alarmes e painel no CloudWatch) e da qualidade do agente, com valores medidos | [`docs/metricas.md`](docs/metricas.md) |
 | 6. Pitch (10%) | Apresentação e roteiro de 5 minutos | [`docs/pitch.md`](docs/pitch.md) |
 
-## Mapa da documentação
+## Índice da documentação
+
+Toda a documentação está em [`docs/`](docs/), exceto os guias de `infra/` e `gitops/`, que ficam junto do código que
+descrevem. Este índice é o ponto de entrada.
+
+### Relatório técnico ([`docs/relatorio.md`](docs/relatorio.md))
+
+Por que o sistema é como é: arquitetura do agente, decisões e alternativas descartadas, medições e limitações das
+três fases.
+
+| Seção | Conteúdo |
+|---|---|
+| [1. Resumo e estado de validação (2026-11-22)](docs/relatorio.md#1-resumo-e-estado-de-validação-2026-11-22) | o que o sistema faz e o estado da validação |
+| [2. Base de conhecimento](docs/relatorio.md#2-base-de-conhecimento) | chamados e central de documentos |
+| [3. Conceito da arquitetura](docs/relatorio.md#3-conceito-da-arquitetura) | agentes, fluxo e que informação vai para onde |
+| [4. Caminhos possíveis e fallbacks](docs/relatorio.md#4-caminhos-possíveis-e-fallbacks) | desfechos e fallbacks (nada é suprimido em silêncio) |
+| [5. Decisões, alternativas e trade-offs](docs/relatorio.md#5-decisões-alternativas-e-trade-offs) | alternativas consideradas e por que foram descartadas |
+| [6. Medições (antes e depois)](docs/relatorio.md#6-medições-antes-e-depois) | medições com o LLM real, antes e depois de cada correção |
+| [7. Segurança e privacidade](docs/relatorio.md#7-segurança-e-privacidade) | segurança e privacidade |
+| [8. Limitações conhecidas](docs/relatorio.md#8-limitações-conhecidas) | limitações conhecidas |
+| [9. Fase 2: serviço Quantum Commerce (atendimento web e HITL)](docs/relatorio.md#9-fase-2-serviço-quantum-commerce-atendimento-web-e-hitl) | serviço web, HITL, trace e diagrama |
+| [10. Como reproduzir](docs/relatorio.md#10-como-reproduzir) | comandos para reproduzir as medições |
+| [11. Fase 3: deploy e CI/CD na AWS](docs/relatorio.md#11-fase-3-deploy-e-cicd-na-aws) | escopo, o que foi feito, medições e limitações da fase 3 |
+
+### Fase 3: deploy e CI/CD
 
 | Documento | Conteúdo |
 |---|---|
-| [`RELATORIO.md`](RELATORIO.md) | Relatório do sistema: arquitetura do agente, caminhos e fallbacks, decisões, medições, segurança e limitações. A seção 11 cobre a fase 3 |
-| [`docs/adr/`](docs/adr/README.md) | Registros de decisão de arquitetura da fase 3 (contexto, opções, decisão, consequências e custo) |
-| [`docs/decisoes.md`](docs/decisoes.md) | Registro cronológico de todas as decisões da fase 3, com o motivo de cada uma |
+| [Estratégia de CI/CD](#estratégia-de-cicd) (neste README) | Princípios, diagrama da esteira, workflows, passo a passo, GitOps e trade-offs |
+| [`docs/adr/`](docs/adr/README.md) | Registros de decisão de arquitetura (contexto, opções, decisão, consequências e custo) |
+| [`docs/decisoes.md`](docs/decisoes.md) | Registro cronológico de todas as decisões da fase, com o motivo de cada uma |
 | [`docs/plano-fase3.md`](docs/plano-fase3.md) | Plano da fase: etapas, custo estimado, riscos e o que ficou como próximo passo |
-| [`docs/agent-gate.md`](docs/agent-gate.md) | Critério do gate, calibração com medição real, limites por modo e por que o gate não usa Ollama |
-| [`docs/rollout.md`](docs/rollout.md) | Caminho de uma mudança até o cliente, canário, rollback automático e manual |
-| [`docs/metricas.md`](docs/metricas.md) | Book de métricas: SLIs, SLOs, limites de alerta e valores medidos |
-| [`docs/plano-de-testes.md`](docs/plano-de-testes.md) | Plano de testes gerado com IA, por camada; prompts em [`docs/testes/prompts/`](docs/testes/prompts/) |
-| [`docs/testes/plano-teste-staging.md`](docs/testes/plano-teste-staging.md) | Roteiro do teste ponta a ponta no navegador (13 casos) |
-| [`docs/evidencias/`](docs/evidencias/README.md) | Evidências: GIFs das jornadas, promoção para prod e resultados dos testes |
-| [`docs/seguranca/excecoes.md`](docs/seguranca/excecoes.md) | Exceções de segurança aceitas, com justificativa e data de revisão |
+| [`docs/agent-gate.md`](docs/agent-gate.md) | Entregável 2: critério do gate, calibração com medição real, limites por modo e por que o gate não usa Ollama |
+| [`gitops/README.md`](gitops/README.md) | Entregável 3: estrutura do `agents.yaml`, promoção entre ambientes e comandos |
+| [`docs/rollout.md`](docs/rollout.md) | Entregável 4: caminho de uma mudança até o cliente, canário, rollback automático e manual |
+| [`docs/metricas.md`](docs/metricas.md) | Entregável 5: book de métricas, com SLIs, SLOs, limites de alerta e valores medidos |
+| [`docs/pitch.md`](docs/pitch.md) | Entregável 6: roteiro do pitch de 5 minutos |
+
+### Infraestrutura e segurança
+
+| Documento | Conteúdo |
+|---|---|
+| [`infra/README.md`](infra/README.md) | Bootstrap da conta, configuração do GitHub, como ligar, desligar e remover os ambientes |
 | [`docs/infra-inventario.md`](docs/infra-inventario.md) | Inventário dos recursos da AWS por ambiente |
-| [`infra/README.md`](infra/README.md) | Bootstrap da conta, configuração do GitHub, como ligar e desligar os ambientes |
-| [`gitops/README.md`](gitops/README.md) | Estrutura do `agents.yaml`, promoção entre ambientes e comandos |
-| [`docs/pitch.md`](docs/pitch.md) | Roteiro do pitch de 5 minutos |
+| [`docs/seguranca/excecoes.md`](docs/seguranca/excecoes.md) | Exceções de segurança aceitas, com justificativa e data de revisão |
+
+### Testes e evidências
+
+| Documento | Conteúdo |
+|---|---|
+| [`docs/plano-de-testes.md`](docs/plano-de-testes.md) | Plano de testes gerado com IA, por camada |
+| [`docs/testes/prompts/`](docs/testes/prompts/) | Prompts usados para gerar o plano de testes |
+| [`docs/testes/plano-teste-staging.md`](docs/testes/plano-teste-staging.md) | Roteiro do teste ponta a ponta no navegador (13 casos) |
+| [`docs/evidencias/`](docs/evidencias/README.md) | Evidências: GIFs das jornadas, promoção para prod, painel do CloudWatch, gate reprovando |
 
 ## Arquitetura
 
@@ -723,7 +758,7 @@ Dockerfile, docker-compose.yml, demonstrar_regressao.sh
 
 ## Limitações
 
-Resumo; a lista completa e as justificativas estão no [relatório](RELATORIO.md), seção 8.
+Resumo; a lista completa e as justificativas estão no [relatório](docs/relatorio.md#8-limitações-conhecidas), seção 8.
 
 - Cada medição vem de uma rodada do LLM, que não é determinístico.
 - `RESOLVIDO` é raro: a maioria das regras depende da data de recebimento, que o chamado não traz, então o caminho
@@ -743,7 +778,7 @@ Guia das entregas anteriores (sistema multiagente com RAG e serviço web com HIT
 |---|---|
 | Todo o código do sistema | `src/` (código), `tests/` (testes), `pyproject.toml`, `requirements.txt` |
 | O mesmo CSV entregue em *Knowledge Management and Prompt Engineering* | [`data/chamados-200.csv`](data/chamados-200.csv), sem alteração (SHA-256 conferido por `tests/csv.sha256`) |
-| Relatório: arquitetura, caminhos, fallbacks, trade-offs, limitações e alternativas descartadas | [`RELATORIO.md`](RELATORIO.md) |
+| Relatório: arquitetura, caminhos, fallbacks, trade-offs, limitações e alternativas descartadas | [`docs/relatorio.md`](docs/relatorio.md) |
 | Nenhuma chave de API | Nenhuma acompanha o pacote. Quem for testar usa a própria; veja o [passo a passo](#passo-a-passo-subir-a-aplicação-e-testar) |
 
 ### Conteúdo obrigatório
