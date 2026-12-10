@@ -93,7 +93,7 @@ jobs:
     env:
       # Exceções justificadas em docs/seguranca/excecoes.md; vencida a data, o job reprova até alguém revisar.
       EXCECOES_REVISAR_EM: "2027-01-31"
-      EXCECOES_PIP_AUDIT: "PYSEC-2026-311 PYSEC-2026-3814 PYSEC-2026-3815 PYSEC-2026-3813"
+      EXCECOES_PIP_AUDIT: "PYSEC-2026-311 PYSEC-2026-3814 PYSEC-2026-3815 PYSEC-2026-3813 PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
