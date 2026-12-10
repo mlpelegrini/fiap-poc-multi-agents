@@ -32,7 +32,7 @@ A baseline usada na comparação é publicada só por rodadas `completa` na `mai
 ## Medição (2026-12-09)
 
 Provedor e modelo de produção: Anthropic `claude-haiku-5-5` com embeddings Voyage `voyage-code-4`, autenticação
-por federação de identidade (sem chave). Base completa rodada duas vezes sobre o mesmo commit (PR #5, execução
+por federação de identidade (sem chave) até 10/12/2026; desde então, secret `ANTHROPIC_API_KEY` (ADR 016). Base completa rodada duas vezes sobre o mesmo commit (PR #5, execução
 48369523396, tentativas 1 e 2).
 
 | Categoria | n | Roteamento (R1 / R2) | Recuperação (R1 / R2) | Resposta (R1 / R2) |

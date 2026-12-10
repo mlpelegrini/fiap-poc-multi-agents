@@ -64,6 +64,7 @@ jobs:
     with:
       ambiente: staging
       imagem: ${{ needs.imagem.outputs.imagem }}
+    secrets: inherit # ANTHROPIC_API_KEY e VOYAGE_API_KEY do repositório; os do Environment o implantar.yml lê direto
     permissions:
       contents: read
       id-token: write
@@ -75,6 +76,7 @@ jobs:
     with:
       ambiente: prod
       imagem: ${{ needs.imagem.outputs.imagem }}
+    secrets: inherit # ANTHROPIC_API_KEY e VOYAGE_API_KEY do repositório; os do Environment o implantar.yml lê direto
     permissions:
       contents: read
       id-token: write

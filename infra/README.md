@@ -34,11 +34,27 @@ Saídas do bootstrap → configuração do GitHub (nada disso é segredo):
 
 O Environment `prod` tem aprovação manual (required reviewers) e só aceita deploy da `main`.
 
-O valor dos segredos `quantum-<amb>-app` é gravado por você, nunca pela esteira nem pelo chat. O script lê do `.env` local, gera `SESSAO_SEGREDO` e `API_ATENDER_TOKEN` se faltarem e não mostra nenhum valor:
+O valor dos segredos `quantum-<amb>-app` vem dos **secrets do GitHub** e é publicado pelo deploy (ADR 016). Nenhum arquivo local participa:
+
+| Onde (Settings → Secrets and variables → Actions) | Secret |
+|---|---|
+| Repositório | `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY` (também usados pelo agent gate) |
+| Environment `staging` e Environment `prod` | `OPERADOR_USUARIO`, `OPERADOR_SENHA` (≥ 8), `SESSAO_SEGREDO` (≥ 16), `API_ATENDER_TOKEN` (≥ 32) |
+
+Gerar os valores aleatórios direto no GitHub, sem que apareçam na tela:
 
 ```bash
-AWS_PROFILE=fiap-amai python -m infra.gravar_segredo staging     # ou: prod --env .env.prod
+R=mlpelegrini/fiap-poc-multi-agents
+for amb in staging prod; do
+  for s in SESSAO_SEGREDO API_ATENDER_TOKEN; do
+    python -c "import secrets; print(secrets.token_urlsafe(32))" | gh secret set "$s" --env "$amb" -R "$R"
+  done
+done
+gh secret set ANTHROPIC_API_KEY -R "$R"          # pede o valor no terminal (não vai para o histórico)
+gh secret set OPERADOR_SENHA --env staging -R "$R"
 ```
+
+**Trocar uma chave:** atualize o secret e rode Actions → **cd** → *Run workflow*. O deploy grava o segredo novo, e o ECS troca as tasks pelo canário. Para ler o token da API depois, com acesso à conta: `aws secretsmanager get-secret-value --secret-id quantum-staging-app --query SecretString --output text`.
 
 ## 3. Ligar, acompanhar e desligar um ambiente
 | Quero | Como |

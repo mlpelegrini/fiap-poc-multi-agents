@@ -109,6 +109,7 @@ resource "aws_ecs_task_definition" "app" {
     ]
     environment = [
       { name = "AMBIENTE", value = var.ambiente },
+      { name = "SEGREDO_VERSAO", value = var.segredo_versao }, # hash, não o valor: força tasks novas quando muda
       { name = "LLM_PROVIDER", value = "anthropic" },
       { name = "ANTHROPIC_LLM_MODEL", value = var.llm_modelo },
       { name = "VOYAGE_EMBEDDING_MODEL", value = var.embedding_modelo },

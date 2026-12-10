@@ -117,3 +117,9 @@ variable "alarme_5xx_por_minuto" {
   type        = number
   default     = 5
 }
+
+variable "segredo_versao" {
+  description = "Versão (hash) do segredo da aplicação publicada no deploy (ADR 016). Mudou -> nova task definition, e as tasks leem o valor novo."
+  type        = string
+  default     = "desconhecida"
+}

@@ -134,6 +134,7 @@ Nada em `src/domain` muda. Em `src/application`, só o que está marcado com ⚠
 | 2 | Agent gate | itens 11, 12; golden; `limites.yaml` medido; `agent-gate.yml`; `demonstrar_regressao.sh`; branch protection | secrets `OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`VOYAGE_API_KEY` no GitHub; ligar branch protection |
 | 3 | Infra staging + CD | bootstrap (estado S3 + role OIDC), módulos Terraform, `infra.yml`, `cd.yml` até staging, índice no S3, migrações/seed one-off, Budgets, `destroy.yml` | criar conta, rodar bootstrap, aceitar custo, segredos no Secrets Manager |
 | 4 | Prod + rollout | env `prod` com aprovação manual, blue/green ECS, smoke, rollback por alarme; doc de rollout | aprovar deploys |
+| 4b | Segredos pelo GitHub ⚠️ urgente (ADR 016) | secrets do GitHub → Secrets Manager no deploy, sem `.env`; chave única da Anthropic (gate e aplicação); fim da federação no gate | secrets no GitHub; reaplicar o bootstrap |
 | 5 | GitOps | itens 8, 9, 10; `gitops/`; sync para SSM/AppConfig | aprovar mudança no núcleo (⚠️) |
 | 6 | Observabilidade | ADOT, EMF, dashboards, alarmes, book de métricas, `nightly-eval.yml` | — |
 | 7 | Documentação e evidências | diagramas, `RELATORIO.md` fase 3, `ENTREGA.md`, `docs/evidencias/`, plano de testes + prompts, roteiro do pitch | gravar prints/vídeos |
