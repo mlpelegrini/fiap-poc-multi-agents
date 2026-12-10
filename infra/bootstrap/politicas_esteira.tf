@@ -240,8 +240,13 @@ locals {
         condicao  = { test = "ForAnyValue:StringEquals", variable = "kms:ResourceAliases", values = ["alias/aws/secretsmanager"] }
       },
       {
-        sid       = "SegredoDaAplicacao" # só metadados: o valor é gravado por um humano, nunca pela esteira
-        actions   = ["secretsmanager:DescribeSecret", "secretsmanager:GetResourcePolicy"]
+        # ADR 016: a esteira publica o valor que vem dos secrets do GitHub (nunca lê de volta: sem GetSecretValue)
+        # e marca a versão com a tag "versao" (hash) para saber se mudou.
+        sid = "SegredoDaAplicacao"
+        actions = [
+          "secretsmanager:DescribeSecret", "secretsmanager:GetResourcePolicy",
+          "secretsmanager:PutSecretValue", "secretsmanager:TagResource",
+        ]
         resources = [aws_secretsmanager_secret.app[amb].arn]
       },
     ]
