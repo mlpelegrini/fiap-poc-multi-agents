@@ -35,4 +35,8 @@
 3. **Escalada sem orientação imediata (CT07).** Ao escalar, a resposta do agente fica retida para o operador, e o cliente vê só o aviso padrão. Num contato suspeito pedindo dados do cartão, uma orientação imediata e fixa ("não informe dados do cartão nem senhas fora da plataforma") protegeria o cliente antes da análise humana.
 
 ## Evidências visuais
-A gravação da sessão (50 quadros, CT01 a CT10) ficou no navegador. Ela pode ser exportada como GIF para `docs/evidencias/` quando a pessoa autorizar o download.
+Gravações feitas pelo Claude in Chrome. Só aparecem dados fictícios.
+
+**Jornada do cliente (CT01 a CT10):**
+
+![Jornada do cliente no staging](teste-staging-cliente-2026-12-10.gif)
