@@ -32,9 +32,9 @@ resource "aws_ecr_lifecycle_policy" "app" {
   })
 }
 
-# Um segredo por ambiente, em JSON, com as chaves da aplicação. O Terraform cria só o recipiente: o valor é
-# gravado por você (aws secretsmanager put-secret-value, ver infra/README.md) e nunca passa pelo repositório,
-# pelo GitHub ou pelo estado. Fica no bootstrap para não precisar ser regravado a cada recriação do ambiente.
+# Um segredo por ambiente, em JSON, com as chaves da aplicação. O Terraform cria só o recipiente: o valor vem dos
+# secrets do GitHub e é publicado pela esteira a cada deploy (ADR 016), fora do Terraform; nunca passa pelo
+# repositório nem pelo estado. Fica no bootstrap para sobreviver à recriação do ambiente.
 resource "aws_secretsmanager_secret" "app" {
   for_each = var.ambientes
 

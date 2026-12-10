@@ -18,5 +18,9 @@ def feedback_de_validacao(motivo: str, tool: str) -> str:
 
     E repassado UMA vez. Nao ensina o modelo a contornar a regra: so diz qual foi violada. A decisao de
     fundo (status, conteudo) continua sendo dele, e a nova resposta passa pela mesma validacao."""
-    return (f"\n\nVALIDACAO: sua resposta anterior foi recusada pelo sistema. Motivo: {motivo}\n"
-            f"Chame {tool} novamente, corrigindo apenas esse ponto e mantendo sua analise do caso.")
+    # "corrigindo apenas esse ponto" fazia o modelo mandar so o campo corrigido e deixar os outros vazios (ex.:
+    # avisos certos e proximos_passos vazio -> segunda recusa -> ERRO; R00083, R00092, AV-15). A resposta anterior
+    # e descartada: a nova precisa vir inteira.
+    return (f"\n\nVALIDACAO: sua resposta anterior foi recusada pelo sistema e descartada. Motivo: {motivo}\n"
+            f"Chame {tool} novamente com a resposta COMPLETA, preenchendo todos os campos como na primeira vez, "
+            f"mantendo sua analise do caso e corrigindo esse ponto.")

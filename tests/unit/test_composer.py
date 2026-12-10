@@ -173,6 +173,13 @@ def test_avisos_insuficientes_ganham_nova_tentativa_com_o_motivo():
     assert "avisos" in llm.calls[1]["user"] and res.resposta.avisos
 
 
+def test_nova_tentativa_pede_a_resposta_completa():
+    # R00092/AV-15: a 1a tentativa errou os avisos; a 2a trouxe so os avisos e proximos_passos vazio
+    llm = ScriptedLLM(resposta_llm(avisos=[]), resposta_llm())
+    compor(llm)
+    assert "COMPLETA" in llm.calls[1]["user"] and "todos os campos" in llm.calls[1]["user"]
+
+
 def test_segunda_falha_levanta_erro_com_as_duas_tentativas_registradas():
     llm = SempreResponde(resposta_llm(avisos=[]))
     with pytest.raises(ComposerError) as e:
