@@ -16,6 +16,10 @@ piso:
 piso_adversarial: 1.0
 tolerancia_ruido: 0.4    # cair até 2 casos de 5 em relação à baseline da main pode ser variação do LLM
 teto_erro: 0.1           # medido ~1% de ERRO; mais de 10% é provedor fora ou bug
+# "Não sei quando deveria saber" (docs/metricas.md): casos reais de entrega, divergente_defeito e
+# devolucao_ressarcimento que terminam em IMPOSSIVEL ou ESCALADO_HUMANO. Na amostra são 15 casos (~7 p.p. cada):
+# teto de 5 casos. Medido na base completa: 5,6%.
+teto_sem_resposta: 0.34
 # piso_por_categoria / tolerancia_por_categoria: { categoria: { camada: valor } } sobrescrevem os gerais
 
 # Modo completa (base inteira: push na main, antes da promoção a prod e noturno; 30 casos por categoria, cada
@@ -30,6 +34,7 @@ completa:
       roteamento: 0.65   # medido 80/75%: 4 casos estáveis vão para uma área e escalam (limitação conhecida)
   tolerancia_ruido: 0.1  # medido: no máximo 2 de 30 casos (~7 p.p.) mudaram entre rodadas numa categoria
   teto_erro: 0.05        # medido: 2 e 3 de 216 casos (~1%)
+  teto_sem_resposta: 0.15  # medido em 10/12/2026 (main, execução 48611317733): 5 de 90 casos (5,6%)
 
 # Juiz de fidelidade (extra opcional do template, ver promptfooconfig-juiz.yaml). Por padrão só informa.
 juiz:

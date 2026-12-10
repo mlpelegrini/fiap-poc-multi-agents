@@ -113,3 +113,15 @@ variable "segredo_versao" {
   type        = string
   default     = "desconhecida"
 }
+
+variable "slo_erro_percentual" {
+  description = "SLO de disponibilidade: % máximo de respostas 5xx em janela de 5 min (99,5% de sucesso)."
+  type        = number
+  default     = 0.5
+}
+
+variable "slo_latencia_p95_segundos" {
+  description = "SLO de latência: p95 máximo do tempo de resposta da aplicação (páginas e API, sem a análise assíncrona)."
+  type        = number
+  default     = 1.5
+}

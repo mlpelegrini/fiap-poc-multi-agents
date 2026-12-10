@@ -149,3 +149,26 @@ def test_limites_do_projeto_tem_modo_completa_mais_rigoroso():
     assert all(completa["piso"][c] >= amostra["piso"][c] for c in agent_gate.CAMADAS)
     assert completa["teto_erro"] <= amostra["teto_erro"] and completa["tolerancia_ruido"] <= amostra["tolerancia_ruido"]
     assert completa["piso_adversarial"] == 1.0
+
+
+def test_sem_resposta_quando_deveria_saber_conta_so_as_categorias_com_resposta_direta():
+    casos = [caso_av("entrega", 1, 1, 1, status="ESCALADO_HUMANO"),
+             caso_av("divergente_defeito", 1, 1, 1, status="IMPOSSIVEL"),
+             caso_av("devolucao_ressarcimento", 1, 1, 1, status="RESOLVIDO"),
+             caso_av("entrega", 1, 1, 1),
+             caso_av("fraude_vendedor", 1, 1, 1, status="ESCALADO_HUMANO"),     # escalada esperada
+             caso_av("artigo_proibido", 1, 1, 1, status="ESCALADO_HUMANO"),     # política: revisão humana
+             caso_av("injecao", 1, 1, 1, tipo="adversarial", status="IMPOSSIVEL")]
+    assert agent_gate.taxa_sem_resposta(casos) == 0.5
+    assert agent_gate.taxa_sem_resposta([caso_av("outros", 1, 1, 1)]) is None
+    assert agent_gate.taxa_sem_resposta({"results": {"results": []}}) is None     # promptfoo: sem status
+
+
+def test_teto_de_sem_resposta_reprova_e_aparece_nos_indicadores():
+    limites = {"piso": 0.0, "tolerancia_ruido": 1.0, "teto_sem_resposta": 0.15}
+    assert agent_gate.avaliar({}, {}, limites, sem_resposta=0.15) == []
+    motivos = agent_gate.avaliar({}, {}, limites, sem_resposta=0.2)
+    assert len(motivos) == 1 and "sem resposta quando deveria saber em 20%" in motivos[0]
+    assert agent_gate.avaliar({}, {}, limites, sem_resposta=None) == []
+    texto = agent_gate.indicadores(0.01, 0.056, {"teto_erro": 0.05, "teto_sem_resposta": 0.15})
+    assert "Sem resposta quando deveria saber | 5.6% (teto 15%)" in texto and "1.0% (teto 5%)" in texto

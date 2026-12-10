@@ -15,7 +15,7 @@ Um ADR aceito não é editado. Se a decisão mudar, escreve-se um ADR novo que o
 | [008](008-gitops.md) | GitOps: `gitops/<amb>/agents.yaml` aplicado pelo deploy (task definition + SSM), trava de versão dos prompts | Aceito |
 | 009 | LLM do agent gate | Proposto (etapa 2) |
 | [010](010-rollout.md) | Rollout: promoção com aprovação e canário nativo do ECS com rollback por alarme | Aceito |
-| 011 | Observabilidade (ADOT, EMF) | Proposto (etapa 6) |
+| 011 | Observabilidade: book de métricas (`docs/metricas.md`), SLOs no CloudWatch; ADOT e EMF ficam como próximo passo | Parcial (etapa 6) |
 | [012](012-rede-nat-endpoints.md) | Rede: VPC por ambiente, um NAT Gateway, sem endpoints de interface | Aceito |
 | [013](013-oidc-github-aws.md) | Acesso da esteira à AWS por OIDC, uma role por GitHub Environment, actions por extenso | Aceito |
 | [014](014-ambientes-efemeros.md) | Ambientes efêmeros com desligamento diário | Aceito |

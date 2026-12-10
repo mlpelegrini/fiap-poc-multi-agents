@@ -1,0 +1,37 @@
+# Book de métricas (docs/metricas.md): SLIs da esteira medidos na API do GitHub Actions, com o SLO ao lado.
+# Manual (sem agendamento): roda quando alguém quer o retrato, ex. antes de uma revisão ou de uma promoção.
+# Só lê: nenhum segredo, nenhuma credencial da AWS. Os SLOs do serviço ficam no CloudWatch (painel quantum-<amb>-servico).
+name: metricas
+
+on:
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "janela, em dias"
+        type: number
+        default: 30
+      falhar_fora_do_slo:
+        description: "falhar a execução se algum SLI estiver fora do SLO"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  esteira:
+    name: SLIs da esteira
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Medir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIAS: ${{ inputs.dias }}
+          FALHAR: ${{ inputs.falhar_fora_do_slo }}
+        run: |
+          args=(--dias "$DIAS")
+          [ "$FALHAR" = "true" ] && args+=(--falhar-fora-do-slo)
+          python3 -m infra.metricas_esteira "${args[@]}"
