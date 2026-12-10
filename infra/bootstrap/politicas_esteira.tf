@@ -64,7 +64,10 @@ locals {
         sid       = "TagsNaCriacao"
         actions   = ["ec2:CreateTags"]
         resources = ["*"]
-        condicao  = { test = "StringEquals", variable = "ec2:CreateAction", values = local.criacoes_ec2 }
+        # Regras de SG (aws_vpc_security_group_*_rule) recebem a tag na própria Authorize*, não numa Create*.
+        condicao = { test = "StringEquals", variable = "ec2:CreateAction", values = concat(local.criacoes_ec2, [
+          "AuthorizeSecurityGroupIngress", "AuthorizeSecurityGroupEgress",
+        ]) }
       },
       {
         sid       = "TagsDoAmbiente"
