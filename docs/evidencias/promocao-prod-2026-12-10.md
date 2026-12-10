@@ -48,6 +48,7 @@ O teste usou o mesmo plano de staging ([plano-teste-staging.md](../testes/plano-
 | CT10 Sair | ok | — | volta para `/help/entrar` |
 | CT11 Fila do operador | ok | QC-20261210-A02A12 | proposta retida, motivos da pausa, diagrama e trace |
 | CT12 Ação do operador | ok | QC-20261210-A02A12 | operador assume e responde; o cliente vê a mensagem como "Atendente humano" |
+| CT12b Aprovação | ok | QC-20261210-79BC58 | operador aprova a proposta retida (orientação para não fornecer dados do cartão), com justificativa; a proposta chega ao cliente |
 | CT13 Sessão do operador | ok | — | `/operador` sem sessão redireciona para o login |
 
 O atendimento QC-20261210-F1B959 (19:19) já existia antes do teste e não foi criado por ele.
